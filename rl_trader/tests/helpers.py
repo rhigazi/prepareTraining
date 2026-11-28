@@ -24,6 +24,7 @@ from env import (  # noqa: E402
     _market_features,
     _rolling_mean,
 )
+from mid_targets import mr_mid_targets  # noqa: E402
 
 START_NS = 1_700_000_000 * 10**9
 BAR_NS = 3600 * 10**9
@@ -80,6 +81,8 @@ def make_series(n_bars: int = 240,
     sma38 = _rolling_mean(close, 38)
     sma80 = _rolling_mean(close, 80)
     df = pd.DataFrame({"c": close, "h": high, "l": low})
+    sma_cross = _cross_events(sma38 - sma80)
+    targets = mr_mid_targets(high, low, close, sma_cross)
 
     series = SeriesData(
         ticker="SYN",
@@ -94,7 +97,12 @@ def make_series(n_bars: int = 240,
         sma38=sma38.astype(np.float32),
         sma80=sma80.astype(np.float32),
         mid=_causal_mid(close, mean_window).astype(np.float32),
-        sma_cross=_cross_events(sma38 - sma80),
+        sma_cross=sma_cross,
+        mid_long=targets.mid_long,
+        mid_short=targets.mid_short,
+        mid_ext_idx_long=targets.ext_idx_long,
+        mid_ext_idx_short=targets.ext_idx_short,
+        mid_window_start=targets.window_start,
     )
     for offset, profile in enumerate(profiles):
         feats, raw, filt = _signal_arrays(n_bars, float(offset))

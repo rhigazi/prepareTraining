@@ -65,6 +65,12 @@ Risiken: Obs-Dim-Bruch (Mitigation: anhängen nur V6), Flat-Kollaps (BC-Warmstar
 
 # Ergebnisse
 
+## P2 — Env-Integration V6 (abgeschlossen)
+- `rl_trader/env.py` (einziger Prod-Code): `SeriesData` +5 V6-Felder, `build_series()` füllt sie kausal via `mr_mid_targets`; `KOTradingEnv(mid_mode="legacy"|"v6", mid_ratio_no_block=...)`, V6-Obs-Block +8 (1 Profil 60→68, 3 Profile 76→84; legacy 49/65 unverändert), fixiertes Ziel je Trade, `mid_target`-Exit, Ratio-Shaping, Edge-Filter richtungsabhängig, drei Size-Tiers → 26 Actions, Trade-Log erweitert, Zähler `mid_target_entries`/`mid_exit_count`.
+- Neue Tests `rl_trader/tests/test_env_v6.py`: T2.1–T2.13 (13 Tests) grün; Legacy bit-identisch (P0-Signatur `9a9856…`).
+- Gesamtsuite: **30 passed** (17 P0+P1 + 13 P2).
+- Smoke: 239-Schritte-Episode über 3 Profile in v6 und legacy ohne Exception, Mid-Exits treten auf.
+
 ## P1 — Mitte-Kern (abgeschlossen)
 - Neue Datei `rl_trader/mid_targets.py`: `MidTargets` (frozen dataclass), `mr_window_start`, `mr_mid_targets` (kausal, O(n) mit monotone Deques, max_window=500, Gleichstand → frühester Index).
 - Neue Tests `rl_trader/tests/test_mid_targets.py`: T1.1–T1.12 (12 Tests) grün.

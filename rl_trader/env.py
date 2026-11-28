@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import glob
 import os
+import sys
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -42,6 +43,10 @@ import gymnasium as gym
 from gymnasium import spaces
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+from mid_targets import mr_mid_targets  # noqa: E402
 
 
 def _find_data_root() -> str:
@@ -350,6 +355,12 @@ class SeriesData:
     signals: Dict[str, np.ndarray] = field(default_factory=dict)  # profile -> (n, 8)
     raw_pred: Dict[str, np.ndarray] = field(default_factory=dict)
     filt_pred: Dict[str, np.ndarray] = field(default_factory=dict)
+    # V6-Mitte (A13/P1): kausales Ziel je Richtung, ``NaN``/-1 ohne Fenster.
+    mid_long: Optional[np.ndarray] = None            # (n,) float64, Long-Ziel
+    mid_short: Optional[np.ndarray] = None           # (n,) float64, Short-Ziel
+    mid_ext_idx_long: Optional[np.ndarray] = None    # (n,) int64, Extrem-Index
+    mid_ext_idx_short: Optional[np.ndarray] = None   # (n,) int64, Extrem-Index
+    mid_window_start: Optional[np.ndarray] = None    # (n,) int64, c2 oder -1
 
     def __len__(self) -> int:
         return len(self.close)
@@ -409,6 +420,8 @@ def build_series(data_root: str = DEFAULT_DATA_ROOT,
 
     ``timeframes`` optionally restricts the build to e.g. ``["1Hour", "15Min"]``.
     ``mean_window`` controls the causal mean-reversion reference in ``SeriesData.mid``.
+    Die V6-Zielfelder (``mid_long``/``mid_short``/Extrem-Indizes/Fensterstart)
+    werden für jede Serie kausal aus :func:`mid_targets.mr_mid_targets` gefüllt.
     """
     for p in profiles:
         if p not in PROFILE_SPECS:
@@ -446,6 +459,9 @@ def build_series(data_root: str = DEFAULT_DATA_ROOT,
         sma80 = np.where(np.isfinite(sma80), sma80, _rolling_mean(close, 80))
         mid = _causal_mid(close, mean_window)
         sma_cross = _cross_events(sma38 - sma80)
+        targets = mr_mid_targets(df["h"].to_numpy(dtype=float),
+                                 df["l"].to_numpy(dtype=float),
+                                 close, sma_cross)
 
         s = SeriesData(
             ticker=ticker,
@@ -461,6 +477,11 @@ def build_series(data_root: str = DEFAULT_DATA_ROOT,
             sma80=sma80.astype(np.float32),
             mid=mid.astype(np.float32),
             sma_cross=sma_cross,
+            mid_long=targets.mid_long,
+            mid_short=targets.mid_short,
+            mid_ext_idx_long=targets.ext_idx_long,
+            mid_ext_idx_short=targets.ext_idx_short,
+            mid_window_start=targets.window_start,
         )
         for p in profiles:
             sig = signal_cache[p].get((ticker, timeframe))
@@ -845,6 +866,7 @@ class TradingEnv(gym.Env):
 
 KO_OBS_DIM = 45  # account + partial/ATR + mid/SMA + fee ratios + 4-slot certificate palette (5 values/cert)
 MAX_CERTS_STATE = 4
+MID_OBS_DIM = 8  # V6-Zielblock: aktiv, Restweg, Restfraktion, Fortschritt, Ratio, Netto, Seite, Annäherung
 
 
 class KOTradingEnv(gym.Env):
@@ -871,6 +893,22 @@ class KOTradingEnv(gym.Env):
 
       with ``C = len(cert_leverages)`` and ``S = len(size_fractions)``
       (default 4 x 2 -> 18 actions).
+
+    V6-Modus (``mid_mode="v6"``, A13)
+    ---------------------------------
+    * Das Mean-Reversion-Ziel wird beim Einstieg **fixiert**: Long nutzt
+      ``mid_long`` (Mitte zwischen Einstieg und Hoch-Extrem im Fenster der
+      letzten zwei SMA-Kreuzungen), Short ``mid_short`` (analog zum Tief).
+      Ohne gültiges Fenster bleibt ``mid_target_active`` ``False``.
+    * Erreicht der Close das fixierte Ziel, wird mit Grund ``mid_target``
+      geschlossen (Gebühren: Entry + ggf. Partial + 1x Exit).
+    * ``_entry_edge``/``entry_edge_ok`` nutzen mit Richtung die V6-Mitte;
+      Aufrufe ohne ``direction`` liefern die Legacy-Werte (P0-Golden).
+    * ``mid_ratio_no_block=True`` hebt die ``min_mr_ko_ratio``-Sperre auf.
+    * Der Obs-Block wächst um ``MID_OBS_DIM`` (8) Werte: Ziel aktiv, Restweg
+      in ATR, Restfraktion, max. Fortschritt, Ratio, erwarteter Netto-USD
+      (normiert), Positionsseite, Annäherung (Vorzeichen der Restweg-Änderung).
+    * ``mid_mode="legacy"`` (Default) ist bit-identisch zum bisherigen Env.
     """
 
     metadata = {"render_modes": []}
@@ -925,6 +963,8 @@ class KOTradingEnv(gym.Env):
         legacy_obs_layout: bool = False,
         signal_bonus: float = 0.0,
         signal_conf_min: float = 0.55,
+        mid_mode: str = "legacy",
+        mid_ratio_no_block: bool = False,
         seed: int = 0,
     ):
         super().__init__()
@@ -979,6 +1019,11 @@ class KOTradingEnv(gym.Env):
         self.min_long_d80 = float(min_long_d80)
         self.min_conf = float(min_conf)
         self.legacy_obs_layout = bool(legacy_obs_layout)
+        self.mid_mode = str(mid_mode).strip().lower()
+        if self.mid_mode not in ("legacy", "v6"):
+            raise ValueError(
+                f"Unknown mid_mode {mid_mode!r}; choose from ('legacy', 'v6')")
+        self.mid_ratio_no_block = bool(mid_ratio_no_block)
         if self.mr_only:
             self.exit_on_sma_cross = False
         self.rng = np.random.default_rng(seed)
@@ -987,8 +1032,10 @@ class KOTradingEnv(gym.Env):
         self.n_sizes = len(self.size_fractions)
         self.n_entry_actions = 2 * self.n_certs * self.n_sizes
         self.n_actions = 2 + self.n_entry_actions
+        self.mid_obs_dim = MID_OBS_DIM if self.mid_mode == "v6" else 0
         self.obs_dim = (SIGNAL_DIM * len(self.profiles) + MARKET_DIM
-                        + (34 if self.legacy_obs_layout else KO_OBS_DIM))
+                        + (34 if self.legacy_obs_layout else KO_OBS_DIM)
+                        + self.mid_obs_dim)
         self.observation_space = spaces.Box(
             low=-10.0, high=10.0, shape=(self.obs_dim,), dtype=np.float32
         )
@@ -1028,11 +1075,15 @@ class KOTradingEnv(gym.Env):
         self.entry_mid = 0.0
         self.entry_mr_ratio = 0.0
         self.entry_expected_net_fees = 0.0
+        self.entry_expected_net_usd = 0.0
+        self.entry_mid_target = 0.0
+        self.entry_mid_distance_pct = 0.0
         self.entry_atr_pct = 0.0
         self.entry_partial_multiple = 0.0
         self.mid_target_active = False
         self.holding = 0
         self.max_proximity = 0.0
+        self.max_mid_proximity = 0.0
         self.min_ko_dist_atr = 999.0
         self.trade_log: List[dict] = []
         self.equity_curve: List[float] = [self.initial_cash]
@@ -1048,6 +1099,8 @@ class KOTradingEnv(gym.Env):
         self.gross_pnl = 0.0
         self.net_pnl = 0.0
         self.ko_count = 0
+        self.mid_target_entries = 0
+        self.mid_exit_count = 0
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
 
@@ -1099,11 +1152,15 @@ class KOTradingEnv(gym.Env):
         self.entry_mid = 0.0
         self.entry_mr_ratio = 0.0
         self.entry_expected_net_fees = 0.0
+        self.entry_expected_net_usd = 0.0
+        self.entry_mid_target = 0.0
+        self.entry_mid_distance_pct = 0.0
         self.entry_atr_pct = 0.0
         self.entry_partial_multiple = 0.0
         self.mid_target_active = False
         self.holding = 0
         self.max_proximity = 0.0
+        self.max_mid_proximity = 0.0
         self.min_ko_dist_atr = 999.0
         self.trade_log = []
         self.equity_curve = [self.initial_cash]
@@ -1119,6 +1176,8 @@ class KOTradingEnv(gym.Env):
         self.gross_pnl = 0.0
         self.net_pnl = 0.0
         self.ko_count = 0
+        self.mid_target_entries = 0
+        self.mid_exit_count = 0
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
         return self._observation(), {}
@@ -1175,7 +1234,7 @@ class KOTradingEnv(gym.Env):
                     sizes = [1, 0] if cert_idx == self.n_certs - 1 else [0, 1]
                     for size_idx in sizes:
                         if size_idx < self.n_sizes and self.entry_edge_ok(
-                                self.idx, cert_idx, size_idx):
+                                self.idx, cert_idx, size_idx, signal):
                             return self.action_for_direction(
                                 signal, cert_idx=cert_idx, size_idx=size_idx)
                 return 0
@@ -1191,7 +1250,7 @@ class KOTradingEnv(gym.Env):
                 cert_idx, size_idx = 2, 0          # 60x, full stake
             else:
                 cert_idx, size_idx = min(1, self.n_certs - 1), 0
-            if not self.entry_edge_ok(self.idx, cert_idx, size_idx):
+            if not self.entry_edge_ok(self.idx, cert_idx, size_idx, signal):
                 return 0
             return self.action_for_direction(signal, cert_idx=cert_idx, size_idx=size_idx)
         return 0
@@ -1242,15 +1301,25 @@ class KOTradingEnv(gym.Env):
             return max((price - self.ko_level) / max(price, 1e-9), 0.0)
         return max((self.ko_level - price) / max(price, 1e-9), 0.0)
 
-    def _entry_edge(self, idx: int, cert_idx: int, size_idx: int):
-        """Return (edge_fees, ko_atr, mr_ko_ratio, expected_net_fees)."""
+    def _entry_edge(self, idx: int, cert_idx: int, size_idx: int,
+                    direction: int = 0):
+        """Return (edge_fees, ko_atr, mr_ko_ratio, expected_net_fees).
+
+        ``direction`` wählt im ``mid_mode="v6"`` die richtungsabhängige
+        V6-Mitte (Long: Hoch-Extrem, Short: Tief-Extrem). Ohne Richtung
+        (``direction=0``) bleibt die Legacy-Mitte ``s.mid`` maßgeblich, damit
+        Golden-Werte unverändert bleiben.
+        """
         s = self.series
         assert s is not None
         price = float(s.close[idx])
         atr = self._atr_at(idx)
         stake = self.position_size * self.size_fractions[size_idx]
         lev = self.cert_leverages[cert_idx]
-        mid = float(s.mid[idx])
+        if self.mid_mode == "v6" and direction != 0:
+            mid = self._mid_target_price(idx, direction)
+        else:
+            mid = float(s.mid[idx])
         mid_dist_price = abs(price - mid)
         spread = abs(float(s.sma38[idx] - s.sma80[idx]))
         mid_room = mid_dist_price * lev * stake / max(price, 1e-9)
@@ -1267,6 +1336,64 @@ class KOTradingEnv(gym.Env):
         return (float(edge_fees), float(ko_atr), float(mr_ko_ratio),
                 float(expected_net_fees))
 
+    # --- V6-Mitte ------------------------------------------------------
+    def _mid_target_for(self, idx: int, direction: int) -> Optional[float]:
+        """V6-Ziel der Richtung als Preis oder ``None`` ohne gültiges Fenster."""
+        if self.mid_mode != "v6" or direction == 0:
+            return None
+        s = self.series
+        if s is None:
+            return None
+        ziele = s.mid_long if direction > 0 else s.mid_short
+        if ziele is None or idx < 0 or idx >= len(ziele):
+            return None
+        wert = float(ziele[idx])
+        return wert if np.isfinite(wert) else None
+
+    def _mid_target_price(self, idx: int, direction: int) -> float:
+        """V6-Zielpreis; ohne Fenster Rückfall auf die Legacy-Mitte ``s.mid``."""
+        ziel = self._mid_target_for(idx, direction)
+        if ziel is not None:
+            return ziel
+        s = self.series
+        assert s is not None
+        return float(s.mid[idx])
+
+    def _mid_metrics(self, idx: int, direction: int, cert_idx: int,
+                     size_idx: int) -> Tuple[Optional[float], float, float]:
+        """V6-Kennzahlen: ``(ziel, ratio, erwarteter Netto-USD)``.
+
+        ``ratio`` ist der Zielabstand im Verhältnis zum KO-Abstand, der
+        erwartete Netto-USD-Gewinn am Ziel abzüglich Roundtrip-Gebühr
+        (``trade_fee * fee_basis``). Ohne gültiges Fenster ``(None, 0.0, 0.0)``.
+        """
+        ziel = self._mid_target_for(idx, direction)
+        if ziel is None:
+            return None, 0.0, 0.0
+        s = self.series
+        assert s is not None
+        price = float(s.close[idx])
+        lev = self.cert_leverages[cert_idx]
+        stake = self.position_size * self.size_fractions[size_idx]
+        ko_dist_price = price * (1.0 / max(lev, 1e-9) + self.ko_buffer)
+        dist = abs(price - ziel)
+        ratio = dist / max(ko_dist_price, 1e-9)
+        gross = direction * stake * lev * (ziel / max(price, 1e-9) - 1.0)
+        roundtrip_fee = max(self.trade_fee * self.fee_basis, 1e-9)
+        return ziel, float(ratio), float(gross - roundtrip_fee)
+
+    def _mid_progress(self, price: float) -> float:
+        """Fortschritt Einstieg -> Ziel (0..1); am/über dem Ziel exakt 1."""
+        denom = abs(self.entry_mid_target - self.entry_price)
+        if denom <= 0.0:
+            return 0.0
+        erreicht = ((self.position > 0 and price >= self.entry_mid_target)
+                    or (self.position < 0 and price <= self.entry_mid_target))
+        if erreicht:
+            return 1.0
+        return float(np.clip(1.0 - abs(self.entry_mid_target - price) / denom,
+                             0.0, 1.0))
+
     def _min_mr_ratio(self, idx: int, cert_idx: int) -> float:
         if self.mr_ko_ratios and cert_idx < len(self.mr_ko_ratios):
             base = float(self.mr_ko_ratios[cert_idx])
@@ -1281,13 +1408,18 @@ class KOTradingEnv(gym.Env):
             base *= 1.0 + self.mr_ratio_vol_scaling * max(0.0, atr_norm - 0.005) / 0.005
         return base
 
-    def entry_edge_ok(self, idx: int, cert_idx: int, size_idx: int) -> bool:
+    def entry_edge_ok(self, idx: int, cert_idx: int, size_idx: int,
+                      direction: int = 0) -> bool:
         """Strict cost/KO/mean-reversion filter for new entries."""
-        min_ratio = self._min_mr_ratio(idx, cert_idx)
+        if self.mid_mode == "v6" and self.mid_ratio_no_block:
+            min_ratio = 0.0
+        else:
+            min_ratio = self._min_mr_ratio(idx, cert_idx)
         if (self.min_edge_ratio <= 0.0 and self.min_ko_buffer_atr <= 0.0
                 and min_ratio <= 0.0):
             return True
-        edge_fees, ko_atr, mr_ko_ratio, _ = self._entry_edge(idx, cert_idx, size_idx)
+        edge_fees, ko_atr, mr_ko_ratio, _ = self._entry_edge(
+            idx, cert_idx, size_idx, direction)
         return (edge_fees >= self.min_edge_ratio
                 and ko_atr >= self.min_ko_buffer_atr
                 and mr_ko_ratio >= min_ratio)
@@ -1365,6 +1497,48 @@ class KOTradingEnv(gym.Env):
         self.partial_exit_price = float(fill)
         self.partial_stake = float(close_stake)
         self.partial_target_price = 0.0
+
+    def _mid_obs_block(self) -> np.ndarray:
+        """V6-Zielblock (8 Werte), siehe Klassen-Docstring."""
+        s = self.series
+        assert s is not None
+        idx = self.idx
+        price = float(s.close[idx])
+        atr = max(self._atr_at(idx), 1e-9)
+        active = 1.0 if (self.position != 0 and self.mid_target_active) else 0.0
+
+        room = rest = progress = approach = 0.0
+        if self.position != 0 and self.mid_target_active:
+            denom = abs(self.entry_mid_target - self.entry_price)
+            dist_price = abs(self.entry_mid_target - price)
+            room = float(np.clip(dist_price / atr / 10.0, 0.0, 2.0))
+            rest = float(np.clip(dist_price / max(denom, 1e-9), 0.0, 1.0))
+            progress = float(np.clip(self.max_mid_proximity, 0.0, 1.0))
+            prev_idx = max(idx - 1, 0)
+            prev_dist = abs(self.entry_mid_target - float(s.close[prev_idx]))
+            approach = float(np.sign(dist_price - prev_dist))
+
+        direction = self.position if self.position != 0 else self.current_signal()
+        ratio_now = expected_now = 0.0
+        if direction != 0:
+            cert_idx = self.cert_idx if self.position != 0 else min(1, self.n_certs - 1)
+            size_idx = self.size_idx if self.position != 0 else 0
+            _, ratio, expected_usd = self._mid_metrics(
+                idx, direction, cert_idx, size_idx)
+            fee = max(self.trade_fee * self.fee_basis, 1e-9)
+            ratio_now = float(np.clip(ratio / 5.0, 0.0, 3.0))
+            expected_now = float(np.clip(expected_usd / (fee * 10.0), -1.0, 3.0))
+
+        return np.array([
+            active,
+            room,
+            rest,
+            progress,
+            ratio_now,
+            expected_now,
+            float(self.position),
+            approach,
+        ], dtype=np.float32)
 
     def _observation(self) -> np.ndarray:
         s = self.series
@@ -1510,6 +1684,8 @@ class KOTradingEnv(gym.Env):
                 sma_room_fees,
                 *cert_block.tolist(),
             ], dtype=np.float32)
+        if self.mid_mode == "v6":
+            ko_block = np.concatenate([ko_block, self._mid_obs_block()])
         return np.concatenate(parts + [market, ko_block]).astype(np.float32)
 
     # ------------------------------------------------------------------
@@ -1557,16 +1733,31 @@ class KOTradingEnv(gym.Env):
         entry_mid = float(s.mid[idx])
         atr_entry = self._atr_at(idx)
         self.entry_mid = entry_mid
-        self.mid_target_active = False
-        if abs(entry - entry_mid) / max(atr_entry, 1e-9) > 0.2:
-            if direction > 0:
-                self.mid_target_active = entry < entry_mid
-            else:
-                self.mid_target_active = entry > entry_mid
+        ziel, _, mid_expected_usd = self._mid_metrics(
+            idx, direction, cert_idx, size_idx)
+        self.entry_mid_target = float(ziel) if ziel is not None else 0.0
+        self.entry_mid_distance_pct = (
+            abs(ziel - entry) / max(entry, 1e-9) if ziel is not None else 0.0)
+        if self.mid_mode == "v6":
+            self.mid_target_active = ziel is not None
+        else:
+            self.mid_target_active = False
+            if abs(entry - entry_mid) / max(atr_entry, 1e-9) > 0.2:
+                if direction > 0:
+                    self.mid_target_active = entry < entry_mid
+                else:
+                    self.mid_target_active = entry > entry_mid
         _, _, self.entry_mr_ratio, self.entry_expected_net_fees = self._entry_edge(
-            idx, cert_idx, size_idx)
+            idx, cert_idx, size_idx, direction)
+        roundtrip_fee = max(self.trade_fee * self.fee_basis, 1e-9)
+        self.entry_expected_net_usd = (
+            float(mid_expected_usd) if ziel is not None
+            else float(self.entry_expected_net_fees) * roundtrip_fee)
+        if self.mid_mode == "v6" and self.mid_target_active:
+            self.mid_target_entries += 1
         self.holding = 0
         self.max_proximity = 0.0
+        self.max_mid_proximity = 0.0
         self.min_ko_dist_atr = self.initial_ko_dist_atr
         self.cert_entry_counts[int(cert_idx)] += 1
         self.size_entry_counts[int(size_idx)] += 1
@@ -1595,6 +1786,11 @@ class KOTradingEnv(gym.Env):
         self.net_pnl += net
         self.total_fees += (fees - self.entry_fee - partial_fees)
         stake = self.stake
+        mid_exit = exit_reason == "mid_target"
+        if mid_exit:
+            self.mid_exit_count += 1
+            self.max_mid_proximity = max(
+                self.max_mid_proximity, self._mid_progress(exit_price))
         self.trade_log.append({
             "entry_idx": int(self.entry_idx),
             "exit_idx": int(exit_idx),
@@ -1628,6 +1824,13 @@ class KOTradingEnv(gym.Env):
             "entry_had_signal": bool(self.entry_signal != 0),
             "entry_mid": float(self.entry_mid),
             "mid_target_active": bool(self.mid_target_active),
+            "entry_mid_target": float(self.entry_mid_target),
+            "entry_mid_distance_pct": float(self.entry_mid_distance_pct),
+            "entry_mid_ratio": float(self.entry_mr_ratio),
+            "entry_expected_net_usd": float(self.entry_expected_net_usd),
+            "mid_exit": bool(mid_exit),
+            "mid_rest_frac_at_exit": float(remaining / max(stake, 1e-9)),
+            "max_mid_proximity": float(self.max_mid_proximity),
             "entry_mr_ratio": float(self.entry_mr_ratio),
             "entry_expected_net_fees": float(self.entry_expected_net_fees),
             "entry_atr_pct": float(self.entry_atr_pct),
@@ -1689,12 +1892,19 @@ class KOTradingEnv(gym.Env):
         if self.position != 0:
             if self.exit_on_sma_cross and int(s.sma_cross[idx]) != 0:
                 trigger_reason = "sma_cross"
-            elif self.mean_revert_target and self.mid_target_active:
+            if (trigger_reason is None and self.mid_mode == "v6"
+                    and self.mid_target_active):
+                if (self.position > 0 and price_t >= self.entry_mid_target) or (
+                        self.position < 0 and price_t <= self.entry_mid_target):
+                    trigger_reason = "mid_target"
+            if (trigger_reason is None and self.mid_mode != "v6"
+                    and self.mean_revert_target and self.mid_target_active):
                 mid_now = float(s.mid[idx])
                 if (self.position > 0 and price_t >= mid_now) or (
                         self.position < 0 and price_t <= mid_now):
                     trigger_reason = "mean_revert"
-            elif self.max_hold_bars > 0 and self.holding >= self.max_hold_bars:
+            if (trigger_reason is None and self.max_hold_bars > 0
+                    and self.holding >= self.max_hold_bars):
                 trigger_reason = "max_hold"
         if trigger_reason is not None:
             self._close_position(idx, reason=trigger_reason)
@@ -1726,7 +1936,7 @@ class KOTradingEnv(gym.Env):
             elif kind == "entry":
                 if not self.regime_entry_ok(idx, direction):
                     self.regime_filtered += 1
-                elif not self.entry_edge_ok(idx, cert_idx, size_idx):
+                elif not self.entry_edge_ok(idx, cert_idx, size_idx, direction):
                     self.filtered_entries += 1
                 else:
                     same = (self.position == direction and self.cert_idx == cert_idx
@@ -1765,6 +1975,9 @@ class KOTradingEnv(gym.Env):
                 atr = self._atr_at(nxt)
                 dist_atr = dist * price_n / max(atr, 1e-9)
                 self.min_ko_dist_atr = min(self.min_ko_dist_atr, dist_atr)
+                if self.mid_mode == "v6" and self.mid_target_active:
+                    self.max_mid_proximity = max(
+                        self.max_mid_proximity, self._mid_progress(price_n))
                 self.holding += 1
 
                 if done:
@@ -1778,7 +1991,7 @@ class KOTradingEnv(gym.Env):
             reason = tr["exit_reason"]
             net_usd = float(tr["net_pnl_usd"])
             fee_rt = max(self.trade_fee * self.fee_basis, 1e-9)
-            target_ok = (reason == "mean_revert") or (
+            target_ok = (reason in ("mean_revert", "mid_target")) or (
                 reason == "sma_cross" and not self.mr_only)
             if target_ok and net_usd > fee_rt:
                 ratio_boost = 1.0
@@ -1786,7 +1999,8 @@ class KOTradingEnv(gym.Env):
                     ratio_boost += self.mr_ratio_bonus * max(
                         0.0, float(tr.get("entry_mr_ratio", 0.0)) - self.min_mr_ko_ratio)
                 exit_bonus += self.target_bonus * min(1.0, net_usd / fee_rt) * ratio_boost
-            if (reason in ("close", "mean_revert", "sma_cross", "max_hold", "eod")
+            if (reason in ("close", "mean_revert", "mid_target", "sma_cross",
+                           "max_hold", "eod")
                     and net_usd >= 0 and tr["max_proximity"] >= 0.6):
                 exit_bonus += self.avoid_ko_bonus
 
