@@ -14,7 +14,7 @@ Splits
 * ``oot``  : all AAPL series (out-of-ticker holdout, never seen in training)
 
 Artifacts are written to ``rl_trader/runs/<run-name>/eval/``:
-    eval_metrics.json, eval_report.md, per_series_metrics.csv,
+    eval_metrics.json, eval_report.md, eval_summary.txt, per_series_metrics.csv,
     trades_<split>_<method>.csv, equity_<split>.png, drawdown_<split>.png
 """
 from __future__ import annotations
@@ -128,6 +128,68 @@ def run_ko_episode(env: KOTradingEnv, action_fn: Callable) -> dict:
     return ko_env_result(env)
 
 
+def _mid_metrics_from_trades(trades: Sequence[dict]) -> dict:
+    """V6-Kennzahlen (A13/P4) aus dem Trade-Log.
+
+    Die Funktion ist die einzige Quelle der Mid-Metriken; ``ko_env_result``
+    (je Serie) und ``ko_aggregate`` (über alle Serien) nutzen sie identisch,
+    damit Einzel- und Aggregatwerte garantiert zusammenpassen.
+
+    * ``mid_exit_count``  : Trades mit Exit-Grund ``mid_target``.
+    * ``mid_exit_rate``   : Mid-Exits / alle Trades.
+    * ``mid_hit_rate``    : Mid-Exits / Trades mit aktivem V6-Ziel.
+    * ``avg_*``           : Mittelwerte über alle Trades (fehlende Felder 0).
+    * ``mid_realized_vs_expected``: realisierter Netto-USD / erwarteter
+      Netto-USD aller Trades mit aktivem V6-Ziel.
+    """
+    n = len(trades)
+    if not n:
+        return {
+            "mid_exit_count": 0,
+            "mid_exit_rate": 0.0,
+            "mid_hit_rate": 0.0,
+            "avg_entry_mid_ratio": 0.0,
+            "avg_entry_expected_net_usd": 0.0,
+            "avg_mid_rest_frac_at_exit": 0.0,
+            "avg_max_mid_proximity": 0.0,
+            "mid_realized_vs_expected": 0.0,
+        }
+
+    def _is_mid_exit(t: dict) -> bool:
+        return bool(t.get("mid_exit", t.get("exit_reason") == "mid_target"))
+
+    mid_exits = [t for t in trades if _is_mid_exit(t)]
+    active = [t for t in trades if t.get("mid_target_active", False)]
+    hits = [t for t in active if _is_mid_exit(t)]
+
+    mid_ratios = np.array(
+        [t.get("entry_mid_ratio", t.get("entry_mr_ratio", 0.0)) for t in trades],
+        dtype=float)
+    expected = np.array([t.get("entry_expected_net_usd", 0.0) for t in trades],
+                        dtype=float)
+    rest = np.array([t.get("mid_rest_frac_at_exit", 1.0) for t in trades], dtype=float)
+    proximity = np.array([t.get("max_mid_proximity", 0.0) for t in trades], dtype=float)
+
+    active_mask = np.array([bool(t.get("mid_target_active", False)) for t in trades])
+    realized = np.array(
+        [t.get("net_pnl_usd", 0.0) if m else 0.0
+         for t, m in zip(trades, active_mask)], dtype=float)
+    expected_active = expected * active_mask
+    expected_sum = float(expected_active.sum())
+    realized_sum = float(realized.sum())
+    return {
+        "mid_exit_count": int(len(mid_exits)),
+        "mid_exit_rate": float(len(mid_exits) / n),
+        "mid_hit_rate": float(len(hits) / len(active)) if active else 0.0,
+        "avg_entry_mid_ratio": float(mid_ratios.mean()),
+        "avg_entry_expected_net_usd": float(expected.mean()),
+        "avg_mid_rest_frac_at_exit": float(rest.mean()),
+        "avg_max_mid_proximity": float(proximity.mean()),
+        "mid_realized_vs_expected": (float(realized_sum / expected_sum)
+                                     if abs(expected_sum) > 1e-9 else 0.0),
+    }
+
+
 def ko_env_result(env: KOTradingEnv) -> dict:
     eq = np.asarray(env.equity_curve, dtype=float)
     peak = np.maximum.accumulate(eq)
@@ -236,6 +298,7 @@ def ko_env_result(env: KOTradingEnv) -> dict:
         "equity_curve_norm": eq / max(env.initial_cash, 1e-9),
         "drawdown_curve": dd,
         "trades": trades,
+        **_mid_metrics_from_trades(trades),
     }
 
 
@@ -458,6 +521,7 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
         "signals_ignored": int(sum(r["signals_ignored"] for r in results)),
         "standalone_trades": int(sum(r["standalone_trades"] for r in results)),
         "profitable_series": int((rets > 0).sum()),
+        **_mid_metrics_from_trades(trades),
     }
 
 
@@ -514,7 +578,11 @@ def write_ko_by_timeframe_csv(path: str, split: str,
               "trade_count", "win_rate", "avg_holding_bars", "avg_trade_usd",
               "avg_stake_usd", "gross_pnl_usd", "fees_usd", "net_pnl_usd",
               "fee_to_gross", "ko_count", "ko_rate", "signals_total", "signals_used",
-              "signals_ignored", "standalone_trades", "regime_filtered"]
+              "signals_ignored", "standalone_trades", "regime_filtered",
+              "mid_exit_count", "mid_exit_rate", "mid_hit_rate",
+              "avg_entry_mid_ratio", "avg_entry_expected_net_usd",
+              "avg_mid_rest_frac_at_exit", "avg_max_mid_proximity",
+              "mid_realized_vs_expected"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -550,7 +618,11 @@ def write_ko_by_ticker_csv(path: str, split: str,
               "fee_to_gross", "ko_count", "ko_rate", "close_count", "sma_cross_count",
               "mean_revert_count", "max_hold_count", "avg_holding_close",
               "avg_holding_ko", "avg_holding_target", "signals_total", "signals_used",
-              "signals_ignored", "standalone_trades", "regime_filtered"]
+              "signals_ignored", "standalone_trades", "regime_filtered",
+              "mid_exit_count", "mid_exit_rate", "mid_hit_rate",
+              "avg_entry_mid_ratio", "avg_entry_expected_net_usd",
+              "avg_mid_rest_frac_at_exit", "avg_max_mid_proximity",
+              "mid_realized_vs_expected"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -629,8 +701,9 @@ def write_ko_trades_csv(path: str, results: Sequence[dict]):
               "partial_fees_usd", "partial_exit_idx", "partial_exit_price",
               "partial_holding_bars",
               "entry_signal", "entry_had_signal", "entry_mid", "mid_target_active",
-              "entry_mr_ratio", "entry_expected_net_fees",
-              "entry_atr_pct", "entry_partial_multiple",
+              "entry_mr_ratio", "entry_expected_net_fees", "entry_expected_net_usd",
+              "entry_mid_target", "entry_atr_pct", "entry_partial_multiple",
+              "mid_exit", "mid_rest_frac_at_exit", "max_mid_proximity",
               "max_proximity", "min_ko_dist_atr"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
@@ -812,6 +885,35 @@ def format_ko_exit_table(split: str, aggs: Dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+def format_ko_mid_table(split: str, aggs: Dict[str, dict]) -> str:
+    """V6-Mitte-Tabelle (A13/P4) für den Report."""
+    lines = [f"\n--- {split.upper()} V6-Mitte (KO) ---"]
+    header = (f"{'method':<16} {'midExits':>8} {'exit%':>6} {'hit%':>6} "
+              f"{'entryRatio':>10} {'expNet$':>9} {'restFrac':>8} "
+              f"{'maxProx':>7} {'real/exp':>8}")
+    lines.append(header)
+    for method, a in aggs.items():
+        ratio = a.get("mid_realized_vs_expected", 0.0)
+        ratio_s = "inf" if not np.isfinite(ratio) else f"{ratio:.2f}"
+        lines.append(
+            f"{method:<16} {a.get('mid_exit_count', 0):>8d} "
+            f"{a.get('mid_exit_rate', 0.0)*100:>5.1f}% "
+            f"{a.get('mid_hit_rate', 0.0)*100:>5.1f}% "
+            f"{a.get('avg_entry_mid_ratio', 0.0):>10.2f} "
+            f"{a.get('avg_entry_expected_net_usd', 0.0):>9.1f} "
+            f"{a.get('avg_mid_rest_frac_at_exit', 0.0):>8.2f} "
+            f"{a.get('avg_max_mid_proximity', 0.0):>7.2f} {ratio_s:>8}"
+        )
+    return "\n".join(lines)
+
+
+def v6_report_block(split: str, aggs: Dict[str, dict], mid_mode: str) -> List[str]:
+    """Markdown-Zeilen des V6-Blocks; im Legacy-Modus leer (Report unverändert)."""
+    if mid_mode != "v6":
+        return []
+    return ["```", format_ko_mid_table(split, aggs), "```", ""]
+
+
 def format_ko_cert_table(split: str, aggs: Dict[str, dict]) -> str:
     lines = [f"\n--- {split.upper()} by certificate (KO) ---"]
     header = (f"{'method':<16} {'lev':>5} {'trades':>7} {'share':>7} {'win%':>6} "
@@ -868,6 +970,76 @@ def format_ko_ticker_table(split: str, by_tk: Dict[str, Dict[str, dict]],
 
 
 # ---------------------------------------------------------------------------
+# Telegram summary
+# ---------------------------------------------------------------------------
+def _ordered_tickers(preferred: Sequence[str],
+                     by_ticker: Dict[str, dict]) -> List[str]:
+    """OOT-Ticker in Report-Reihenfolge, danach weitere sortiert."""
+    seen = [tk for tk in preferred if tk in by_ticker]
+    rest = [tk for tk in sorted(by_ticker) if tk not in seen]
+    return seen + rest
+
+
+def format_summary_text(report: dict) -> str:
+    """Kompakte Telegram-Zusammenfassung eines Eval-Reports.
+
+    Reine Funktion ohne I/O: Sie liest ausschließlich ``report`` und liefert
+    den Nachrichtentext. Je Split (``rl_agent``) werden Return, MaxDD, Trades,
+    Win-Rate, Ø Haltedauer, KOs/KO-Rate, Fees/Gross/Net, Fee/Gross, Schein- und
+    Größen-Verteilung sowie die Exit-Gründe ausgegeben; für den OOT-Split
+    zusätzlich eine Zeile je Ticker.
+    """
+    lines = [f"RL-Eval {report.get('run_name', '?')} ({report.get('env_type', '?')})"]
+    cert_leverages = report.get("cert_leverages", [])
+    size_fractions = report.get("size_fractions", [])
+    for split, data in report.get("splits", {}).items():
+        a = data.get("aggregate", {}).get("rl_agent")
+        if not a:
+            continue
+        fee_to_gross = a.get("fee_to_gross", 0.0)
+        fee_to_gross_s = "inf" if not np.isfinite(fee_to_gross) else f"{fee_to_gross:.2f}"
+        lines.append("")
+        lines.append(f"[{split.upper()}] {data.get('series_count', 0)} Serien")
+        lines.append(
+            f"Return {a.get('mean_return', 0.0) * 100:+.2f}% | "
+            f"MaxDD {a.get('mean_max_drawdown', 0.0) * 100:.2f}% | "
+            f"Trades {a.get('trade_count', 0)} | "
+            f"Win {a.get('win_rate', 0.0) * 100:.1f}% | "
+            f"Ø Hold {a.get('avg_holding_bars', 0.0):.1f}"
+        )
+        if "ko_count" in a:
+            lines.append(
+                f"KOs {a.get('ko_count', 0)} ({a.get('ko_rate', 0.0) * 100:.1f}%) | "
+                f"Fees ${a.get('fees_usd', 0.0):.0f} | "
+                f"Gross ${a.get('gross_pnl_usd', 0.0):.0f} | "
+                f"Net ${a.get('net_pnl_usd', 0.0):.0f} | Fee/Gross {fee_to_gross_s}"
+            )
+            lines.append(
+                f"Scheine {_cert_pref(a.get('cert_counts', []), cert_leverages)} | "
+                f"Größen {_size_pref(a.get('size_counts', []), size_fractions)}"
+            )
+        exits = a.get("exit_reason_counts", {})
+        if exits:
+            parts = ", ".join(f"{reason} {int(count)}"
+                              for reason, count in sorted(exits.items()))
+            lines.append(f"Exits: {parts}")
+        if split == "oot":
+            by_ticker = data.get("by_ticker", {}).get("rl_agent", {})
+            for ticker in _ordered_tickers(report.get("oot_tickers", []), by_ticker):
+                ta = by_ticker.get(ticker)
+                if not ta:
+                    continue
+                lines.append(
+                    f"  {ticker}: Return {ta.get('mean_return', 0.0) * 100:+.2f}% | "
+                    f"MaxDD {ta.get('mean_max_drawdown', 0.0) * 100:.2f}% | "
+                    f"Trades {ta.get('trade_count', 0)} | "
+                    f"Win {ta.get('win_rate', 0.0) * 100:.1f}% | "
+                    f"Net ${ta.get('net_pnl_usd', 0.0):.0f}"
+                )
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 def parse_args():
@@ -906,6 +1078,11 @@ def parse_args():
                    help="Override fee multiplier for ratio features (2=round trip).")
     p.add_argument("--legacy-obs", action="store_true",
                    help="Use the legacy KO observation layout (for v2 checkpoints).")
+    p.add_argument("--mid-mode", choices=["legacy", "v6"], default=None,
+                   help="KO environment: mean-reversion target mode (V6 mid). "
+                        "Default from checkpoint.")
+    p.add_argument("--mid-ratio-no-block", action="store_true", default=None,
+                   help="KO environment: disable the min_mr_ko_ratio block (V6).")
     p.add_argument("--regime-filter", action="store_true",
                    help="Enable the lean causal regime/entry filter.")
     p.add_argument("--min-atr-pct", type=float, default=0.0)
@@ -1001,6 +1178,11 @@ def main():
     partial_atr_window = int(cfg.get("partial_atr_window", 100))
     partial_min_net_usd = float(cfg.get("partial_min_net_usd", 0.0))
     legacy_obs = bool(args.legacy_obs) or bool(cfg.get("legacy_obs_layout", False))
+    mid_mode = (args.mid_mode if args.mid_mode is not None
+                else str(cfg.get("mid_mode", "legacy")))
+    mid_ratio_no_block = (args.mid_ratio_no_block
+                          if args.mid_ratio_no_block is not None
+                          else bool(cfg.get("mid_ratio_no_block", False)))
     if args.fee_basis is not None:
         fee_basis = float(args.fee_basis)
     regime_filter = bool(args.regime_filter) or bool(cfg.get("regime_filter", False))
@@ -1031,7 +1213,8 @@ def main():
             f"cash=${initial_cash:.0f} certs={list(cert_leverages)} "
             f"sizes={list(size_fractions)} buffer={ko_buffer:.3f} "
             f"mr_only={mr_only} min_mr_ko={min_mr_ko_ratio:.2f} "
-            f"min_edge={min_edge_ratio:.2f} min_ko_atr={min_ko_buffer_atr:.2f}")
+            f"min_edge={min_edge_ratio:.2f} min_ko_atr={min_ko_buffer_atr:.2f} "
+            f"mid={mid_mode}")
     else:
         log(f"costs={cost_bps}bps + {slippage_bps}bps slippage")
 
@@ -1086,6 +1269,8 @@ def main():
             min_long_d80=min_long_d80,
             min_conf=min_conf,
             legacy_obs_layout=legacy_obs,
+            mid_mode=mid_mode,
+            mid_ratio_no_block=mid_ratio_no_block,
             signal_bonus=signal_bonus, signal_conf_min=signal_conf_min,
         )
         methods = {
@@ -1199,6 +1384,8 @@ def main():
             "min_long_d80": min_long_d80,
             "min_conf": min_conf,
             "legacy_obs_layout": legacy_obs,
+            "mid_mode": mid_mode,
+            "mid_ratio_no_block": mid_ratio_no_block,
         })
     else:
         report.update({
@@ -1243,6 +1430,8 @@ def main():
         if env_type == "ko":
             log(format_ko_exit_table(split, aggs))
             log(format_ko_cert_table(split, aggs))
+            if mid_mode == "v6":
+                log(format_ko_mid_table(split, aggs))
         plot_split(out_dir, split, split_results)
         all_split_results[split] = split_results
 
@@ -1288,11 +1477,18 @@ def main():
             md.append(format_ko_cert_table(split, aggs))
             md.append("```")
             md.append("")
+            md.extend(v6_report_block(split, aggs, mid_mode))
         md.append(f"![equity](equity_{split}.png)")
         md.append(f"![drawdown](drawdown_{split}.png)")
         md.append("")
     with open(os.path.join(out_dir, "eval_report.md"), "w") as f:
         f.write("\n".join(md))
+
+    summary_text = format_summary_text(report)
+    with open(os.path.join(out_dir, "eval_summary.txt"), "w") as f:
+        f.write(summary_text + "\n")
+    log("")
+    log(summary_text)
 
     log(f"Artifacts written to {out_dir}")
     log(f"Done in {time.time()-t0:.1f}s")

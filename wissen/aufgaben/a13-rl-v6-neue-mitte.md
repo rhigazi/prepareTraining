@@ -65,6 +65,17 @@ Risiken: Obs-Dim-Bruch (Mitigation: anhängen nur V6), Flat-Kollaps (BC-Warmstar
 
 # Ergebnisse
 
+## P4 — Evaluierung (abgeschlossen)
+- `rl_trader/eval_rl.py`: V6-Kennzahlen (`mid_exit_count`, `mid_exit_rate`, `mid_hit_rate`, `avg_entry_mid_ratio`, `avg_entry_expected_net_usd`, `avg_mid_rest_frac_at_exit`, `avg_max_mid_proximity`, `mid_realized_vs_expected`) in `ko_env_result` und `ko_aggregate`; CSV-Spalten (`trades_*`, `by_ticker_*`, `by_timeframe_*`); V6-Reportblock; `format_summary_text(report)` pure Funktion; Flags `--mid-mode`, `--mid-ratio-no-block` mit Checkpoint-Fallback; Summary als `eval_summary.txt`.
+- Neue Tests `rl_trader/tests/test_eval_v6.py`: T4.1–T4.7 (8 Tests) grün.
+- Gesamtsuite: **45 passed** (37 P0-P3 + 8 P4); Legacy-Eval unverändert (Golden net −3606.23, 170 Trades, Fees 3400).
+
+## P3 — Training-Wiring (abgeschlossen)
+- `rl_trader/train_rl.py`: `ensure_run_dir` (Run-Overwrite-Guard), V6-Flags (`--mid-mode`, `--mid-target-exit`, `--mid-ratio-bonus`, `--mid-ratio-ref`, `--mid-ratio-no-block`, `--mid-window-max`, `--allow-run-overwrite`), V6-Kwargs signaturbasiert an Env, `checkpoint["mid_mode"]`, `train_meta.json` mit `mid_mode`/`obs_dim`/`n_actions`/`run_name`.
+- Neue Tests `rl_trader/tests/test_train_rl_v6.py`: T3.1–T3.7 (7 Tests) grün.
+- Smoke-Lauf (1 Iteration) erzeugt alle 4 Artefakte; Guard blockt zweiten Lauf.
+- Hinweis: `--mid-target-exit`, `--mid-ratio-ref`, `--mid-window-max` haben aktuell keine Env-Wirkung (P2 hat keine Parameter dafür) — Defaults im Plan; Entscheidung beim PM.
+
 ## P2 — Env-Integration V6 (abgeschlossen)
 - `rl_trader/env.py` (einziger Prod-Code): `SeriesData` +5 V6-Felder, `build_series()` füllt sie kausal via `mr_mid_targets`; `KOTradingEnv(mid_mode="legacy"|"v6", mid_ratio_no_block=...)`, V6-Obs-Block +8 (1 Profil 60→68, 3 Profile 76→84; legacy 49/65 unverändert), fixiertes Ziel je Trade, `mid_target`-Exit, Ratio-Shaping, Edge-Filter richtungsabhängig, drei Size-Tiers → 26 Actions, Trade-Log erweitert, Zähler `mid_target_entries`/`mid_exit_count`.
 - Neue Tests `rl_trader/tests/test_env_v6.py`: T2.1–T2.13 (13 Tests) grün; Legacy bit-identisch (P0-Signatur `9a9856…`).

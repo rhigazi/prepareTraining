@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import inspect
 import json
 import os
 import sys
@@ -398,6 +399,26 @@ def parse_args():
                    help="KO: increase the per-cert ratio threshold with ATR (0 disables).")
     p.add_argument("--mr-ratio-bonus", type=float, default=0.25,
                    help="KO: extra reward scale for higher mid/KO ratios on mean-reversion exits.")
+    # V6 mean-reversion target (A13): fixierte Mitte Einstieg -> Gegenextrem
+    p.add_argument("--mid-mode", choices=["legacy", "v6"], default="legacy",
+                   help="KO: legacy = rollierender Mittelwert, v6 = kausale Mitte "
+                        "aus dem Fenster der letzten zwei SMA-Kreuzungen.")
+    p.add_argument("--mid-target-exit", action="store_true",
+                   help="KO/V6: Ausstieg am fixierten Mittelziel (im Env derzeit "
+                        "immer aktiv; Flag wird in Config/Meta protokolliert).")
+    p.add_argument("--mid-ratio-bonus", type=float, default=0.25,
+                   help="KO: Shaping-Bonus für höhere Mittel/KO-Ratios bei "
+                        "Mittel-Exits (Env: mr_ratio_bonus).")
+    p.add_argument("--mid-ratio-ref", type=float, default=1.0,
+                   help="KO/V6: Referenz-Ratio des abgestuften Ziel/KO-Verhältnisses.")
+    p.add_argument("--mid-ratio-no-block", action="store_true",
+                   help="KO/V6: hebt die min_mr_ko_ratio-Sperre für Einstiege auf.")
+    p.add_argument("--mid-window-max", type=int, default=500,
+                   help="KO/V6: maximale Fensterlänge in Bars für die Mitte "
+                        "(Default wie mid_targets.mr_mid_targets).")
+    p.add_argument("--allow-run-overwrite", action="store_true",
+                   help="Erlaubt das Überschreiben eines bestehenden Runs "
+                        "(vorhandenes checkpoint.pt im Run-Verzeichnis).")
     p.add_argument("--partial-target", action="store_true",
                    help="KO: take partial profit at a multiple of the initial KO distance.")
     p.add_argument("--partial-fraction", type=float, default=0.5,
@@ -440,16 +461,62 @@ def parse_args():
     return p.parse_args()
 
 
+V6_FLAG_NAMES = ("mid_mode", "mid_target_exit", "mid_ratio_bonus",
+                 "mid_ratio_ref", "mid_ratio_no_block", "mid_window_max")
+# V6-Flag -> Konstruktorparameter der Env, wenn die Namen abweichen.
+V6_ENV_ALIASES = {"mid_ratio_bonus": "mr_ratio_bonus"}
+
+
+def ensure_run_dir(run_dir: str, allow_overwrite: bool = False) -> str:
+    """Legt ``run_dir`` an und schützt bestehende Runs vor dem Überschreiben.
+
+    Existiert dort bereits ein ``checkpoint.pt``, wird ohne
+    ``allow_overwrite`` mit klarer Meldung abgebrochen, bevor Logdateien
+    geöffnet werden. Der Aufruf ersetzt ``os.makedirs(..., exist_ok=True)``.
+    """
+    checkpoint_path = os.path.join(run_dir, "checkpoint.pt")
+    if os.path.exists(checkpoint_path) and not allow_overwrite:
+        raise FileExistsError(
+            f"Run-Verzeichnis {run_dir!r} enthält bereits {checkpoint_path!r}; "
+            "bestehende Runs werden nicht überschrieben. Wähle einen anderen "
+            "--run-name oder setze --allow-run-overwrite."
+        )
+    os.makedirs(run_dir, exist_ok=True)
+    return run_dir
+
+
+def v6_env_kwargs(args, env_cls) -> Dict[str, object]:
+    """V6-Flags, die ``env_cls`` tatsächlich als Konstruktorparameter kennt."""
+    supported = set(inspect.signature(env_cls.__init__).parameters)
+    kwargs: Dict[str, object] = {}
+    for name in V6_FLAG_NAMES:
+        env_name = V6_ENV_ALIASES.get(name, name)
+        if env_name in supported:
+            kwargs[env_name] = getattr(args, name)
+    return kwargs
+
+
+def unused_v6_flags(env_cls) -> List[str]:
+    """V6-Flags ohne Env-Parameter (nur in Checkpoint-Config/Meta wirksam)."""
+    supported = set(inspect.signature(env_cls.__init__).parameters)
+    return [name for name in V6_FLAG_NAMES
+            if V6_ENV_ALIASES.get(name, name) not in supported]
+
+
 def main():
     args = parse_args()
+    if args.env != "ko" and args.mid_mode != "legacy":
+        raise ValueError(
+            f"--mid-mode {args.mid_mode!r} erfordert --env ko: die V6-Mitte "
+            "(mid_targets) lebt in KOTradingEnv.")
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.set_num_threads(max(1, min(8, os.cpu_count() or 1)))
 
     profiles = list(PROFILE_CHOICES) if args.profile == "all_3" else [args.profile]
     run_name = args.run_name or f"{args.profile}_{time.strftime('%Y%m%d_%H%M%S')}"
-    run_dir = os.path.join(RUNS_DIR, run_name)
-    os.makedirs(run_dir, exist_ok=True)
+    run_dir = ensure_run_dir(os.path.join(RUNS_DIR, run_name),
+                             allow_overwrite=args.allow_run_overwrite)
     log_path = os.path.join(run_dir, "training_run.log")
     log_file = open(log_path, "w")
 
@@ -528,6 +595,12 @@ def main():
             f"sizes={size_fractions} buffer={args.ko_buffer:.3f} "
             f"exits(sma={args.exit_on_sma_cross},mean={args.mean_revert_target},"
             f"max_hold={args.max_hold_bars})")
+        v6_kwargs = v6_env_kwargs(args, EnvClass)
+        env_kwargs.update(v6_kwargs)
+        config_only = unused_v6_flags(EnvClass)
+        log(f"V6: mid_mode={args.mid_mode} env_kwargs={sorted(v6_kwargs)} "
+            f"config_only={config_only} mid_target_exit={args.mid_target_exit} "
+            f"mid_ratio_ref={args.mid_ratio_ref} mid_window_max={args.mid_window_max}")
     else:
         EnvClass = TradingEnv
         env_kwargs = dict(
@@ -628,6 +701,7 @@ def main():
         "profile_arg": args.profile,
         "timeframes": timeframes,
         "oot_tickers": list(oot_tickers),
+        "mid_mode": args.mid_mode,
         "config": vars(args),
         "history": history,
     }
@@ -693,6 +767,7 @@ def main():
         "profiles": profiles,
         "timeframes": timeframes,
         "oot_tickers": list(oot_tickers),
+        "mid_mode": args.mid_mode,
         "obs_dim": obs_dim,
         "n_actions": n_actions,
         "iterations": args.iterations,
