@@ -45,6 +45,14 @@ Wieder aufgenommene Anweisung der Projektleitung (A14). Basis: v6_mid_base (1Hou
 - `rl_trader/reports/v6_mid_ko_1h.md` (neu)
 - `wissen/features/f12-rl-v6-ko-disziplin.md`, `wissen/aufgaben/a14-rl-v6-ko-disziplin.md`
 
-# Ergebnisse
+# Diagnose (v6_mid_base, 1Hour)
 
-Noch keine.
+**KOs (80x-Hebel durchgehend):** Alle Trades nutzen 80x (`certPref 80x:100 %`); 60x/30x/22x werden nie gewählt. KO-Rate OOT 45.4 % (83/183), Test 40.9 % (27/66).
+
+**KO-Rate nach entry_atr_pct (OOT):** low(<0.5) 40.3 %, mid(0.5-1) 50.0 %, high(>=1) 37.5 %. Nach entry_mr_ratio: low(<1) 33.3 %, mid(1-2) 32.8 %, high(>=2) 54.2 %.
+
+**Ticker (OOT):** NVDA 54.1 % KOs, nur +52 $ Net (fast flat); AAPL 41.5 % / +1726 $; MSFT 37.5 % / +1801 $.
+
+**Testsplit (-2.02 %, 66 Trades, Win 34.8 %):** GOOG (-300 $) und V (-655 $) ziehen negativ; V 42.9 % KOs. Top-Verlierer sind close-Exits mit hohem Hold (15 Bars) bei niedrigem entry_atr_pct (<0.5) und 80x-Hebel.
+
+**Schlussfolgerung:** Haupttreiber der KOs und des MaxDD ist der durchgehende 80x-Hebel bei niedrigem KO-Puffer; NVDA ist der schwächste Ticker. Varianten mit Hebel-Deckelung (60x/30x) und ohne 80x sollten KO-Rate/MaxDD senken. Regime-Filter für Testsplit: Einstiege mit niedrigem entry_atr_pct (<0.5) und hoher entry_mr_ratio (>=2) sind risikobehaftet.
