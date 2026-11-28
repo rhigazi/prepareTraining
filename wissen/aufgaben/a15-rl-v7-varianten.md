@@ -2,8 +2,8 @@
 type: Task
 title: "A15: RL V7 — Drei Varianten definieren & durchtesten"
 description: V7A (ATR-Regime-Gate), V7B (Break-Even/Trail), V7C (Kombination) auf Basis von v6_mid_base.
-task_status: geplant
-phase: 2 Planung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 freigabe: true
@@ -62,6 +62,8 @@ Design-Entscheidungen D1–D11 (Defaults im Plan): Gate wirkt im Env (D1), nur f
 Risiken: Schwellen zu streng → Ertrag bricht ein; BE zu früh → Fee-Frass; Intrabar-Ambiguität; obs_dim-Bruch; gemeinsame Datei env.py → seriell; Runs überschreiben → Guard.
 
 # Ergebnisse
+
+**Gesamtergebnis (A15 abgeschlossen):** P0-P4: 84 Tests grün. P5: drei Varianten trainiert+evaluiert. V7b (BE/Trail) beste V7-Variante: Test **+0.49 %** / OOT **+10.44 %** / Net **3131 $** / MaxDD 10.58 % / KOs 43.4 %. V7a/V7c: OOT +7.67 % / 2300 $ / MaxDD 8.56 %. Keine Variante übertrifft v6_mid_base auf OOT-Netto (+11.93 % / 3579 $). Report `rl_trader/reports/v7_variants_1h.md`.
 
 ## A15.005 — Eval-Flags (abgeschlossen)
 - `rl_trader/eval_rl.py`: V7-Flags aus Checkpoint-Config in Env-Kwargs; `ko_env_result`/`ko_aggregate` um `be_armed_count`, `be_stop_count`, `be_stop_rate`, `lev_gated`, `lev_blocked`, `lev_gated_rate`; CSV-Spalten (`trades_*`, `by_ticker_*`, `by_timeframe_*`); `beStop`-Spalte nur wenn `be_stop_count>0`; V7-Reportblock; `eval_metrics.json`/`eval_report.md` dokumentieren V7-Flags.

@@ -10,4 +10,5 @@
 - **Creation** Feature f10 und Aufgaben A10–A12 dokumentiert (eval_3ways-Gewinner baseline_opt/sma_auto_opt/ml4t_opt mit Metriken).
 - **Update** A13 abgeschlossen: RL V6 (neue Mean-Reversion-Mitte, 3 Varianten) — P0–P5, 45 Tests grün; bestes Ergebnis v6_mid_base/ratio OOT +11.93 % / Net 3579 $; Report `rl_trader/reports/v6_mid_1h.md`.
 - **Update** A14 abgeschlossen: KO-/Hebel-Disziplin & Testsplit-Diagnose. v6_mid_ko_cap (60x): OOT +9.36 % / Net 2809 $ / MaxDD 10.14 % / KOs 43.2 %. v6_mid_safe_lev (30x): OOT -2.25 % / Net -674 $ / KOs 11.5 %. Fazit: reine Hebel-Deckelung löst Dilemma nicht; dynamisches KO-Management empfohlen. Report `rl_trader/reports/v6_mid_ko_1h.md`.
+- **Update** A15 abgeschlossen: RL V7 (drei Varianten V7A/V7B/V7C) — P0-P5, 84 Tests grün. V7b (BE/Trail) beste V7: Test +0.49 % / OOT +10.44 % / Net 3131 $ / MaxDD 10.58 % / KOs 43.4 %. V7a/V7c: OOT +7.67 % / 2300 $ / MaxDD 8.56 %. Keine Variante übertrifft v6_mid_base (+11.93 % / 3579 $). Report `rl_trader/reports/v7_variants_1h.md`.
 - **Creation** `features.md` und `aufgaben/index.md` auf den aktuellen Stand gebracht.

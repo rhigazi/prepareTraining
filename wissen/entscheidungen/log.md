@@ -17,3 +17,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Diagnose zeigt, dass alle Trades 80x nutzen (certPref 80x:100 %). Der 80x-Hebel ist für den hohen OOT-Ertrag nötig, verursacht aber die hohen KOs. Eine reine Hebel-Deckelung opfert Ertrag für Sicherheit oder umgekehrt.
 
 **Auswirkung:** Zwei neue Varianten (v6_mid_ko_cap, v6_mid_safe_lev) unter `rl_trader/runs/`. Report `rl_trader/reports/v6_mid_ko_1h.md`. Nächster Schritt: dynamisches KO-Management und Regime-Filter für Testsplit.
+
+## 2026-11-28: A15 V7-Varianten — Gate vs. Break-Even/Trail vs. Kombination
+
+**Entscheidung:** Drei Varianten auf Basis von v6_mid_base implementiert und durchgetestet. V7b (Break-Even/Trail) ist die beste V7-Variante: Test +0.49 % (erstmals positiv), OOT +10.44 % (Net 3131 $), MaxDD 10.58 %, KOs 43.4 %, BE-Stops 23.6 %. V7a/V7c (Gate) senken MaxDD (8.56 %) und KOs (40.9 %), aber OOT-Return sinkt (+7.67 %, Net 2300 $). Keine Variante übertrifft v6_mid_base auf OOT-Netto (+11.93 % / 3579 $).
+
+**Begründung:** Der Break-Even/Trail-Schutz (V7b) schützt angelaufene Gewinne und dreht den Testsplit ins Plus, ohne den OOT-Ertrag stark zu opfern. Das ATR-/Regime-Gate (V7a) ist zu restriktiv und blockiert profitable 80x-Setups.
+
+**Auswirkung:** V7b als Basis für weitere Iterationen; Gate-Schwellen neu kalibrieren (weniger restriktiv); NVDA-spezifische Regime-Analyse; Testsplit-Diagnose für V und GOOG. Report `rl_trader/reports/v7_variants_1h.md`.

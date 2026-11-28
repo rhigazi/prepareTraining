@@ -2,7 +2,7 @@
 type: Feature
 title: RL V7 — Drei Varianten (ATR-Regime-Gate, Break-Even/Trail, Kombination)
 description: Drei getrennte Experimente auf Basis von v6_mid_base (A15).
-status: in Umsetzung
+status: umgesetzt
 priority: hoch
 ---
 

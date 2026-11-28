@@ -34,3 +34,4 @@ tags: [features, steuerung]
 * [Hyperparameter-Suchergebnisse (eval_3ways)](features/f10-hyperparameter-ergebnisse.md) — umgesetzt · Priorität **mittel** · [A10](aufgaben/a10-baseline-opt.md) [A11](aufgaben/a11-sma-auto-opt.md) [A12](aufgaben/a12-ml4t-opt.md)
 * [RL V6 — Neue Mean-Reversion-Mitte & Varianten](features/f11-rl-v6-neue-mitte.md) — umgesetzt · Priorität **hoch** · [A13](aufgaben/a13-rl-v6-neue-mitte.md)
 * [RL V6 — KO-/Hebel-Disziplin & Testsplit-Diagnose](features/f12-rl-v6-ko-disziplin.md) — umgesetzt · Priorität **hoch** · [A14](aufgaben/a14-rl-v6-ko-disziplin.md)
+* [RL V7 — Drei Varianten (ATR-Gate, BE/Trail, Kombination)](features/f13-rl-v7-varianten.md) — umgesetzt · Priorität **hoch** · [A15](aufgaben/a15-rl-v7-varianten.md)

@@ -1,0 +1,86 @@
+# V7: Drei Varianten auf v6_mid_base (1Hour, ml4t)
+
+## 1. Ziel & Basis
+
+Basis: `v6_mid_base` (Einstieg→Gegenextrem-Mitte, 1Hour, ml4t): OOT **+11.93 %** / Net **3579 $** / MaxDD 12.18 % / KOs 83 (45.4 %) / Test **-2.02 %**. Referenz `v2_ml4t_final`: OOT +6.80 % / 2039 $.
+
+Drei Varianten sollen KO-Rate/MaxDD senken und den Testsplit entlasten, ohne den OOT-Ertrag unnötig zu opfern.
+
+## 2. Varianten
+
+| Variante | Mechanismus | Flags |
+|---|---|---|
+| v7a_atr_regime_gate | ATR-/Regime-Gating vor Einstieg: 80x nur bei ausreichendem KO-Puffer (KO-Distanz/ATR ≥ 1.0) und keinem überhitzten/erratischen Regime (atr_pct ≤ 0.8, \|dist80\| ≤ 3.0); sonst 60x/30x oder kein Trade | `--variant v7a --gate-min-ko-atr 1.0 --gate-max-atr-pct 0.8 --gate-max-dist-atr 3.0` |
+| v7b_mid_breakeven_trail | Break-Even-/Trailing-Schutz Richtung Mitte (ab 50 % Weg, Cover 20 $, Trail 1.0 ATR) | `--variant v7b --be-fee-cover-usd 20 --trail-atr 1.0` |
+| v7c_combined_gate_be | Kombination aus V7A + V7B | `--variant v7c` + beide Flag-Sets |
+
+Gemeinsam: 1Hour, ml4t, V6-Mitte, BC-Warmstart + Anchor, 100 Iterationen, Seed 42. Bestehende Runs unverändert.
+
+## 3. Ergebnisse (Test, 6 Serien)
+
+| Metrik | v6_mid_base | v7a | v7b | v7c |
+|---|---:|---:|---:|---:|
+| Return | -2.02 % | -0.17 % | **+0.49 %** | -0.17 % |
+| MaxDD | 5.95 % | 4.75 % | 4.89 % | **4.75 %** |
+| Trades | 66 | 61 | 65 | 61 |
+| Win-Rate | 34.8 % | 54.1 % | 49.2 % | **54.1 %** |
+| Ø Hold | 15.2 | 15.5 | 12.7 | 15.5 |
+| KOs | 27 (40.9 %) | 13 (21.3 %) | 18 (27.7 %) | **13 (21.3 %)** |
+| Fees $ | 1050 | 1090 | 1120 | 1090 |
+| Gross $ | -161 | 986 | 1417 | 986 |
+| Net $ | -1211 | -104 | **+297** | -104 |
+| Fee/Gross | 6.51 | 1.11 | 0.79 | 1.11 |
+| Mid-Exits | 13 (19.7 %) | 9 (14.8 %) | 9 (13.8 %) | 9 (14.8 %) |
+| BE-Stops | 0 | 19 (31.1 %) | 19 (29.2 %) | 19 (31.1 %) |
+| Scheine | 80x:66 | 60x:47 / 80x:14 | 80x:65 | 60x:47 / 80x:14 |
+
+## 4. Ergebnisse (OOT, 3 Serien: AAPL, NVDA, MSFT)
+
+| Metrik | v6_mid_base | v7a | v7b | v7c |
+|---|---:|---:|---:|---:|
+| Return | **+11.93 %** | +7.67 % | +10.44 % | +7.67 % |
+| MaxDD | 12.18 % | **8.56 %** | 10.58 % | **8.56 %** |
+| Trades | 183 | 171 | 182 | 171 |
+| Win-Rate | 32.2 % | 46.2 % | 41.8 % | 46.2 % |
+| Ø Hold | 18.2 | 16.1 | 14.5 | 16.1 |
+| KOs | 83 (45.4 %) | 70 (40.9 %) | 79 (43.4 %) | 70 (40.9 %) |
+| Fees $ | 2830 | 2720 | 2850 | 2720 |
+| Gross $ | 6409 | 5020 | 5981 | 5020 |
+| Net $ | **3579** | 2300 | 3131 | 2300 |
+| Fee/Gross | 0.44 | 0.54 | 0.48 | 0.54 |
+| Mid-Exits | 47 (25.7 %) | 29 (17.0 %) | 29 (15.9 %) | 29 (17.0 %) |
+| BE-Stops | 0 | 43 (25.1 %) | 43 (23.6 %) | 43 (25.1 %) |
+| Scheine | 80x:183 | 60x:129 / 80x:42 | 80x:182 | 60x:129 / 80x:42 |
+
+**OOT je Ticker (Net $):**
+
+| Ticker | v6_mid_base | v7a | v7b | v7c |
+|---|---:|---:|---:|---:|
+| AAPL | +1726 | +1596 | +1125 | +1596 |
+| NVDA | +52 | -156 | -245 | -156 |
+| MSFT | +1801 | +860 | **+2251** | +860 |
+
+## 5. Vergleich (OOT)
+
+| Variante | Return | Net $ | MaxDD | KOs | KO-Rate | Test Return |
+|---|---:|---:|---:|---:|---:|---:|
+| v2_ml4t (Legacy) | +6.80 % | 2039 | 6.02 % | 9 | 15.0 % | — |
+| v6_mid_base | **+11.93 %** | **3579** | 12.18 % | 83 | 45.4 % | -2.02 % |
+| v7a (Gate) | +7.67 % | 2300 | **8.56 %** | 70 | 40.9 % | -0.17 % |
+| v7b (BE/Trail) | +10.44 % | 3131 | 10.58 % | 79 | 43.4 % | **+0.49 %** |
+| v7c (Kombi) | +7.67 % | 2300 | **8.56 %** | 70 | 40.9 % | -0.17 % |
+
+## 6. Regime-/Fehler-Notiz (NVDA, GOOG, V)
+
+- **NVDA:** In allen Varianten der schwächste Ticker (OOT Net: v6 +52, v7a -156, v7b -245, v7c -156). KO-Rate 53.7–55.4 %. NVDA profitiert weder von BE/Trail noch vom Gate — separate Regime-Analyse (Volatilitäts-Regime, ATR-Perzentil) nötig.
+- **GOOG (Test):** v7c/v7a reduzieren KOs (GOOG 4 vs. 7 in v6), aber Net bleibt negativ (-138). V7b verbessert Win-Rate (46.2 %).
+- **V (Test):** V bleibt der größte Verlierer (Net -555 in v7c, -629 in v7b). Hohe KO-Rate, niedriger entry_atr_pct. Regime-Filter für V (niedriger ATR, hoher Hold) empfohlen.
+
+## 7. Fazit
+
+- **V7b (Break-Even/Trail)** ist die beste V7-Variante: Testsplit dreht ins Plus (+0.49 %), OOT +10.44 % (Net 3131 $), MaxDD 10.58 %, BE-Stops 23.6 % (43 Trades). MSFT besonders stark (+22.51 % / 2251 $).
+- **V7a/V7c (Gate)** senken MaxDD (8.56 %) und KOs (40.9 %), aber OOT-Return sinkt deutlich (+7.67 %, Net 2300 $). Das Gate blockiert zu viele profitable 80x-Setups.
+- **Keine Variante übertrifft v6_mid_base** auf OOT-Netto (+11.93 % / 3579 $), aber V7b verbessert Testsplit und MaxDD.
+- **Empfehlung:** V7b (BE/Trail) als Basis für weitere Iterationen; Gate-Schwellen neu kalibrieren (weniger restriktiv); NVDA-spezifische Regime-Analyse; Testsplit-Diagnose für V und GOOG.
+
+Quelle: `rl_trader/runs/v7a_atr_regime_gate/eval/`, `v7b_mid_breakeven_trail/eval/`, `v7c_combined_gate_be/eval/`.
