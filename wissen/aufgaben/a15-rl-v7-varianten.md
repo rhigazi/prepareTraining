@@ -2,8 +2,8 @@
 type: Task
 title: "A15: RL V7 — Drei Varianten definieren & durchtesten"
 description: V7A (ATR-Regime-Gate), V7B (Break-Even/Trail), V7C (Kombination) auf Basis von v6_mid_base.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: geplant
+phase: 2 Planung
 priority: hoch
 assigned_to: coder
 freigabe: true
@@ -41,6 +41,26 @@ Wieder aufgenommene Anweisung der Projektleitung (A15). Basis: v6_mid_base. Best
 - `rl_trader/reports/v7_variants_1h.md` (neu)
 - `wissen/features/f13-rl-v7-varianten.md`, `wissen/aufgaben/a15-rl-v7-varianten.md`
 
+# Plan (planner, 2026-11-28)
+
+Granulare TDD-Planung (siehe Subagent-Ergebnis). Pakete A15.001–A15.009:
+
+- **A15.001** V7A: Hebel-/Regime-Gate im Env (TDD) — `lev_gate`, `gate_min_ko_atr`, `gate_max_atr_pct`, `gate_max_dist_atr`, Fallback-Kaskade 60x→30x→kein Trade; 10 Tests T7A.1–T7A.10. Exklusiv `env.py`.
+- **A15.002** V7B: Break-Even/Trailing im Env (TDD) — `be_trail`, `be_trigger_progress`, `be_fee_cover_usd`, `trail_atr`; reine Funktion `be_stop_price`; 14 Tests T7B.1–T7B.14. Exklusiv `env.py` (seriell zu .001).
+- **A15.003** Schwellen-Kalibrierung aus v6_mid_base-Trade-Logs (read-only) — datengetriebene Schwellen für Gate.
+- **A15.004** Train-Flags + Varianten-Presets (`--variant v7a/v7b/v7c`) — `train_rl.py`, 6 Tests T71–T76.
+- **A15.005** Eval: Flags, Metriken, CSV/Report-Erweiterung — `eval_rl.py`, 7 Tests T81–T87.
+- **A15.006** Training der drei Varianten (Runs v7a_*, v7b_*, v7c_*) — 100 Iter je, sequenziell.
+- **A15.007** Evaluierung + Vergleichsreport `rl_trader/reports/v7_variants_1h.md`.
+- **A15.008** Doku (README, Feature, Aufgabe, Entscheidungslog).
+- **A15.009** Push + Telegram.
+
+Wellen: W1 = A15.001→A15.002 ∥ A15.003; W2 = A15.004 ∥ A15.005; W3 = A15.006; W4 = A15.007 ∥ A15.008; W5 = A15.009.
+
+Design-Entscheidungen D1–D11 (Defaults im Plan): Gate wirkt im Env (D1), nur für ≥80x (D2), Kriterien ko_dist_atr/atr_percentile/|dist80| (D3), Fallback-Kaskade 60→30→kein Trade (D4), BE-Stop = fees+cover (20$/10$) (D5), Arming ab mid_progress≥0.5, monotoner Trail (D6), KO-Vorrang (D7), keine Obs-Änderung (D8), kein Reward-Shaping (D9), neue Metriken (D10), BE-Spalte nur wenn be_stop_count>0 (D11).
+
+Risiken: Schwellen zu streng → Ertrag bricht ein; BE zu früh → Fee-Frass; Intrabar-Ambiguität; obs_dim-Bruch; gemeinsame Datei env.py → seriell; Runs überschreiben → Guard.
+
 # Ergebnisse
 
-Noch keine.
+Noch keine (Aufgabe neu angelegt, Planung abgeschlossen, Freigabe erteilt).
