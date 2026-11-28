@@ -65,4 +65,8 @@ Risiken: Obs-Dim-Bruch (Mitigation: anhängen nur V6), Flat-Kollaps (BC-Warmstar
 
 # Ergebnisse
 
-Noch keine (Aufgabe neu angelegt, Planung abgeschlossen, Freigabe ausstehend).
+## P0 — Baseline-Freeze (abgeschlossen)
+- Neue Testdateien: `rl_trader/tests/__init__.py`, `conftest.py`, `helpers.py` (`make_series`), `test_env_baseline.py`.
+- Tests T0.1–T0.5: **5 passed** (`python3 -m pytest rl_trader/tests -q`), `py_compile` ohne Fehler.
+- Golden-Werte dokumentiert: `_entry_edge(100,0,0)` = (5.0715, 4.9867, 0.4569, 4.0715); `_causal_mid` Stichproben (idx0→100.0, 20→102.2854, 100→102.5472, 239→106.6287); Episode: 170 Trades, Equity 6393.77, Net −3606.23, Fees 3400.0, 0 KOs, SHA-1 `9a98563646d172db456409c3d37c7c53b53af2ee`.
+- Prod-Code und bestehende Runs unverändert.
