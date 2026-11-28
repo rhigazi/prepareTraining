@@ -416,6 +416,32 @@ def parse_args():
     p.add_argument("--mid-window-max", type=int, default=500,
                    help="KO/V6: maximale Fensterlänge in Bars für die Mitte "
                         "(Default wie mid_targets.mr_mid_targets).")
+    # V7-Varianten (A15): Gate (V7A), Break-Even/Trail (V7B), Kombination (V7C).
+    p.add_argument("--variant", choices=list(VARIANT_PRESETS), default=None,
+                   help="KO/V7: Preset-Bündel v7a (Hebel-Gate), v7b "
+                        "(Break-Even/Trail) oder v7c (beides). Explizite Flags "
+                        "gewinnen gegen das Preset.")
+    # Sentinel None: Nur wenn nicht explizit gesetzt, greift das Varianten-Preset.
+    p.add_argument("--lev-gate", action="store_true", default=None,
+                   help="KO/V7A: Hebel-/Regime-Gate für Hochhebel-Einstiege.")
+    p.add_argument("--be-trail", action="store_true", default=None,
+                   help="KO/V7B: Break-Even-/Trailing-Stopp Richtung Mitte.")
+    p.add_argument("--gate-high-lev", type=float, default=None,
+                   help="KO/V7A: Hebel, ab dem das Gate greift.")
+    p.add_argument("--gate-min-ko-atr", type=float, default=None,
+                   help="KO/V7A: Mindest-KO-Abstand in ATR.")
+    p.add_argument("--gate-max-atr-pct", type=float, default=None,
+                   help="KO/V7A: maximales ATR-Perzentil (Hitze-Regime).")
+    p.add_argument("--gate-max-dist-atr", type=float, default=None,
+                   help="KO/V7A: maximaler |SMA80-Abstand| in ATR.")
+    p.add_argument("--gate-fallback-certs", default=None,
+                   help="KO/V7A: CSV der Rückfall-Hebel, z. B. 60,30.")
+    p.add_argument("--be-trigger-progress", type=float, default=None,
+                   help="KO/V7B: Teilweg Richtung Mitte bis zum Arming (0..1).")
+    p.add_argument("--be-fee-cover-usd", type=float, default=None,
+                   help="KO/V7B: USD-Puffer über den Gebühren im BE-Stopp.")
+    p.add_argument("--trail-atr", type=float, default=None,
+                   help="KO/V7B: Trail-Abstand in ATR (0 = kein Nachziehen).")
     p.add_argument("--allow-run-overwrite", action="store_true",
                    help="Erlaubt das Überschreiben eines bestehenden Runs "
                         "(vorhandenes checkpoint.pt im Run-Verzeichnis).")
@@ -503,12 +529,83 @@ def unused_v6_flags(env_cls) -> List[str]:
             if V6_ENV_ALIASES.get(name, name) not in supported]
 
 
+VARIANT_PRESETS: Dict[str, Dict[str, object]] = {
+    "v7a": {"lev_gate": True},
+    "v7b": {"be_trail": True},
+    "v7c": {"lev_gate": True, "be_trail": True},
+}
+
+V7_FLAG_NAMES = ("lev_gate", "gate_high_lev", "gate_min_ko_atr",
+                 "gate_max_atr_pct", "gate_max_dist_atr", "gate_fallback_certs",
+                 "be_trail", "be_trigger_progress", "be_fee_cover_usd",
+                 "trail_atr")
+
+# Defaults der V7-Flags; Schwellen aus der Kalibrierung (A15.003).
+V7_FLAG_DEFAULTS: Dict[str, object] = {
+    "lev_gate": False,
+    "gate_high_lev": 80.0,
+    "gate_min_ko_atr": 1.0,
+    "gate_max_atr_pct": 0.8,
+    "gate_max_dist_atr": 3.0,
+    "gate_fallback_certs": (60.0, 30.0),
+    "be_trail": False,
+    "be_trigger_progress": 0.5,
+    "be_fee_cover_usd": 20.0,
+    "trail_atr": 1.0,
+}
+
+
+def parse_gate_fallback_certs(value) -> tuple:
+    """CSV-Liste der Rückfall-Hebel (``"60,30"``) als Float-Tupel."""
+    if value is None:
+        return V7_FLAG_DEFAULTS["gate_fallback_certs"]
+    if isinstance(value, (tuple, list)):
+        return tuple(float(v) for v in value)
+    return tuple(float(v) for v in str(value).split(",") if v.strip())
+
+
+def resolve_v7_flags(args) -> Dict[str, object]:
+    """Löst Varianten-Presets und Defaults in ``args`` auf und liefert sie.
+
+    Gesetzt wird nur, was noch ``None`` ist (Sentinel): explizite CLI-Flags
+    gewinnen immer gegen das Preset, das Preset gegen den Default.
+    """
+    preset = VARIANT_PRESETS.get(args.variant or "", {})
+    resolved: Dict[str, object] = {}
+    for name in V7_FLAG_NAMES:
+        value = getattr(args, name)
+        if value is None:
+            value = preset.get(name, V7_FLAG_DEFAULTS[name])
+        if name == "gate_fallback_certs":
+            value = parse_gate_fallback_certs(value)
+        setattr(args, name, value)
+        resolved[name] = value
+    return resolved
+
+
+def v7_env_kwargs(args, env_cls) -> Dict[str, object]:
+    """V7-Flags, die ``env_cls`` tatsächlich als Konstruktorparameter kennt."""
+    supported = set(inspect.signature(env_cls.__init__).parameters)
+    return {name: getattr(args, name) for name in V7_FLAG_NAMES if name in supported}
+
+
+def unused_v7_flags(env_cls) -> List[str]:
+    """V7-Flags ohne Env-Parameter (nur in Checkpoint-Config/Meta wirksam)."""
+    supported = set(inspect.signature(env_cls.__init__).parameters)
+    return [name for name in V7_FLAG_NAMES if name not in supported]
+
+
 def main():
     args = parse_args()
+    resolve_v7_flags(args)
     if args.env != "ko" and args.mid_mode != "legacy":
         raise ValueError(
             f"--mid-mode {args.mid_mode!r} erfordert --env ko: die V6-Mitte "
             "(mid_targets) lebt in KOTradingEnv.")
+    if args.env != "ko" and (args.variant or args.lev_gate or args.be_trail):
+        raise ValueError(
+            f"--variant {args.variant!r} bzw. --lev-gate/--be-trail erfordern "
+            "--env ko: die V7-Varianten leben in KOTradingEnv.")
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.set_num_threads(max(1, min(8, os.cpu_count() or 1)))
@@ -601,6 +698,16 @@ def main():
         log(f"V6: mid_mode={args.mid_mode} env_kwargs={sorted(v6_kwargs)} "
             f"config_only={config_only} mid_target_exit={args.mid_target_exit} "
             f"mid_ratio_ref={args.mid_ratio_ref} mid_window_max={args.mid_window_max}")
+        v7_kwargs = v7_env_kwargs(args, EnvClass)
+        env_kwargs.update(v7_kwargs)
+        log(f"V7: variant={args.variant} lev_gate={args.lev_gate} "
+            f"be_trail={args.be_trail} env_kwargs={sorted(v7_kwargs)} "
+            f"config_only={unused_v7_flags(EnvClass)} "
+            f"gate(high={args.gate_high_lev},min_ko_atr={args.gate_min_ko_atr},"
+            f"max_atr_pct={args.gate_max_atr_pct},max_dist_atr={args.gate_max_dist_atr},"
+            f"fallback={args.gate_fallback_certs}) "
+            f"be(trigger={args.be_trigger_progress},cover=${args.be_fee_cover_usd},"
+            f"trail_atr={args.trail_atr})")
     else:
         EnvClass = TradingEnv
         env_kwargs = dict(

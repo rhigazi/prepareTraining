@@ -63,6 +63,16 @@ Risiken: Schwellen zu streng → Ertrag bricht ein; BE zu früh → Fee-Frass; I
 
 # Ergebnisse
 
+## A15.005 — Eval-Flags (abgeschlossen)
+- `rl_trader/eval_rl.py`: V7-Flags aus Checkpoint-Config in Env-Kwargs; `ko_env_result`/`ko_aggregate` um `be_armed_count`, `be_stop_count`, `be_stop_rate`, `lev_gated`, `lev_blocked`, `lev_gated_rate`; CSV-Spalten (`trades_*`, `by_ticker_*`, `by_timeframe_*`); `beStop`-Spalte nur wenn `be_stop_count>0`; V7-Reportblock; `eval_metrics.json`/`eval_report.md` dokumentieren V7-Flags.
+- Neue Tests `rl_trader/tests/test_eval_v7.py`: T81–T87 (7 Tests) grün.
+- Gesamtsuite: **84 passed**. Legacy-Eval byte-identisch (0 geänderte Werte, 312 additive Keys).
+
+## A15.004 — Train-Flags (abgeschlossen)
+- `rl_trader/train_rl.py`: 10 neue CLI-Flags (`--variant`, `--lev-gate`, `--be-trail`, `--gate-*`, `--be-*`, `--trail-atr`), `VARIANT_PRESETS` (v7a/v7b/v7c), Sentinel-Auflösung, Env-Wiring, Log-Zeile.
+- Neue Tests `rl_trader/tests/test_train_rl_v7.py`: T71–T76 (6 Tests) grün.
+- Gesamtsuite: **84 passed**. Smoke-Läufe je Variante OK (Artefakte geschrieben).
+
 ## A15.002 — V7B Break-Even/Trail (abgeschlossen)
 - `rl_trader/env.py`: reine Funktion `be_stop_price`, Konstruktorparameter `be_trail`, `be_trigger_progress`, `be_fee_cover_usd`, `trail_atr`; Zustände `be_active`/`be_stop`, Zähler `be_armed_count`/`be_stop_count`/`trail_updates`; Trade-Log-Felder `be_armed`/`be_stop_price`/`be_stop_hit`; Arming nach Mid-Target-Exit-Block, Stopp nach KO-Check, KO-Vorrang, Mid-Target-Vorrang.
 - Neue Tests `rl_trader/tests/test_env_v7.py`: T7B.1–T7B.14 (14 Tests) grün.

@@ -1,0 +1,387 @@
+"""V7-Evaluierung (A15.005, Tests T81–T87).
+
+Geprüft werden die V7-Erweiterungen in :mod:`eval_rl`:
+
+* Übernahme von ``lev_gate``/``be_trail`` samt Schwellen aus
+  ``checkpoint["config"]`` in die Env-Kwargs (T81),
+* die neuen Zähler in :func:`eval_rl.ko_env_result` (T82) und
+  :func:`eval_rl.ko_aggregate` (T83),
+* ``be_stop_count``/``lev_gated`` in den Ticker-/Timeframe-Aggregaten (T84),
+* die V7-Spalte ``beStop`` der Exit-Diagnose, die nur bei echten Treffern
+  erscheint (T85),
+* die neuen Spalten der Trades- und Ticker-CSVs (T86),
+* die Dokumentation der Flags in ``eval_metrics.json``/``eval_report.md``
+  (T87).
+
+Die Episoden nutzen dieselbe deterministische Geometrie wie die Env-Tests:
+die Gate-Episode stammt aus :mod:`test_env_v7` (``ENTRY_IDX``), der
+Break-Even-Treffer aus dem dortigen ``_be_env``-Szenario. Damit steht jede
+Golden-Geometrie nur an einer Stelle.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import sys
+from dataclasses import replace
+from types import SimpleNamespace
+
+import pytest
+
+import eval_rl
+from env import KOTradingEnv
+from helpers import make_series
+from test_env_v7 import BE_ENTRY_IDX, _be_env, _enter
+
+# Einstiegsbar mit filt-Signal +1; Default-Schwellen stufen 80x auf 60x zurück.
+GATE_ENTRY_IDX = 54
+
+
+# ---------------------------------------------------------------------------
+# Hilfen
+# ---------------------------------------------------------------------------
+def _gate_episode() -> KOTradingEnv:
+    """Ein Einstieg, den das Gate von 80x auf 60x herabstuft."""
+    series = make_series(profiles=("ml4t",))
+    env = KOTradingEnv(series_pool=[(series, 0, len(series) - 1)],
+                       profiles=("ml4t",), lev_gate=True, seed=0,
+                       random_start=False)
+    env.reset(seed=0)
+    env.idx = GATE_ENTRY_IDX
+    env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))
+    env.step(1)
+    assert env.lev_gated == 1 and env.lev_blocked == 0
+    return env
+
+
+def _be_stop_episode() -> KOTradingEnv:
+    """Ein Trade, der am Break-Even-Stopp endet (``exit_reason="be_stop"``)."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 100.8}, be_trail=True)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    env.idx = 61
+    env.step(0)
+    assert env.be_stop_count == 1
+    assert env.trade_log[-1]["exit_reason"] == "be_stop"
+    return env
+
+
+def _agg(**overrides) -> dict:
+    base = dict(
+        mean_return=0.1234, mean_max_drawdown=0.0567, trade_count=42,
+        win_rate=0.5238, avg_holding_bars=7.5, ko_count=3, ko_rate=0.0714,
+        fees_usd=840.0, gross_pnl_usd=1200.0, net_pnl_usd=360.0,
+        fee_to_gross=0.70, cert_counts=[10, 20, 5, 7], size_counts=[30, 12],
+        exit_reason_counts={"close": 20, "mid_target": 12, "knockout": 3},
+        avg_trade_usd=8.6,
+    )
+    base.update(overrides)
+    return base
+
+
+def _run_eval(monkeypatch, tmp_path, config, out_name="out", splits="test",
+              captured=None):
+    """Führt :func:`eval_rl.main` auf einer synthetischen Serie aus.
+
+    ``config`` landet in ``checkpoint["config"]``; ``captured`` sammelt (falls
+    gesetzt) die Env-Kwargs jeder konstruierten KO-Umgebung.
+    """
+    monkeypatch.setattr(eval_rl, "RUNS_DIR", str(tmp_path / "runs"))
+    run_dir = tmp_path / "runs" / "v7_run_1h"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "checkpoint.pt").write_bytes(b"checkpoint")
+
+    basis = make_series(n_bars=120, profiles=("ml4t",))
+    serien = {(tk, "1Hour"): replace(basis, ticker=tk) for tk in ("META", "AAPL")}
+
+    monkeypatch.setattr(eval_rl, "build_series", lambda *a, **k: dict(serien))
+
+    def fake_pools(series, timeframes=None, oot_tickers=("AAPL",)):
+        oot_set = set(oot_tickers)
+        return SimpleNamespace(
+            train=[],
+            val=[],
+            test=[(s, 0, len(s) - 1) for (tk, _tf), s in series.items()
+                  if tk not in oot_set],
+            oot=[(s, 0, len(s) - 1) for (tk, _tf), s in series.items()
+                 if tk in oot_set],
+        )
+
+    monkeypatch.setattr(eval_rl, "build_pools", fake_pools)
+    ckpt = {
+        "obs_dim": 68,
+        "n_actions": 18,
+        "profiles": ["ml4t"],
+        "env_type": "ko",
+        "timeframes": None,
+        "oot_tickers": ["AAPL"],
+        "config": config,
+    }
+    monkeypatch.setattr(eval_rl, "load_agent",
+                        lambda run_dir, device="cpu": (object(), ckpt))
+    monkeypatch.setattr(eval_rl, "make_agent_policy",
+                        lambda agent: eval_rl.flat_policy)
+    monkeypatch.setattr(eval_rl, "plot_split", lambda *a, **k: None)
+
+    if captured is not None:
+        class RecordingEnv(KOTradingEnv):
+            def __init__(self, *args, **kwargs):
+                captured.append(dict(kwargs))
+                super().__init__(*args, **kwargs)
+
+        monkeypatch.setattr(eval_rl, "KOTradingEnv", RecordingEnv)
+
+    out_dir = tmp_path / out_name
+    monkeypatch.setattr(sys, "argv", [
+        "eval_rl.py", "--run-name", "v7_run_1h",
+        "--splits", splits,
+        "--out-dir", str(out_dir),
+    ])
+    eval_rl.main()
+    with open(out_dir / "eval_metrics.json") as f:
+        report = json.load(f)
+    return report, out_dir
+
+
+V7_CONFIG = {
+    "mid_mode": "v6",
+    "trade_fee": 10.0,
+    "position_size": 200.0,
+    "initial_cash": 10_000.0,
+    "cert_leverages": [22.0, 30.0, 60.0, 80.0],
+    "size_fractions": [1.0, 0.5],
+    "lev_gate": True,
+    "gate_high_lev": 80.0,
+    "gate_min_ko_atr": 1.0,
+    "gate_max_atr_pct": 0.85,
+    "gate_max_dist_atr": 2.5,
+    "gate_fallback_certs": ["60.0", "30.0"],
+    "be_trail": True,
+    "be_trigger_progress": 0.4,
+    "be_fee_cover_usd": 25.0,
+    "trail_atr": 1.5,
+}
+
+
+# ---------------------------------------------------------------------------
+# T81 — V7-Flags aus dem Checkpoint in den Env-Kwargs
+# ---------------------------------------------------------------------------
+def test_t81_flags_aus_checkpoint_in_env_kwargs(monkeypatch, tmp_path):
+    """T81: ``lev_gate``/``be_trail`` und alle Schwellen kommen aus dem Checkpoint."""
+    captured = []
+    _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG), out_name="v7",
+              captured=captured)
+
+    assert captured, "keine Umgebung konstruiert"
+    for kwargs in captured:
+        assert kwargs["lev_gate"] is True
+        assert kwargs["gate_high_lev"] == pytest.approx(80.0)
+        assert kwargs["gate_min_ko_atr"] == pytest.approx(1.0)
+        assert kwargs["gate_max_atr_pct"] == pytest.approx(0.85)
+        assert kwargs["gate_max_dist_atr"] == pytest.approx(2.5)
+        assert kwargs["gate_fallback_certs"] == (60.0, 30.0)
+        assert kwargs["be_trail"] is True
+        assert kwargs["be_trigger_progress"] == pytest.approx(0.4)
+        assert kwargs["be_fee_cover_usd"] == pytest.approx(25.0)
+        assert kwargs["trail_atr"] == pytest.approx(1.5)
+
+    # Legacy-Checkpoint ohne V7-Schlüssel: neutrale Defaults, Gate/BE aus.
+    legacy = []
+    _run_eval(monkeypatch, tmp_path, {"mid_mode": "v6"}, out_name="legacy",
+              captured=legacy)
+    assert legacy
+    for kwargs in legacy:
+        assert kwargs["lev_gate"] is False
+        assert kwargs["gate_high_lev"] == pytest.approx(80.0)
+        assert kwargs["gate_min_ko_atr"] == pytest.approx(2.0)
+        assert kwargs["gate_max_atr_pct"] == pytest.approx(0.80)
+        assert kwargs["gate_max_dist_atr"] == pytest.approx(3.0)
+        assert kwargs["gate_fallback_certs"] == (60.0, 30.0)
+        assert kwargs["be_trail"] is False
+        assert kwargs["be_trigger_progress"] == pytest.approx(0.5)
+        assert kwargs["be_fee_cover_usd"] == pytest.approx(20.0)
+        assert kwargs["trail_atr"] == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# T82 — ko_env_result: V7-Zähler und Raten
+# ---------------------------------------------------------------------------
+def test_t82_ko_env_result_be_und_gate_zaehler():
+    """T82: ``be_*``/``lev_*`` werden aus der Episode gezählt und geraten."""
+    res = eval_rl.ko_env_result(_gate_episode())
+    assert res["trade_count"] == 1
+    assert res["lev_gated"] == 1
+    assert res["lev_blocked"] == 0
+    assert res["lev_gated_rate"] == pytest.approx(1.0)
+    assert res["be_armed_count"] == 0
+    assert res["be_stop_count"] == 0
+    assert res["be_stop_rate"] == 0.0
+    assert res["trades"][0]["lev_gated"] is True
+
+    be = eval_rl.ko_env_result(_be_stop_episode())
+    assert be["trade_count"] == 1
+    assert be["be_armed_count"] == 1
+    assert be["be_stop_count"] == 1
+    assert be["be_stop_rate"] == pytest.approx(1.0)
+    assert be["lev_gated"] == 0
+    assert be["lev_blocked"] == 0
+    assert be["lev_gated_rate"] == 0.0
+    assert be["trades"][0]["be_stop_hit"] is True
+
+
+# ---------------------------------------------------------------------------
+# T83 — ko_aggregate: Zähler summiert, Raten über alle Trades
+# ---------------------------------------------------------------------------
+def test_t83_ko_aggregate_v7_zaehler():
+    """T83: Aggregat summiert ``be_stop_count``/``lev_gated``; Raten über alle Trades."""
+    res_gate = eval_rl.ko_env_result(_gate_episode())
+    res_be = eval_rl.ko_env_result(_be_stop_episode())
+    agg = eval_rl.ko_aggregate([res_gate, res_be])
+
+    assert agg["trade_count"] == 2
+    assert agg["be_armed_count"] == 1
+    assert agg["be_stop_count"] == 1
+    assert agg["be_stop_rate"] == pytest.approx(0.5)
+    assert agg["lev_gated"] == 1
+    assert agg["lev_blocked"] == 0
+    assert agg["lev_gated_rate"] == pytest.approx(0.5)
+
+    # Summen == Summe der Einzelwerte (keine Gewichtung nötig).
+    assert agg["be_stop_count"] == res_gate["be_stop_count"] + res_be["be_stop_count"]
+    assert agg["lev_gated"] == res_gate["lev_gated"] + res_be["lev_gated"]
+
+    # Leere Aggregation bleibt neutral.
+    leer = eval_rl.ko_aggregate([])
+    assert leer == {}
+
+
+# ---------------------------------------------------------------------------
+# T84 — Ticker-/Timeframe-Aggregate enthalten die V7-Zähler
+# ---------------------------------------------------------------------------
+def test_t84_aggregate_by_ticker_und_timeframe():
+    """T84: ``ko_aggregate_by_ticker``/``_by_timeframe`` führen be_stop_count/lev_gated."""
+    res_be = eval_rl.ko_env_result(_be_stop_episode())
+    res_gate = eval_rl.ko_env_result(_gate_episode())
+
+    by_tk = eval_rl.ko_aggregate_by_ticker([res_be, res_gate])
+    assert list(by_tk) == ["SYN"]
+    assert by_tk["SYN"]["be_stop_count"] == 1
+    assert by_tk["SYN"]["lev_gated"] == 1
+    assert by_tk["SYN"]["be_stop_rate"] == pytest.approx(0.5)
+    assert by_tk["SYN"]["lev_gated_rate"] == pytest.approx(0.5)
+
+    by_tf = eval_rl.ko_aggregate_by_timeframe([res_be, res_gate])
+    assert list(by_tf) == ["1Hour"]
+    assert by_tf["1Hour"]["be_stop_count"] == 1
+    assert by_tf["1Hour"]["lev_gated"] == 1
+
+
+# ---------------------------------------------------------------------------
+# T85 — Exit-Diagnose: beStop nur bei echten Treffern
+# ---------------------------------------------------------------------------
+def test_t85_exit_tabelle_bestop_nur_bei_treffern():
+    """T85: Die Spalte ``beStop`` erscheint nur, wenn eine Methode Treffer zählt."""
+    legacy = eval_rl.format_ko_exit_table("test", {"rl_agent": _agg()})
+    assert "beStop" not in legacy
+    kopf = [ln for ln in legacy.splitlines() if ln.strip().startswith("method")][0]
+    assert len(kopf.split()) == 10               # Legacy-Spalten unverändert
+
+    v7 = eval_rl.format_ko_exit_table(
+        "test", {"rl_agent": _agg(be_stop_count=2, ko_count=1)})
+    assert "beStop" in v7
+    kopf_v7 = [ln for ln in v7.splitlines() if ln.strip().startswith("method")][0]
+    assert len(kopf_v7.split()) == 11
+    zeile = v7.splitlines()[-1]
+    assert zeile.startswith("rl_agent")
+    assert " 2 " in zeile or zeile.rstrip().split()[4] == "2"
+
+    # Gemischte Methoden: eine Methode mit Treffern genügt für die Spalte.
+    gemischt = eval_rl.format_ko_exit_table(
+        "test", {"rl_agent": _agg(be_stop_count=1), "blind": _agg()})
+    assert "beStop" in gemischt
+
+
+# ---------------------------------------------------------------------------
+# T86 — CSV-Spalten der V7-Metriken
+# ---------------------------------------------------------------------------
+def test_t86_csv_spalten_v7(tmp_path):
+    """T86: Trades-CSV und Ticker-CSV führen die V7-Spalten."""
+    results = [eval_rl.ko_env_result(_be_stop_episode())]
+
+    trades_path = tmp_path / "trades_test_rl_agent.csv"
+    eval_rl.write_ko_trades_csv(str(trades_path), results)
+    with open(trades_path, newline="") as f:
+        reader = csv.DictReader(f)
+        header = reader.fieldnames or []
+        rows = list(reader)
+    for spalte in ("requested_leverage", "be_armed", "be_stop_price", "be_stop_hit"):
+        assert spalte in header, spalte
+    assert len(rows) == 1
+    assert rows[0]["be_armed"] == "True"
+    assert rows[0]["be_stop_hit"] == "True"
+    assert float(rows[0]["be_stop_price"]) > 0.0
+    assert float(rows[0]["requested_leverage"]) == pytest.approx(22.0)
+
+    agg = eval_rl.ko_aggregate(results)
+    ticker_path = tmp_path / "by_ticker_test.csv"
+    eval_rl.write_ko_by_ticker_csv(str(ticker_path), "test",
+                                   {"rl_agent": {"SYN": agg}})
+    with open(ticker_path, newline="") as f:
+        reader = csv.DictReader(f)
+        header = reader.fieldnames or []
+        row = next(reader)
+    for spalte in ("be_stop_count", "lev_gated"):
+        assert spalte in header, spalte
+    assert int(float(row["be_stop_count"])) == 1
+    assert int(float(row["lev_gated"])) == 0
+
+    timeframe_path = tmp_path / "by_timeframe_test.csv"
+    eval_rl.write_ko_by_timeframe_csv(str(timeframe_path), "test",
+                                      {"rl_agent": {"1Hour": agg}})
+    with open(timeframe_path, newline="") as f:
+        reader = csv.DictReader(f)
+        header = reader.fieldnames or []
+        row = next(reader)
+    for spalte in ("be_stop_count", "lev_gated"):
+        assert spalte in header, spalte
+    assert int(float(row["be_stop_count"])) == 1
+
+
+# ---------------------------------------------------------------------------
+# T87 — Metriken und Report dokumentieren die V7-Flags
+# ---------------------------------------------------------------------------
+def test_t87_metriken_und_report_dokumentieren_v7(monkeypatch, tmp_path):
+    """T87: ``eval_metrics.json``/``eval_report.md`` weisen die V7-Flags aus."""
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG),
+                                out_name="v7")
+    assert report["lev_gate"] is True
+    assert report["be_trail"] is True
+    assert report["gate_high_lev"] == pytest.approx(80.0)
+    assert report["gate_min_ko_atr"] == pytest.approx(1.0)
+    assert report["gate_max_atr_pct"] == pytest.approx(0.85)
+    assert report["gate_max_dist_atr"] == pytest.approx(2.5)
+    assert report["gate_fallback_certs"] == [60.0, 30.0]
+    assert report["be_trigger_progress"] == pytest.approx(0.4)
+    assert report["be_fee_cover_usd"] == pytest.approx(25.0)
+    assert report["trail_atr"] == pytest.approx(1.5)
+
+    agg = report["splits"]["test"]["aggregate"]["rl_agent"]
+    for feld in ("be_armed_count", "be_stop_count", "be_stop_rate",
+                 "lev_gated", "lev_blocked", "lev_gated_rate"):
+        assert feld in agg, feld
+
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "- V7 gate:" in bericht and "lev_gate True" in bericht
+    assert "- V7 break-even:" in bericht and "be_trail True" in bericht
+    assert "V7 Gate/BE" in bericht
+    assert "beStop" in bericht               # blind/high_conf treffen den Stopp
+
+    # Legacy bleibt unverändert: keine V7-Schlüssel, kein V7-Block.
+    legacy_report, legacy_dir = _run_eval(monkeypatch, tmp_path,
+                                          {"mid_mode": "v6"}, out_name="legacy")
+    for feld in ("lev_gate", "be_trail", "gate_min_ko_atr", "trail_atr"):
+        assert feld not in legacy_report, feld
+    legacy_bericht = (legacy_dir / "eval_report.md").read_text()
+    assert "V7" not in legacy_bericht

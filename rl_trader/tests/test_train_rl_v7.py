@@ -1,0 +1,194 @@
+"""Train-Wiring und Varianten-Presets der V7-Env (A15.004, Tests T71–T76).
+
+Geprüft wird ``rl_trader/train_rl.py``: die neuen V7-CLI-Flags, die
+Preset-Auflösung über ``VARIANT_PRESETS`` (``--variant v7a|v7b|v7c``),
+die Weitergabe an die Env (nur Parameter, die ``KOTradingEnv`` kennt) sowie
+Smoke-Läufe je Variante mit Artefakten und Flags in ``checkpoint["config"]``
+und ``train_meta.json``.
+
+Sentinel-Regel: ``--lev-gate`` und ``--be-trail`` haben den Default ``None``.
+Nur dann greift das Preset; ein explizit gesetztes Flag gewinnt immer.
+Ohne ``--variant`` und ohne explizite Flags bleibt das Legacy-Verhalten
+(``lev_gate=False``, ``be_trail=False``) bestehen.
+"""
+from __future__ import annotations
+
+import json
+import os
+
+import pytest
+import torch
+
+import train_rl
+from helpers import make_series
+
+
+def _series_dict():
+    series = make_series()
+    return {("SYN", "1Hour"): series}
+
+
+def _run_main(monkeypatch, tmp_path, argv):
+    monkeypatch.setattr(train_rl, "RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setattr(train_rl, "build_series", lambda *a, **k: _series_dict())
+    monkeypatch.setattr("sys.argv", ["train_rl.py", *argv])
+    train_rl.main()
+
+
+def _smoke_argv(run_name: str, extra=()) -> list:
+    return [
+        "--profile", "ml4t", "--run-name", run_name, "--env", "ko",
+        "--mid-mode", "v6", *extra,
+        "--iterations", "1", "--n-envs", "2", "--rollout", "4",
+        "--episode-len", "32", "--min-idx", "20", "--timeframes", "1Hour",
+    ]
+
+
+def test_t71_cli_defaults_bleiben_legacy(monkeypatch):
+    """T71: Ohne Flags gelten die Legacy-Defaults (kein Gate, kein BE-Trail)."""
+    monkeypatch.setattr("sys.argv", ["train_rl.py", "--env", "ko"])
+    args = train_rl.parse_args()
+
+    assert args.variant is None
+    # Sentinel: Preset greift nur, wenn das Flag nicht explizit gesetzt ist.
+    assert args.lev_gate is None
+    assert args.be_trail is None
+
+    resolved = train_rl.resolve_v7_flags(args)
+    assert args.lev_gate is False
+    assert args.be_trail is False
+    assert resolved["lev_gate"] is False
+    assert resolved["be_trail"] is False
+    # Schwellen aus der Kalibrierung (A15.003) als CLI-Defaults.
+    assert args.gate_high_lev == pytest.approx(80.0)
+    assert args.gate_min_ko_atr == pytest.approx(1.0)
+    assert args.gate_max_atr_pct == pytest.approx(0.8)
+    assert args.gate_max_dist_atr == pytest.approx(3.0)
+    assert train_rl.parse_gate_fallback_certs(args.gate_fallback_certs) == (
+        pytest.approx(60.0), pytest.approx(30.0))
+    assert args.be_trigger_progress == pytest.approx(0.5)
+    assert args.be_fee_cover_usd == pytest.approx(20.0)
+    assert args.trail_atr == pytest.approx(1.0)
+
+
+def test_t72_variant_presets_setzen_das_passende_buendel(monkeypatch):
+    """T72: ``--variant`` schaltet genau das Bündel aus ``VARIANT_PRESETS`` frei."""
+    assert train_rl.VARIANT_PRESETS == {
+        "v7a": {"lev_gate": True},
+        "v7b": {"be_trail": True},
+        "v7c": {"lev_gate": True, "be_trail": True},
+    }
+
+    erwartet = {
+        "v7a": (True, False),
+        "v7b": (False, True),
+        "v7c": (True, True),
+    }
+    for variante, (lev_gate, be_trail) in erwartet.items():
+        monkeypatch.setattr("sys.argv",
+                            ["train_rl.py", "--env", "ko", "--variant", variante])
+        args = train_rl.parse_args()
+        train_rl.resolve_v7_flags(args)
+        assert args.variant == variante
+        assert args.lev_gate is lev_gate
+        assert args.be_trail is be_trail
+
+
+def test_t73_explizite_flags_gewinnen_gegen_preset(monkeypatch):
+    """T73: Explizit gesetzte Flags überschreiben Preset und Default."""
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v7c",
+        "--gate-min-ko-atr", "2.5", "--trail-atr", "0.5",
+    ])
+    args = train_rl.parse_args()
+    train_rl.resolve_v7_flags(args)
+    assert args.lev_gate is True          # aus Preset v7c
+    assert args.be_trail is True          # aus Preset v7c
+    assert args.gate_min_ko_atr == pytest.approx(2.5)   # explizit
+    assert args.trail_atr == pytest.approx(0.5)         # explizit
+
+    # Explizites ``--lev-gate`` gewinnt auch ohne passendes Preset (v7b).
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v7b", "--lev-gate",
+    ])
+    args = train_rl.parse_args()
+    train_rl.resolve_v7_flags(args)
+    assert args.lev_gate is True
+    assert args.be_trail is True
+
+    # Sentinel: Ein nicht mehr ``None``-Flag wird vom Preset nicht überschrieben.
+    monkeypatch.setattr("sys.argv",
+                        ["train_rl.py", "--env", "ko", "--variant", "v7a"])
+    args = train_rl.parse_args()
+    args.lev_gate = False
+    train_rl.resolve_v7_flags(args)
+    assert args.lev_gate is False
+
+
+def test_t74_v7_env_kwargs_nur_von_der_env_getragene_parameter(monkeypatch):
+    """T74: V7-Flags gehen nur als existierende Env-Parameter in ``env_kwargs``."""
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v7c",
+        "--gate-fallback-certs", "60,30", "--be-fee-cover-usd", "25",
+    ])
+    args = train_rl.parse_args()
+    train_rl.resolve_v7_flags(args)
+
+    kw = train_rl.v7_env_kwargs(args, train_rl.KOTradingEnv)
+    assert set(kw) == set(train_rl.V7_FLAG_NAMES)
+    assert kw["lev_gate"] is True
+    assert kw["be_trail"] is True
+    assert kw["gate_fallback_certs"] == (pytest.approx(60.0), pytest.approx(30.0))
+    assert kw["be_fee_cover_usd"] == pytest.approx(25.0)
+    assert train_rl.unused_v7_flags(train_rl.KOTradingEnv) == []
+
+    # Die klassische Env kennt keine V7-Parameter.
+    assert train_rl.v7_env_kwargs(args, train_rl.TradingEnv) == {}
+    assert set(train_rl.unused_v7_flags(train_rl.TradingEnv)) == set(
+        train_rl.V7_FLAG_NAMES)
+
+
+def test_t75_variante_erfordert_ko_env(monkeypatch):
+    """T75: ``--variant`` bzw. V7-Variantenflags verlangen ``--env ko``."""
+    monkeypatch.setattr("sys.argv", ["train_rl.py", "--env", "classic",
+                                     "--variant", "v7a"])
+    with pytest.raises(ValueError, match="--env ko"):
+        train_rl.main()
+
+    monkeypatch.setattr("sys.argv", ["train_rl.py", "--env", "classic",
+                                     "--lev-gate"])
+    with pytest.raises(ValueError, match="--env ko"):
+        train_rl.main()
+
+
+@pytest.mark.parametrize("variante", ["v7a", "v7b", "v7c"])
+def test_t76_smoke_je_variante_schreibt_artefakte(monkeypatch, tmp_path, variante):
+    """T76: 1 Iteration je Variante erzeugt Artefakte mit Variante + Flags."""
+    _run_main(monkeypatch, tmp_path, _smoke_argv(f"v7_{variante}",
+                                                 ["--variant", variante]))
+
+    run_dir = tmp_path / "runs" / f"v7_{variante}"
+    for name in ("checkpoint.pt", "train_meta.json", "learning_curve.csv",
+                 "training_run.log"):
+        assert (run_dir / name).is_file(), f"{name} fehlt"
+
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    log_text = (run_dir / "training_run.log").read_text()
+    assert f"V7: variant={variante}" in log_text
+
+    preset = train_rl.VARIANT_PRESETS[variante]
+    for flag, wert in preset.items():
+        assert checkpoint["config"][flag] is wert
+    for flag in set(train_rl.V7_FLAG_NAMES) - set(preset):
+        if flag in ("lev_gate", "be_trail"):
+            assert checkpoint["config"][flag] is False
+
+    assert checkpoint["config"]["variant"] == variante
+    assert checkpoint["config"]["gate_min_ko_atr"] == pytest.approx(1.0)
+
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+    assert meta["config"]["variant"] == variante
+    for flag, wert in preset.items():
+        assert meta["config"][flag] is wert
+    assert meta["config"]["gate_fallback_certs"] == [60.0, 30.0]
+    assert os.path.isfile(os.path.join(str(run_dir), "learning_curve.png"))

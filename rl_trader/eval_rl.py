@@ -273,6 +273,12 @@ def ko_env_result(env: KOTradingEnv) -> dict:
         "median_mr_ko_ratio": float(np.median(mr_ratios)) if len(mr_ratios) else 0.0,
         "min_mr_ko_ratio": float(mr_ratios.min()) if len(mr_ratios) else 0.0,
         "max_mr_ko_ratio": float(mr_ratios.max()) if len(mr_ratios) else 0.0,
+        "be_armed_count": int(env.be_armed_count),
+        "be_stop_count": int(env.be_stop_count),
+        "be_stop_rate": (float(env.be_stop_count) / len(trades)) if trades else 0.0,
+        "lev_gated": int(env.lev_gated),
+        "lev_blocked": int(env.lev_blocked),
+        "lev_gated_rate": (float(env.lev_gated) / len(trades)) if trades else 0.0,
         "close_count": int(close_count),
         "eod_count": int(eod_count),
         "target_exit_count": int(target_count),
@@ -409,6 +415,10 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
     total_fees = float(sum(r["fees_usd"] for r in results))
     total_net = float(sum(r["net_pnl_usd"] for r in results))
     ko_count = int(sum(r["ko_count"] for r in results))
+    be_armed_count = int(sum(r.get("be_armed_count", 0) for r in results))
+    be_stop_count = int(sum(r.get("be_stop_count", 0) for r in results))
+    lev_gated = int(sum(r.get("lev_gated", 0) for r in results))
+    lev_blocked = int(sum(r.get("lev_blocked", 0) for r in results))
     fee_to_gross = (total_fees / abs(total_gross)) if abs(total_gross) > 1e-9 else (
         0.0 if total_fees == 0 else float("inf")
     )
@@ -500,6 +510,12 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
         "median_mr_ko_ratio": float(np.median(mr_ratios)) if len(mr_ratios) else 0.0,
         "min_mr_ko_ratio": float(mr_ratios.min()) if len(mr_ratios) else 0.0,
         "max_mr_ko_ratio": float(mr_ratios.max()) if len(mr_ratios) else 0.0,
+        "be_armed_count": be_armed_count,
+        "be_stop_count": be_stop_count,
+        "be_stop_rate": float(be_stop_count / len(trades)) if trades else 0.0,
+        "lev_gated": lev_gated,
+        "lev_blocked": lev_blocked,
+        "lev_gated_rate": float(lev_gated / len(trades)) if trades else 0.0,
         "close_count": close_count,
         "eod_count": eod_count,
         "target_exit_count": target_count,
@@ -582,7 +598,9 @@ def write_ko_by_timeframe_csv(path: str, split: str,
               "mid_exit_count", "mid_exit_rate", "mid_hit_rate",
               "avg_entry_mid_ratio", "avg_entry_expected_net_usd",
               "avg_mid_rest_frac_at_exit", "avg_max_mid_proximity",
-              "mid_realized_vs_expected"]
+              "mid_realized_vs_expected",
+              "be_armed_count", "be_stop_count", "be_stop_rate",
+              "lev_gated", "lev_blocked", "lev_gated_rate"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -622,7 +640,9 @@ def write_ko_by_ticker_csv(path: str, split: str,
               "mid_exit_count", "mid_exit_rate", "mid_hit_rate",
               "avg_entry_mid_ratio", "avg_entry_expected_net_usd",
               "avg_mid_rest_frac_at_exit", "avg_max_mid_proximity",
-              "mid_realized_vs_expected"]
+              "mid_realized_vs_expected",
+              "be_armed_count", "be_stop_count", "be_stop_rate",
+              "lev_gated", "lev_blocked", "lev_gated_rate"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -693,7 +713,8 @@ def write_ko_per_series_csv(path: str, split: str, method: str, results: Sequenc
 
 def write_ko_trades_csv(path: str, results: Sequence[dict]):
     fields = ["ticker", "timeframe", "entry_idx", "exit_idx", "entry_t", "exit_t",
-              "direction", "cert_idx", "leverage", "size_idx", "size_fraction",
+              "direction", "cert_idx", "leverage", "requested_leverage", "size_idx",
+              "size_fraction",
               "stake_usd", "remaining_stake_usd", "entry_price", "exit_price",
               "ko_level", "gross_pnl_usd", "fees_usd", "net_pnl_usd",
               "holding_bars", "knockout", "exit_reason",
@@ -704,7 +725,8 @@ def write_ko_trades_csv(path: str, results: Sequence[dict]):
               "entry_mr_ratio", "entry_expected_net_fees", "entry_expected_net_usd",
               "entry_mid_target", "entry_atr_pct", "entry_partial_multiple",
               "mid_exit", "mid_rest_frac_at_exit", "max_mid_proximity",
-              "max_proximity", "min_ko_dist_atr"]
+              "max_proximity", "min_ko_dist_atr",
+              "be_armed", "be_stop_price", "be_stop_hit"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -869,19 +891,25 @@ def format_ko_timeframe_table(split: str, by_tf: Dict[str, Dict[str, dict]],
 
 
 def format_ko_exit_table(split: str, aggs: Dict[str, dict]) -> str:
+    """Exit-Diagnose; die V7-Spalte ``beStop`` erscheint nur bei echten Treffern."""
+    show_be = any(int(a.get("be_stop_count", 0)) > 0 for a in aggs.values())
     lines = [f"\n--- {split.upper()} exit diagnostics (KO) ---"]
-    header = (f"{'method':<16} {'close':>7} {'eod':>5} {'KO':>5} {'smaX':>6} "
-              f"{'meanRev':>7} {'maxHold':>7} {'holdClose':>9} {'holdKO':>7} "
-              f"{'holdTarget':>10}")
-    lines.append(header)
+    basis = f"{'method':<16} {'close':>7} {'eod':>5} {'KO':>5} "
+    be_kopf = f"{'beStop':>7} " if show_be else ""
+    rest = (f"{'smaX':>6} {'meanRev':>7} {'maxHold':>7} {'holdClose':>9} "
+            f"{'holdKO':>7} {'holdTarget':>10}")
+    lines.append(basis + be_kopf + rest)
     for method, a in aggs.items():
-        lines.append(
-            f"{method:<16} {a.get('close_count', 0):>7d} {a.get('eod_count', 0):>5d} "
-            f"{a.get('ko_count', 0):>5d} {a.get('sma_cross_count', 0):>6d} "
-            f"{a.get('mean_revert_count', 0):>7d} {a.get('max_hold_count', 0):>7d} "
-            f"{a.get('avg_holding_close', 0.0):>9.1f} {a.get('avg_holding_ko', 0.0):>7.1f} "
-            f"{a.get('avg_holding_target', 0.0):>10.1f}"
-        )
+        zeile = (f"{method:<16} {a.get('close_count', 0):>7d} {a.get('eod_count', 0):>5d} "
+                 f"{a.get('ko_count', 0):>5d} ")
+        if show_be:
+            zeile += f"{a.get('be_stop_count', 0):>7d} "
+        zeile += (f"{a.get('sma_cross_count', 0):>6d} "
+                  f"{a.get('mean_revert_count', 0):>7d} {a.get('max_hold_count', 0):>7d} "
+                  f"{a.get('avg_holding_close', 0.0):>9.1f} "
+                  f"{a.get('avg_holding_ko', 0.0):>7.1f} "
+                  f"{a.get('avg_holding_target', 0.0):>10.1f}")
+        lines.append(zeile)
     return "\n".join(lines)
 
 
@@ -912,6 +940,30 @@ def v6_report_block(split: str, aggs: Dict[str, dict], mid_mode: str) -> List[st
     if mid_mode != "v6":
         return []
     return ["```", format_ko_mid_table(split, aggs), "```", ""]
+
+
+def format_ko_v7_table(split: str, aggs: Dict[str, dict]) -> str:
+    """V7-Gate-/Break-Even-Tabelle (A15) für den Report."""
+    lines = [f"\n--- {split.upper()} V7 Gate/BE (KO) ---"]
+    header = (f"{'method':<16} {'levGated':>9} {'levBlk':>7} {'levGate%':>9} "
+              f"{'beArmed':>8} {'beStop':>7} {'stop%':>6}")
+    lines.append(header)
+    for method, a in aggs.items():
+        lines.append(
+            f"{method:<16} {a.get('lev_gated', 0):>9d} {a.get('lev_blocked', 0):>7d} "
+            f"{a.get('lev_gated_rate', 0.0)*100:>8.1f}% "
+            f"{a.get('be_armed_count', 0):>8d} {a.get('be_stop_count', 0):>7d} "
+            f"{a.get('be_stop_rate', 0.0)*100:>5.1f}%"
+        )
+    return "\n".join(lines)
+
+
+def v7_report_block(split: str, aggs: Dict[str, dict], lev_gate: bool,
+                    be_trail: bool) -> List[str]:
+    """Markdown-Zeilen des V7-Blocks; ohne V7-Flags leer (Report unverändert)."""
+    if not (lev_gate or be_trail):
+        return []
+    return ["```", format_ko_v7_table(split, aggs), "```", ""]
 
 
 def format_ko_cert_table(split: str, aggs: Dict[str, dict]) -> str:
@@ -1107,6 +1159,13 @@ def _parse_float_list(value, default):
     return tuple(float(v) for v in value)
 
 
+def _parse_optional_float_list(value):
+    """Wie :func:`_parse_float_list`, aber ``None`` bleibt ``None`` (Kaskade aus)."""
+    if value is None:
+        return None
+    return _parse_float_list(value, ())
+
+
 def main():
     args = parse_args()
     run_dir = os.path.join(RUNS_DIR, args.run_name) if args.run_name else latest_run()
@@ -1195,6 +1254,17 @@ def main():
     min_long_d80 = (float(cfg.get("min_long_d80", -99.0))
                     if args.min_long_d80 == -99.0 else args.min_long_d80)
     min_conf = float(cfg.get("min_conf", 0.0) if args.min_conf == 0.0 else args.min_conf)
+    lev_gate = bool(cfg.get("lev_gate", False))
+    gate_high_lev = float(cfg.get("gate_high_lev", 80.0))
+    gate_min_ko_atr = float(cfg.get("gate_min_ko_atr", 2.0))
+    gate_max_atr_pct = float(cfg.get("gate_max_atr_pct", 0.80))
+    gate_max_dist_atr = float(cfg.get("gate_max_dist_atr", 3.0))
+    gate_fallback_certs = _parse_optional_float_list(
+        cfg.get("gate_fallback_certs", (60.0, 30.0)))
+    be_trail = bool(cfg.get("be_trail", False))
+    be_trigger_progress = float(cfg.get("be_trigger_progress", 0.5))
+    be_fee_cover_usd = float(cfg.get("be_fee_cover_usd", 20.0))
+    trail_atr = float(cfg.get("trail_atr", 1.0))
     if args.timeframes is not None or args.exclude_timeframes is not None:
         timeframes = resolve_timeframes(args.timeframes, args.exclude_timeframes)
     else:
@@ -1215,6 +1285,13 @@ def main():
             f"mr_only={mr_only} min_mr_ko={min_mr_ko_ratio:.2f} "
             f"min_edge={min_edge_ratio:.2f} min_ko_atr={min_ko_buffer_atr:.2f} "
             f"mid={mid_mode}")
+        if lev_gate or be_trail:
+            log(f"V7: lev_gate={lev_gate} gate={gate_high_lev:.0f}x "
+                f"ko_atr={gate_min_ko_atr:.2f} atr_pct={gate_max_atr_pct:.2f} "
+                f"dist_atr={gate_max_dist_atr:.2f} "
+                f"fallback={list(gate_fallback_certs) if gate_fallback_certs else None} "
+                f"be_trail={be_trail} trigger={be_trigger_progress:.2f} "
+                f"cover=${be_fee_cover_usd:.0f} trail_atr={trail_atr:.2f}")
     else:
         log(f"costs={cost_bps}bps + {slippage_bps}bps slippage")
 
@@ -1271,6 +1348,16 @@ def main():
             legacy_obs_layout=legacy_obs,
             mid_mode=mid_mode,
             mid_ratio_no_block=mid_ratio_no_block,
+            lev_gate=lev_gate,
+            gate_high_lev=gate_high_lev,
+            gate_min_ko_atr=gate_min_ko_atr,
+            gate_max_atr_pct=gate_max_atr_pct,
+            gate_max_dist_atr=gate_max_dist_atr,
+            gate_fallback_certs=gate_fallback_certs,
+            be_trail=be_trail,
+            be_trigger_progress=be_trigger_progress,
+            be_fee_cover_usd=be_fee_cover_usd,
+            trail_atr=trail_atr,
             signal_bonus=signal_bonus, signal_conf_min=signal_conf_min,
         )
         methods = {
@@ -1387,6 +1474,20 @@ def main():
             "mid_mode": mid_mode,
             "mid_ratio_no_block": mid_ratio_no_block,
         })
+        if lev_gate or be_trail:
+            report.update({
+                "lev_gate": lev_gate,
+                "gate_high_lev": gate_high_lev,
+                "gate_min_ko_atr": gate_min_ko_atr,
+                "gate_max_atr_pct": gate_max_atr_pct,
+                "gate_max_dist_atr": gate_max_dist_atr,
+                "gate_fallback_certs": (list(gate_fallback_certs)
+                                        if gate_fallback_certs else None),
+                "be_trail": be_trail,
+                "be_trigger_progress": be_trigger_progress,
+                "be_fee_cover_usd": be_fee_cover_usd,
+                "trail_atr": trail_atr,
+            })
     else:
         report.update({
             "cost_bps": cost_bps,
@@ -1432,6 +1533,8 @@ def main():
             log(format_ko_cert_table(split, aggs))
             if mid_mode == "v6":
                 log(format_ko_mid_table(split, aggs))
+            if lev_gate or be_trail:
+                log(format_ko_v7_table(split, aggs))
         plot_split(out_dir, split, split_results)
         all_split_results[split] = split_results
 
@@ -1448,6 +1551,16 @@ def main():
         md.append(f"- KO: fee ${trade_fee:.2f}/order, stake ${position_size:.0f}, "
                   f"cash ${initial_cash:.0f}, certs {list(cert_leverages)}, "
                   f"sizes {list(size_fractions)}")
+        if lev_gate or be_trail:
+            md.append(f"- V7 gate: lev_gate {lev_gate}, ab {gate_high_lev:.0f}x, "
+                      f"KO/ATR >= {gate_min_ko_atr:.2f}, "
+                      f"ATR-Perzentil <= {gate_max_atr_pct:.2f}, "
+                      f"|dist80|/ATR <= {gate_max_dist_atr:.2f}, "
+                      f"Fallback {list(gate_fallback_certs) if gate_fallback_certs else None}")
+            md.append(f"- V7 break-even: be_trail {be_trail}, "
+                      f"Trigger {be_trigger_progress:.2f}, "
+                      f"Fee-Cover ${be_fee_cover_usd:.0f}, "
+                      f"Trail {trail_atr:.2f} ATR")
     else:
         md.append(f"- Costs: {cost_bps:.1f} bps + {slippage_bps:.1f} bps slippage")
     md.append(f"- High-confidence threshold: {args.high_conf:.2f}")
@@ -1478,6 +1591,7 @@ def main():
             md.append("```")
             md.append("")
             md.extend(v6_report_block(split, aggs, mid_mode))
+            md.extend(v7_report_block(split, aggs, lev_gate, be_trail))
         md.append(f"![equity](equity_{split}.png)")
         md.append(f"![drawdown](drawdown_{split}.png)")
         md.append("")
