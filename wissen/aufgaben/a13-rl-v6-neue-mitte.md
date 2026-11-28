@@ -44,6 +44,24 @@ Wieder aufgenommene Anweisung der Projektleitung (RL V6). Bestehende Runs (v2_*,
 - `rl_trader/runs/v6_*` (neu)
 - `wissen/features/f11-rl-v6-neue-mitte.md`, `wissen/aufgaben/a13-rl-v6-neue-mitte.md`
 
+# Plan (planner, 2026-11-28)
+
+Granulare TDD-Planung (siehe Subagent-Ergebnis). Pakete:
+
+- **P0** Baseline-Freeze (Charakterisierungs-Tests, `rl_trader/tests/`, kein Prod-Code) — Sicherheitsnetz.
+- **P1** `rl_trader/mid_targets.py` (neu): kausale Mitte-Berechnung (Fenster der letzten zwei SMA-Crosses, Hoch/Tief → Gegenextrem, halber Abstand), 12 Unit-Tests.
+- **P2** `rl_trader/env.py`: V6-Obs-Block (+8), fixiertes Ziel je Trade, `mid_target`-Exit, Ratio-Shaping, Edge-Filter; Legacy bit-identisch; 13 Tests.
+- **P3** `rl_trader/train_rl.py`: V6-Flags durchreichen, Run-Overwrite-Guard (`ensure_run_dir`), Smoke-Lauf; 7 Tests.
+- **P4** `rl_trader/eval_rl.py`: V6-Metriken, Summary-Text (pure Funktion), CSV-/Report-Erweiterung; 7 Tests.
+- **P5** Ausführung: drei Varianten `v6_mid_base/ratio/sizing` (1Hour, ml4t, BC-Warmstart+Anchor) + Eval + Report `rl_trader/reports/v6_mid_1h.md`; 6 Szenarien.
+- **P6** Dokumentation, Telegram, Commit+Push.
+
+Reihenfolge: P0 → P1 → P2 → (P3 ∥ P4) → P5 → P6. Kritischer Pfad: P0→P1→P2→P3→P5→P6.
+
+Offene Design-Entscheidungen (Defaults im Plan, PM-Bestätigung erbeten): D1 Extremdefinition (Extremwert im Fenster, Gleichstand → frühester Index), D2 Fenstergrenze inklusiv, D3 Mid-Exit Close-Trigger, D4 Obs anhängen (Legacy unangetastet), D5 keine harte Rendite-Schwelle (explorativ), D6 `mean_revert_target` in V6 exklusiv.
+
+Risiken: Obs-Dim-Bruch (Mitigation: anhängen nur V6), Flat-Kollaps (BC-Warmstart + Anchor), kleine Trainingsbasis (6 Serien, Varianz ausweisen), Run-Overwrite (Guard).
+
 # Ergebnisse
 
-Noch keine (Aufgabe neu angelegt).
+Noch keine (Aufgabe neu angelegt, Planung abgeschlossen, Freigabe ausstehend).
