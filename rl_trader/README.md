@@ -641,3 +641,22 @@ passende Position. Ausgabe: `eval_metrics.json`,
 `by_timeframe_<split>.csv` und der `by_timeframe`-Block in
 `eval_metrics.json` schlüsseln jeden Split zusätzlich nach `1Hour`, `15Min`
 und `5Min` auf (bei `oot` also AAPL pro Timeframe).
+
+## V6: Einstieg→Gegenextrem-Mitte (1Hour, ml4t)
+
+Neue kausale Mean-Reversion-Mitte: bei Einstiegssignal rückwärts in das Fenster der
+letzten zwei SMA-Schnittpunkte (`cross[-2]`..`cross[-1]`); bei Hoch-/oberem
+Extremum wird das Tief (Low) gesucht, bei Tief-/unterem Extremum das Hoch (High);
+Ziel-Mitte = halber Abstand zwischen Einstieg und Gegenextrem. Die Mitte ist beim
+Einstieg fixiert (wandert nicht mit dem Preis). State enthält Abstand/Restweg zur
+Mitte, KO-Abstand und erwarteten Netto-PnL nach 10 $/20 $ Gebühren bei 200 $ Einsatz.
+
+Varianten (primär 1Hour, ml4t, BC-Warmstart + BC-Anker, 100 Iterationen):
+- `v6_mid_base`: Ausstieg an fixierter Mitte, kein Ratio-Zwang.
+- `v6_mid_ratio`: gestaffelter Ratio-Bonus statt harter 0-Trade-Blockade.
+- `v6_mid_sizing`: flexible Hebel/Größen (22x/30x/60x/80x, 100 %/50 %/25 %).
+
+Ergebnisse (OOT, 3 Serien): v6_mid_base/ratio **+11.93 %** Return, Net **3579 $**,
+MaxDD 12.18 %, 83 KOs (45.4 %); v6_mid_sizing OOT **-1.07 %**, Net **-320 $**.
+Testsplit bleibt negativ (-2.02 % / -1.28 %). Beste Variante v6_mid_base/ratio
+(identisch, Ratio-Bonus ohne messbare Wirkung). Details: `rl_trader/reports/v6_mid_1h.md`.

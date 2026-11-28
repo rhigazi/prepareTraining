@@ -2,7 +2,7 @@
 type: Feature
 title: RL V6 — Neue Mean-Reversion-Mitte & mehrere RL-Varianten
 description: Einstieg-zu-Gegenextrem-Mitte (Distanz/2 im Fenster der letzten zwei SMA-Crosses) und RL-Varianten v6_mid_base/ratio/sizing.
-status: in Umsetzung
+status: umgesetzt
 priority: hoch
 ---
 

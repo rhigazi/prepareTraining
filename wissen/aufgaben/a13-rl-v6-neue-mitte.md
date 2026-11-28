@@ -2,8 +2,8 @@
 type: Task
 title: "A13: RL V6 — Neue Mean-Reversion-Mitte & mehrere RL-Varianten"
 description: Einstieg-zu-Gegenextrem-Mitte (Distanz/2 im Fenster der letzten zwei SMA-Crosses) und RL-Varianten v6_mid_base/ratio/sizing.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 freigabe: true
 priority: hoch
 assigned_to: coder
@@ -64,6 +64,15 @@ Offene Design-Entscheidungen (Defaults im Plan, PM-Bestätigung erbeten): D1 Ext
 Risiken: Obs-Dim-Bruch (Mitigation: anhängen nur V6), Flat-Kollaps (BC-Warmstart + Anchor), kleine Trainingsbasis (6 Serien, Varianz ausweisen), Run-Overwrite (Guard).
 
 # Ergebnisse
+
+**Gesamtergebnis (A13 abgeschlossen):** P0–P4: 45 Tests grün. P5: drei Varianten trainiert+evaluiert. Bestes Ergebnis v6_mid_base/ratio OOT **+11.93 %** / Net **3579 $** (vs. v2 +6.80 %/2039 $, v5 +8.70 %/2609 $). Testsplit bleibt negativ (−2.02 %). Report `rl_trader/reports/v6_mid_1h.md`. Alle bestehenden Runs unverändert.
+
+## P5 — Ausführung (abgeschlossen)
+- Drei Varianten trainiert (100 Iter., 1Hour, ml4t, BC-Warmstart+Anchor) + Eval + Report.
+- v6_mid_base: Test −2.02 % / 66 Trades / 27 KOs; OOT **+11.93 %** / 183 Trades / 83 KOs / Net **3579 $**; Mid-Exits 13 (Test) / 47 (OOT).
+- v6_mid_ratio: identisch zu base (Ratio-Bonus ohne messbare Wirkung).
+- v6_mid_sizing: Test −1.28 %; OOT **−1.07 %** / 195 Trades / 85 KOs / Net **−320 $** (25 %-Stufe ungenutzt).
+- Report: `rl_trader/reports/v6_mid_1h.md`. Bestehende Runs unverändert.
 
 ## P4 — Evaluierung (abgeschlossen)
 - `rl_trader/eval_rl.py`: V6-Kennzahlen (`mid_exit_count`, `mid_exit_rate`, `mid_hit_rate`, `avg_entry_mid_ratio`, `avg_entry_expected_net_usd`, `avg_mid_rest_frac_at_exit`, `avg_max_mid_proximity`, `mid_realized_vs_expected`) in `ko_env_result` und `ko_aggregate`; CSV-Spalten (`trades_*`, `by_ticker_*`, `by_timeframe_*`); V6-Reportblock; `format_summary_text(report)` pure Funktion; Flags `--mid-mode`, `--mid-ratio-no-block` mit Checkpoint-Fallback; Summary als `eval_summary.txt`.

@@ -24,3 +24,4 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A10: baseline_opt Gewinner (base_05)](a10-baseline-opt.md) — **abgeschlossen** (runs/eval_3ways/baseline_opt/best)
 * [A11: sma_auto_opt Gewinner (sma_05)](a11-sma-auto-opt.md) — **abgeschlossen** (runs/eval_3ways/sma_auto_opt/best)
 * [A12: ml4t_opt Gewinner (ml4t_04)](a12-ml4t-opt.md) — **abgeschlossen** (runs/eval_3ways/ml4t_opt/best)
+* [A13: RL V6 — Neue Mean-Reversion-Mitte & Varianten](a13-rl-v6-neue-mitte.md) — **abgeschlossen** (rl_trader/reports/v6_mid_1h.md)
