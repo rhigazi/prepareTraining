@@ -65,6 +65,12 @@ Risiken: Obs-Dim-Bruch (Mitigation: anhängen nur V6), Flat-Kollaps (BC-Warmstar
 
 # Ergebnisse
 
+## P1 — Mitte-Kern (abgeschlossen)
+- Neue Datei `rl_trader/mid_targets.py`: `MidTargets` (frozen dataclass), `mr_window_start`, `mr_mid_targets` (kausal, O(n) mit monotone Deques, max_window=500, Gleichstand → frühester Index).
+- Neue Tests `rl_trader/tests/test_mid_targets.py`: T1.1–T1.12 (12 Tests) grün.
+- Gesamtsuite: **17 passed** (12 P1 + 5 P0).
+- Prod-Code und Runs unverändert.
+
 ## P0 — Baseline-Freeze (abgeschlossen)
 - Neue Testdateien: `rl_trader/tests/__init__.py`, `conftest.py`, `helpers.py` (`make_series`), `test_env_baseline.py`.
 - Tests T0.1–T0.5: **5 passed** (`python3 -m pytest rl_trader/tests -q`), `py_compile` ohne Fehler.
