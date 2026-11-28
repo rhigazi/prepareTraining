@@ -63,6 +63,12 @@ Risiken: Schwellen zu streng → Ertrag bricht ein; BE zu früh → Fee-Frass; I
 
 # Ergebnisse
 
+## A15.002 — V7B Break-Even/Trail (abgeschlossen)
+- `rl_trader/env.py`: reine Funktion `be_stop_price`, Konstruktorparameter `be_trail`, `be_trigger_progress`, `be_fee_cover_usd`, `trail_atr`; Zustände `be_active`/`be_stop`, Zähler `be_armed_count`/`be_stop_count`/`trail_updates`; Trade-Log-Felder `be_armed`/`be_stop_price`/`be_stop_hit`; Arming nach Mid-Target-Exit-Block, Stopp nach KO-Check, KO-Vorrang, Mid-Target-Vorrang.
+- Neue Tests `rl_trader/tests/test_env_v7.py`: T7B.1–T7B.14 (14 Tests) grün.
+- Gesamtsuite: **69 passed** (55 Alt+A15.001 + 14 neu). Legacy bit-identisch (P0-Golden). End-to-End-Smoke: `be_stop`-Exit erscheint.
+- Gebührenbasis: entry_fee + partial_fees + trade_fee (Exit) + be_fee_cover_usd; Stake = remaining_stake. Trail monoton, geklemmt auf Kurs.
+
 ## A15.001 — V7A Gate (abgeschlossen)
 - `rl_trader/env.py`: `lev_gate`, `gate_high_lev`, `gate_min_ko_atr`, `gate_max_atr_pct`, `gate_max_dist_atr`, `gate_fallback_certs`; Methoden `_cert_idx_for_leverage`, `_lev_gate_allows`, `_resolve_lev_gate`; Zähler `lev_gated`/`lev_blocked`; Trade-Log-Felder `requested_cert_idx`/`requested_leverage`/`lev_gated`.
 - Neue Tests `rl_trader/tests/test_env_v7.py`: T7A.1–T7A.10 (10 Tests) grün.

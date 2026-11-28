@@ -268,6 +268,26 @@ def _market_features(df: pd.DataFrame) -> np.ndarray:
     return feats.astype(np.float32)
 
 
+def be_stop_price(entry_price: float, leverage: float, stake_usd: float,
+                  fees_usd: float, direction: int, cover_usd: float) -> float:
+    """Break-Even-Stoppreis inklusive Gebühren- und Pufferdeckung.
+
+    Long: ``entry * (1 + (fees + cover) / (stake * leverage))``; Short
+    gespiegelt (``1 - ...``). Der Preisabstand, den das Zertifikat für
+    ``fees + cover`` USD braucht, ist ``(fees + cover) / (stake * leverage)``.
+
+    Ohne Richtung oder ohne positiven Hebel-/Stake-Bezug bleibt der
+    Einstiegspreis stehen (neutraler Stopp).
+    """
+    basis = float(stake_usd) * float(leverage)
+    if direction == 0 or basis <= 0.0:
+        return float(entry_price)
+    offset = (float(fees_usd) + float(cover_usd)) / basis
+    if direction > 0:
+        return float(entry_price) * (1.0 + offset)
+    return float(entry_price) * (1.0 - offset)
+
+
 # ---------------------------------------------------------------------------
 # Signal generation from the stored production models
 # ---------------------------------------------------------------------------
@@ -925,6 +945,25 @@ class KOTradingEnv(gym.Env):
       Beide stehen im ``info``-Dict; das Trade-Log führt
       ``requested_cert_idx``, ``requested_leverage`` und ``lev_gated``.
     * ``lev_gate=False`` (Default) ist bit-identisch zum bisherigen Env.
+
+    V7B Break-Even/Trailing-Schutz (``be_trail``, A15)
+    --------------------------------------------------
+    * Sobald ein Trade mit aktivem V6-Ziel den Teilweg
+      ``be_trigger_progress`` (Default 0.5) Richtung Mitte erreicht, wird ein
+      Break-Even-Stopp gesetzt: :func:`be_stop_price` mit den Gebühren des
+      Stopp-Exits (Entry + ggf. Partial + Exit) und ``be_fee_cover_usd``
+      Puffer. Der Stopp wird auf den aktuellen Kurs geklemmt (long nie über,
+      short nie unter dem Markt).
+    * Danach zieht ``trail_atr`` (Default 1.0) den Stopp monoton Richtung
+      Mitte nach (long nur steigend, short nur fallend); ``trail_atr=0.0``
+      schaltet den Trail ab, der Stopp bleibt auf dem Break-Even-Level.
+    * Ein Treffer schließt mit ``exit_reason="be_stop"`` zum Stopp-Level.
+      Ein KO derselben Bar hat Vorrang; ein Mid-Target-Exit derselben Bar
+      verhindert das Arming.
+    * Zähler ``be_armed_count``/``be_stop_count``/``trail_updates`` stehen im
+      ``info``-Dict; das Trade-Log führt ``be_armed``, ``be_stop_price`` und
+      ``be_stop_hit``. Kein zusätzliches Reward-Shaping.
+    * ``be_trail=False`` (Default) ist bit-identisch zum bisherigen Env.
     """
 
     metadata = {"render_modes": []}
@@ -987,6 +1026,10 @@ class KOTradingEnv(gym.Env):
         gate_max_atr_pct: float = 0.80,
         gate_max_dist_atr: float = 3.0,
         gate_fallback_certs: Optional[Sequence[float]] = (60.0, 30.0),
+        be_trail: bool = False,
+        be_trigger_progress: float = 0.5,
+        be_fee_cover_usd: float = 20.0,
+        trail_atr: float = 1.0,
         seed: int = 0,
     ):
         super().__init__()
@@ -1053,6 +1096,10 @@ class KOTradingEnv(gym.Env):
         self.gate_max_dist_atr = float(gate_max_dist_atr)
         self.gate_fallback_certs = (tuple(float(v) for v in gate_fallback_certs)
                                     if gate_fallback_certs else None)
+        self.be_trail = bool(be_trail)
+        self.be_trigger_progress = float(be_trigger_progress)
+        self.be_fee_cover_usd = float(be_fee_cover_usd)
+        self.trail_atr = float(trail_atr)
         if self.mr_only:
             self.exit_on_sma_cross = False
         self.rng = np.random.default_rng(seed)
@@ -1117,6 +1164,8 @@ class KOTradingEnv(gym.Env):
         self.max_proximity = 0.0
         self.max_mid_proximity = 0.0
         self.min_ko_dist_atr = 999.0
+        self.be_active = False
+        self.be_stop = 0.0
         self.trade_log: List[dict] = []
         self.equity_curve: List[float] = [self.initial_cash]
         self.price_curve: List[float] = []
@@ -1135,6 +1184,9 @@ class KOTradingEnv(gym.Env):
         self.mid_exit_count = 0
         self.lev_gated = 0
         self.lev_blocked = 0
+        self.be_armed_count = 0
+        self.be_stop_count = 0
+        self.trail_updates = 0
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
 
@@ -1199,6 +1251,8 @@ class KOTradingEnv(gym.Env):
         self.max_proximity = 0.0
         self.max_mid_proximity = 0.0
         self.min_ko_dist_atr = 999.0
+        self.be_active = False
+        self.be_stop = 0.0
         self.trade_log = []
         self.equity_curve = [self.initial_cash]
         self.price_curve = [float(series.close[self.idx])]
@@ -1217,6 +1271,9 @@ class KOTradingEnv(gym.Env):
         self.mid_exit_count = 0
         self.lev_gated = 0
         self.lev_blocked = 0
+        self.be_armed_count = 0
+        self.be_stop_count = 0
+        self.trail_updates = 0
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
         return self._observation(), {}
@@ -1432,6 +1489,57 @@ class KOTradingEnv(gym.Env):
             return 1.0
         return float(np.clip(1.0 - abs(self.entry_mid_target - price) / denom,
                              0.0, 1.0))
+
+    # --- V7B Break-Even / Trail ----------------------------------------
+    def _be_fee_total(self) -> float:
+        """Gebühren eines Stopp-Exits: gezahlte Ein-/Teilgebühren plus Exit."""
+        return float(self.entry_fee + self.partial_fees + self.trade_fee)
+
+    def _clamp_be_stop(self, level: float, price: float) -> float:
+        """Stopp nie jenseits des Kurses (long <= Kurs, short >= Kurs)."""
+        if self.position > 0:
+            return min(float(level), float(price))
+        return max(float(level), float(price))
+
+    def _maybe_arm_be(self, idx: int, price: float) -> None:
+        """Break-Even-Stopp ab ``be_trigger_progress`` Richtung V6-Mitte armen."""
+        if not self.mid_target_active:
+            return
+        if self._mid_progress(price) < self.be_trigger_progress:
+            return
+        stake = self.remaining_stake if self.remaining_stake > 0 else self.stake
+        level = be_stop_price(self.entry_price, self.leverage, stake,
+                              self._be_fee_total(), self.position,
+                              self.be_fee_cover_usd)
+        self.be_stop = self._clamp_be_stop(level, price)
+        self.be_active = True
+        self.be_armed_count += 1
+        self._trail_be_stop(idx, price)
+
+    def _trail_be_stop(self, idx: int, price: float) -> None:
+        """Monotoner Trail: long nur steigend, short nur fallend."""
+        if self.trail_atr <= 0.0 or self.be_stop <= 0.0:
+            return
+        atr = self._atr_at(idx)
+        if self.position > 0:
+            kandidat = self._clamp_be_stop(price - self.trail_atr * atr, price)
+            if kandidat > self.be_stop:
+                self.be_stop = kandidat
+                self.trail_updates += 1
+        else:
+            kandidat = self._clamp_be_stop(price + self.trail_atr * atr, price)
+            if kandidat < self.be_stop:
+                self.be_stop = kandidat
+                self.trail_updates += 1
+
+    def _update_be_stop(self, idx: int, price: float) -> None:
+        """Arming bzw. Trail des Break-Even-Stopps für die aktuelle Bar."""
+        if not self.be_trail or self.position == 0:
+            return
+        if self.be_active:
+            self._trail_be_stop(idx, price)
+        else:
+            self._maybe_arm_be(idx, price)
 
     def _min_mr_ratio(self, idx: int, cert_idx: int) -> float:
         if self.mr_ko_ratios and cert_idx < len(self.mr_ko_ratios):
@@ -1852,6 +1960,8 @@ class KOTradingEnv(gym.Env):
         self.max_proximity = 0.0
         self.max_mid_proximity = 0.0
         self.min_ko_dist_atr = self.initial_ko_dist_atr
+        self.be_active = False
+        self.be_stop = 0.0
         self.cert_entry_counts[int(cert_idx)] += 1
         self.size_entry_counts[int(size_idx)] += 1
         return True
@@ -1884,6 +1994,11 @@ class KOTradingEnv(gym.Env):
             self.mid_exit_count += 1
             self.max_mid_proximity = max(
                 self.max_mid_proximity, self._mid_progress(exit_price))
+        be_stop_hit = exit_reason == "be_stop"
+        if be_stop_hit:
+            self.be_stop_count += 1
+        be_armed = bool(self.be_active)
+        be_stop_level = float(self.be_stop) if be_armed else 0.0
         self.trade_log.append({
             "entry_idx": int(self.entry_idx),
             "exit_idx": int(exit_idx),
@@ -1931,6 +2046,9 @@ class KOTradingEnv(gym.Env):
             "requested_cert_idx": int(self.entry_requested_cert_idx),
             "requested_leverage": float(self.entry_requested_leverage),
             "lev_gated": bool(self.entry_lev_gated),
+            "be_armed": be_armed,
+            "be_stop_price": be_stop_level,
+            "be_stop_hit": bool(be_stop_hit),
             "max_proximity": float(self.max_proximity),
             "min_ko_dist_atr": float(self.min_ko_dist_atr),
         })
@@ -1955,6 +2073,8 @@ class KOTradingEnv(gym.Env):
         self.ko_level = 0.0
         self.entry_price = 0.0
         self.holding = 0
+        self.be_active = False
+        self.be_stop = 0.0
 
     def _close_position(self, idx: int, reason: str = "close") -> None:
         s = self.series
@@ -2053,6 +2173,9 @@ class KOTradingEnv(gym.Env):
                                     self.lev_gated += 1
             # "hold" does nothing
 
+        # V7B: Break-Even-Stopp armen bzw. nachziehen (Mid-Target-Exit hat Vorrang)
+        self._update_be_stop(idx, price_t)
+
         # advance to t+1 and mark to market / check KO
         nxt = min(idx + 1, self.end)
         done = nxt >= self.end
@@ -2069,25 +2192,33 @@ class KOTradingEnv(gym.Env):
             if knockout:
                 self._record_trade(nxt, self.ko_level, "knockout", knockout=True)
             else:
-                price_n = float(s.close[nxt])
-                pnl = self.position * self.remaining_stake * self.leverage * (
-                    price_n / max(self.entry_price, 1e-9) - 1.0
-                )
-                self.position_value = max(0.0, self.remaining_stake + pnl)
-                dist = self._ko_distance(price_n)
-                dist_norm = float(np.clip(dist / max(self.initial_ko_dist, 1e-9), 0.0, 1.0))
-                proximity = 1.0 - dist_norm
-                self.max_proximity = max(self.max_proximity, proximity)
-                atr = self._atr_at(nxt)
-                dist_atr = dist * price_n / max(atr, 1e-9)
-                self.min_ko_dist_atr = min(self.min_ko_dist_atr, dist_atr)
-                if self.mid_mode == "v6" and self.mid_target_active:
-                    self.max_mid_proximity = max(
-                        self.max_mid_proximity, self._mid_progress(price_n))
-                self.holding += 1
+                be_hit = False
+                if self.be_trail and self.be_active:
+                    be_hit = (low <= self.be_stop if self.position > 0
+                              else high >= self.be_stop)
+                if be_hit:
+                    self._record_trade(nxt, self.be_stop, "be_stop",
+                                       knockout=False)
+                else:
+                    price_n = float(s.close[nxt])
+                    pnl = self.position * self.remaining_stake * self.leverage * (
+                        price_n / max(self.entry_price, 1e-9) - 1.0
+                    )
+                    self.position_value = max(0.0, self.remaining_stake + pnl)
+                    dist = self._ko_distance(price_n)
+                    dist_norm = float(np.clip(dist / max(self.initial_ko_dist, 1e-9), 0.0, 1.0))
+                    proximity = 1.0 - dist_norm
+                    self.max_proximity = max(self.max_proximity, proximity)
+                    atr = self._atr_at(nxt)
+                    dist_atr = dist * price_n / max(atr, 1e-9)
+                    self.min_ko_dist_atr = min(self.min_ko_dist_atr, dist_atr)
+                    if self.mid_mode == "v6" and self.mid_target_active:
+                        self.max_mid_proximity = max(
+                            self.max_mid_proximity, self._mid_progress(price_n))
+                    self.holding += 1
 
-                if done:
-                    self._close_position(nxt, reason="eod")
+                    if done:
+                        self._close_position(nxt, reason="eod")
         # if flat, position_value is 0
 
         # reward for clean exits at mean-reversion / SMA-cross targets
@@ -2149,6 +2280,9 @@ class KOTradingEnv(gym.Env):
             "net_pnl_usd": float(self.net_pnl),
             "lev_gated": int(self.lev_gated),
             "lev_blocked": int(self.lev_blocked),
+            "be_armed_count": int(self.be_armed_count),
+            "be_stop_count": int(self.be_stop_count),
+            "trail_updates": int(self.trail_updates),
             "ticker": s.ticker,
             "timeframe": s.timeframe,
             "t_ns": int(s.t_ns[self.idx]),

@@ -1,5 +1,7 @@
-"""V7A Hebel-/Regime-Gate der KO-Umgebung (A15.001, Tests T7A.1–T7A.10).
+"""V7A Hebel-/Regime-Gate und V7B Break-Even/Trail der KO-Umgebung.
 
+V7A (A15.001, Tests T7A.1–T7A.10)
+--------------------------------
 Das Gate prüft Hochhebel-Einstiege (Default ab 80x) kausal gegen drei
 Kriterien: KO-Abstand in ATR, ATR-Perzentil und Abstand zur SMA(80) in ATR.
 Es löst die effektive Hebelstufe **vor** dem Edge-Filter auf: Passt die
@@ -7,7 +9,16 @@ angefragte Stufe nicht, greift die Kaskade 60x → 30x (jeweils mit eigenem
 Edge-Check); ohne passenden Rückfall bleibt der Einstieg aus. Zähler und
 Trade-Log dokumentieren Anfrage und Ergebnis.
 
-``lev_gate=False`` (Default) bleibt bit-identisch zur P0-Golden-Episode.
+V7B (A15.002, Tests T7B.1–T7B.14)
+--------------------------------
+Ab dem Teilweg ``be_trigger_progress`` Richtung aktiver V6-Mitte wird ein
+Break-Even-Stopp (Gebühren + Puffer) gesetzt, auf den aktuellen Kurs
+geklemmt und per ``trail_atr`` monoton nachgezogen. Ein Treffer schließt mit
+``exit_reason="be_stop"``; ein KO derselben Bar hat Vorrang, ein
+Mid-Target-Exit verhindert das Arming.
+
+``lev_gate=False`` bzw. ``be_trail=False`` (Defaults) bleiben bit-identisch
+zur P0-Golden-Episode.
 
 Alle Szenarien laufen auf der deterministischen Serie aus :mod:`helpers`
 (``seed=0``, ``random_start=False``).
@@ -20,7 +31,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from env import KOTradingEnv
+from env import KOTradingEnv, be_stop_price
 from helpers import make_series
 from test_env_baseline import (
     EPISODE_EQUITY,
@@ -301,3 +312,385 @@ def test_t7a10_kausal_und_legacy_bit_identisch():
     assert all(t["lev_gated"] is False for t in gold.trade_log)
     assert all(t["requested_cert_idx"] == t["cert_idx"] for t in gold.trade_log)
     assert obs.shape == (60,)
+
+
+# ---------------------------------------------------------------------------
+# V7B Break-Even/Trailing (A15.002, Tests T7B.1–T7B.14)
+# ---------------------------------------------------------------------------
+# Synthetische, flache Serie (Kurs 100) mit gezielten Bar-Überschreibungen:
+# Einstieg immer an ``BE_ENTRY_IDX`` (Kurs 100, 22x, 200 $ Stake), V6-Ziel
+# ``close * (1 + mid_frac)`` (long) bzw. ``close * (1 - mid_frac)`` (short).
+BE_ENTRY_IDX = 54
+BE_TARGET_FRAC = 0.03
+# Gebühren eines Stopp-Exits: Entry 10 $ + Exit 10 $ (Default ``trade_fee``).
+BE_FEES_USD = 20.0
+
+
+def _be_series(levels=None, lows=None, highs=None, mid_frac=BE_TARGET_FRAC):
+    """Flache Serie (Kurs 100) mit gezielten Close-/High-/Low-Überschreibungen."""
+    basis = make_series()
+    n = len(basis)
+    close = np.full(n, 100.0, dtype=float)
+    for i, price in (levels or {}).items():
+        close[i] = float(price)
+    high = close + 0.05
+    low = close - 0.05
+    for i, price in (lows or {}).items():
+        low[i] = float(price)
+    for i, price in (highs or {}).items():
+        high[i] = float(price)
+    return replace(
+        basis,
+        close=close,
+        high=high,
+        low=low,
+        mid_long=close * (1.0 + mid_frac),
+        mid_short=close * (1.0 - mid_frac),
+    )
+
+
+def _be_env(levels=None, lows=None, highs=None, mid_frac=BE_TARGET_FRAC,
+            no_target=False, **kwargs) -> KOTradingEnv:
+    kwargs.setdefault("seed", 0)
+    kwargs.setdefault("random_start", False)
+    kwargs.setdefault("mid_mode", "v6")
+    series = _be_series(levels=levels, lows=lows, highs=highs, mid_frac=mid_frac)
+    if no_target:
+        n = len(series)
+        series = replace(series, mid_long=np.full(n, np.nan),
+                         mid_short=np.full(n, np.nan))
+    env = KOTradingEnv(series_pool=[(series, 0, len(series) - 1)],
+                       profiles=("ml4t",), **kwargs)
+    env.reset(seed=0)
+    return env
+
+
+def _enter(env: KOTradingEnv, direction: int = 1) -> KOTradingEnv:
+    """Einstieg zum Close von ``BE_ENTRY_IDX`` (22x, voller Stake)."""
+    env.idx = BE_ENTRY_IDX
+    env.step(env.action_for_direction(direction, cert_idx=0, size_idx=0))
+    return env
+
+
+def _be_level(env: KOTradingEnv) -> float:
+    """Erwarteter Break-Even-Stopp des offenen Trades (ohne Klemmung)."""
+    return be_stop_price(env.entry_price, env.leverage, env.stake,
+                         env.entry_fee + env.partial_fees + env.trade_fee,
+                         env.position, env.be_fee_cover_usd)
+
+
+def test_t7b1_defaults_sind_neutral():
+    """T7B.1: Defaults neutral, keine Arming/Ausstiege ohne ``be_trail``."""
+    # Referenz-Env (Legacy-Obs): obs_dim bleibt bei 60.
+    assert _env().obs_dim == 60
+
+    env = _be_env()
+    assert env.be_trail is False
+    assert env.be_trigger_progress == 0.5
+    assert env.be_fee_cover_usd == 20.0
+    assert env.trail_atr == 1.0
+    assert env.be_active is False and env.be_stop == 0.0
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.trail_updates == 0
+    assert env.obs_dim == 68
+    assert env.n_actions == 18
+
+    # Ohne Flag kein Arming, auch wenn der Kurs die Schwelle überschreitet.
+    _enter(env)
+    for j in (60, 61, 62):
+        env.idx = j
+        env.step(0)
+    assert env.position == 1 and env.trade_log == []
+    assert env.be_active is False and env.be_stop == 0.0
+
+    env.be_armed_count = 2
+    env.be_stop_count = 1
+    env.trail_updates = 3
+    env.reset(seed=0)
+    assert env.be_active is False and env.be_stop == 0.0
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.trail_updates == 0
+    info = env.step(0)[4]
+    assert info["be_armed_count"] == 0
+    assert info["be_stop_count"] == 0
+    assert info["trail_updates"] == 0
+
+
+def test_t7b2_be_stop_price_long_short_und_sonderfaelle():
+    """T7B.2: ``be_stop_price`` rechnet long/short gespiegelt und neutral."""
+    long_stop = be_stop_price(100.0, 22.0, 200.0, 20.0, 1, 20.0)
+    assert long_stop == pytest.approx(100.0 * (1.0 + 40.0 / (200.0 * 22.0)))
+    assert long_stop > 100.0
+
+    short_stop = be_stop_price(100.0, 22.0, 200.0, 20.0, -1, 20.0)
+    assert short_stop == pytest.approx(100.0 * (1.0 - 40.0 / (200.0 * 22.0)))
+    assert short_stop < 100.0
+    # Beide Seiten liegen gleich weit vom Einstieg entfernt.
+    assert (long_stop - 100.0) == pytest.approx(100.0 - short_stop)
+
+    # Ohne Richtung, Hebel oder Stake bleibt der Einstiegspreis stehen.
+    assert be_stop_price(100.0, 0.0, 200.0, 20.0, 1, 20.0) == 100.0
+    assert be_stop_price(100.0, 22.0, 0.0, 20.0, -1, 20.0) == 100.0
+    assert be_stop_price(100.0, 22.0, 200.0, 20.0, 0, 20.0) == 100.0
+
+    # Größerer Stake/kleinerer Puffer -> kleinerer nötiger Kursabstand.
+    assert (be_stop_price(100.0, 22.0, 400.0, 20.0, 1, 20.0) - 100.0
+            < long_stop - 100.0)
+    assert (be_stop_price(100.0, 22.0, 200.0, 20.0, 1, 0.0) - 100.0
+            < long_stop - 100.0)
+
+
+def test_t7b3_armt_ab_trigger_progress():
+    """T7B.3: Ab ``be_trigger_progress`` wird der Break-Even-Stopp gesetzt."""
+    env = _be_env(levels={60: 101.5}, lows={61: 101.2}, be_trail=True)
+    _enter(env)
+    assert env.mid_target_active is True
+    assert env._mid_progress(101.5) == pytest.approx(0.5)
+
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True
+    assert env.be_armed_count == 1
+    assert env.trail_updates == 0
+    assert env.be_stop == pytest.approx(_be_level(env))
+    assert env.be_stop > env.entry_price      # Break-Even inkl. Gebühren/Puffer
+    assert env.be_stop < 101.5               # ... aber unter dem aktuellen Kurs
+    assert env.position == 1
+
+
+def test_t7b4_kein_arming_unter_trigger_progress():
+    """T7B.4: Unterhalb der Schwelle bleibt der Stopp aus (kein ``be_stop``)."""
+    env = _be_env(levels={60: 101.4, 61: 100.6}, be_trail=True)
+    _enter(env)
+    assert env._mid_progress(101.4) < env.be_trigger_progress
+
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is False and env.be_armed_count == 0
+    assert env.be_stop == 0.0
+
+    env.idx = 61
+    env.step(0)
+    assert env.position == 1
+    assert env.trade_log == []
+    assert env.be_stop_count == 0
+
+
+def test_t7b5_kein_arming_ohne_mid_ziel():
+    """T7B.5: Ohne aktives V6-Ziel wird nicht armiert."""
+    env = _be_env(levels={60: 101.5, 61: 102.0}, be_trail=True, no_target=True)
+    _enter(env)
+    assert env.mid_target_active is False
+    for j in (60, 61):
+        env.idx = j
+        env.step(0)
+    assert env.be_active is False and env.be_armed_count == 0
+    assert env.position == 1 and env.trade_log == []
+
+
+def test_t7b6_arming_klemmt_auf_aktuellen_kurs():
+    """T7B.6: Liegt das Break-Even-Level über dem Kurs, wird geklemmt."""
+    env = _be_env(levels={60: 100.5}, lows={61: 100.52}, mid_frac=0.01,
+                  be_trail=True)
+    _enter(env)
+    roh = _be_level(env)
+    assert roh > 100.5                        # Level liegt über dem Kurs
+
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True
+    assert env.be_stop == pytest.approx(100.5)
+    assert env.be_stop <= float(env.series.close[60])
+
+
+def test_t7b7_treffer_schliesst_mit_be_stop():
+    """T7B.7: Stopp-Treffer schließt zum Stopp-Level mit Grund ``be_stop``."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 100.8}, be_trail=True)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    stopp = env.be_stop
+
+    env.idx = 61
+    info = env.step(0)[4]
+    assert env.position == 0
+    assert env.be_stop_count == 1
+    assert info["be_stop_count"] == 1
+
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "be_stop"
+    assert trade["exit_idx"] == 62
+    assert trade["exit_price"] == pytest.approx(stopp)
+    assert trade["knockout"] is False
+    assert trade["be_armed"] is True
+    assert trade["be_stop_hit"] is True
+    assert trade["be_stop_price"] == pytest.approx(stopp)
+    assert trade["net_pnl_usd"] > 0.0          # inkl. Gebühren gedeckt
+    assert env.be_active is False and env.be_stop == 0.0
+
+
+def test_t7b8_ohne_flag_kein_be_stop_ausstieg():
+    """T7B.8: ``be_trail=False`` erzeugt keinen ``be_stop``-Ausstieg."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 100.8}, be_trail=False)
+    _enter(env)
+    for j in (60, 61):
+        env.idx = j
+        env.step(0)
+    assert env.position == 1
+    assert env.trade_log == []
+    assert env.be_active is False and env.be_stop == 0.0
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+
+
+def test_t7b9_ko_hat_vorrang_vor_be_stop():
+    """T7B.9: Trifft dieselbe Bar KO und Stopp, zählt der Knock-out."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 90.0}, be_trail=True)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True
+
+    env.idx = 61
+    env.step(0)
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "knockout"
+    assert trade["knockout"] is True
+    assert trade["be_stop_hit"] is False
+    assert trade["be_armed"] is True           # Stopp war armiert, KO gewinnt
+    assert env.ko_count == 1
+    assert env.be_stop_count == 0
+
+
+def test_t7b10_mid_target_hat_vorrang_vor_arming():
+    """T7B.10: Mid-Target-Exit derselben Bar verhindert das Arming."""
+    env = _be_env(levels={60: 103.0}, be_trail=True)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "mid_target"
+    assert trade["be_armed"] is False
+    assert trade["be_stop_price"] == 0.0
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.be_active is False
+
+
+def test_t7b11_trail_long_monoton_steigend():
+    """T7B.11: Long-Trail fällt nie und bleibt unter dem Kurs."""
+    env = _be_env(levels={60: 101.5, 61: 101.9, 62: 102.5, 63: 102.2, 64: 102.3},
+                  lows={61: 101.3, 62: 101.8, 63: 101.6, 64: 102.0},
+                  be_trail=True)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+
+    stops = [env.be_stop]
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        stops.append(env.be_stop)
+        assert env.be_stop <= float(env.series.close[j])
+
+    assert all(b >= a for a, b in zip(stops, stops[1:]))
+    assert stops[-1] > stops[0]
+    assert env.trail_updates == sum(1 for a, b in zip(stops, stops[1:]) if b > a)
+    assert env.be_armed_count == 1
+    assert env.position == 1
+
+
+def test_t7b12_trail_short_monoton_fallend():
+    """T7B.12: Short-Trail steigt nie und bleibt über dem Kurs."""
+    env = _be_env(levels={60: 98.5, 61: 98.1, 62: 97.6, 63: 97.9},
+                  highs={61: 98.7, 62: 98.3, 63: 98.2, 64: 98.4},
+                  be_trail=True)
+    _enter(env, direction=-1)
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True
+
+    stops = [env.be_stop]
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        stops.append(env.be_stop)
+        assert env.be_stop >= float(env.series.close[j])
+
+    assert all(b <= a for a, b in zip(stops, stops[1:]))
+    assert stops[-1] < stops[0]
+    assert env.trail_updates == sum(1 for a, b in zip(stops, stops[1:]) if b < a)
+    assert env.position == -1
+
+
+def test_t7b13_trail_atr_null_schaltet_trail_ab():
+    """T7B.13: ``trail_atr=0.0`` lässt den Stopp auf dem Break-Even-Level."""
+    env = _be_env(levels={60: 101.5, 61: 101.9, 62: 102.4, 63: 102.8},
+                  lows={61: 101.3, 62: 101.8, 63: 102.2, 64: 102.5},
+                  be_trail=True, trail_atr=0.0)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    stopp = env.be_stop
+
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        assert env.be_stop == pytest.approx(stopp)
+
+    assert env.trail_updates == 0
+    assert env.be_active is True and env.position == 1
+
+
+def test_t7b14_legacy_bit_identisch_und_log_typen():
+    """T7B.14: ``be_trail=False`` matcht P0-Golden; Log-Felder typisiert."""
+    gold = KOTradingEnv(series_pool=_pool(), profiles=("ml4t",),
+                        episode_len=200, random_start=False, seed=0)
+    obs, _ = gold.reset(seed=0)
+    rng = np.random.default_rng(42)
+    done = False
+    while not done:
+        obs, _reward, done, _truncated, _info = gold.step(
+            int(rng.integers(gold.n_actions)))
+
+    zeilen = []
+    for trade in gold.trade_log:
+        zeilen.append("|".join([
+            str(trade["entry_idx"]),
+            str(trade["exit_idx"]),
+            str(trade["direction"]),
+            str(trade["cert_idx"]),
+            str(trade["size_idx"]),
+            trade["exit_reason"],
+            f'{trade["net_pnl_usd"]:.6f}',
+            f'{trade["gross_pnl_usd"]:.6f}',
+            f'{trade["entry_price"]:.6f}',
+            f'{trade["exit_price"]:.6f}',
+        ]))
+    signatur = hashlib.sha1("\n".join(zeilen).encode("utf-8")).hexdigest()
+
+    assert signatur == EPISODE_SIGNATUR
+    assert len(gold.trade_log) == EPISODE_TRADES
+    assert float(gold.equity) == pytest.approx(EPISODE_EQUITY, rel=1e-9)
+    assert float(gold.net_pnl) == pytest.approx(EPISODE_NET_PNL, rel=1e-9)
+    assert float(gold.total_fees) == pytest.approx(EPISODE_FEES, rel=1e-9)
+    assert gold.be_armed_count == 0 and gold.be_stop_count == 0
+    assert gold.trail_updates == 0
+    assert all(t["be_armed"] is False for t in gold.trade_log)
+    assert all(t["be_stop_hit"] is False for t in gold.trade_log)
+    assert all(t["be_stop_price"] == 0.0 for t in gold.trade_log)
+    assert obs.shape == (60,)
+
+    # Log-Typen bei aktivem Break-Even-Stopp.
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 100.8}, be_trail=True)
+    _enter(env)
+    for j in (60, 61):
+        env.idx = j
+        env.step(0)
+    trade = env.trade_log[-1]
+    assert isinstance(trade["be_armed"], bool)
+    assert isinstance(trade["be_stop_price"], float)
+    assert isinstance(trade["be_stop_hit"], bool)
