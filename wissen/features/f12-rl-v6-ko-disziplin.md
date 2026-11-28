@@ -2,7 +2,7 @@
 type: Feature
 title: RL V6 — KO-/Hebel-Disziplin & Testsplit-Diagnose
 description: KO-/Hebel-Begrenzung auf v6_mid_base und Testsplit-Diagnose (A14).
-status: in Umsetzung
+status: umgesetzt
 priority: hoch
 ---
 

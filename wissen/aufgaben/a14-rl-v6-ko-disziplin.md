@@ -2,8 +2,8 @@
 type: Task
 title: "A14: KO-/Hebel-Disziplin & Testsplit-Diagnose"
 description: KO-/Hebel-Begrenzung auf v6_mid_base und Testsplit-Diagnose, ohne bestehende Runs zu überschreiben.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 freigabe: true
@@ -56,3 +56,10 @@ Wieder aufgenommene Anweisung der Projektleitung (A14). Basis: v6_mid_base (1Hou
 **Testsplit (-2.02 %, 66 Trades, Win 34.8 %):** GOOG (-300 $) und V (-655 $) ziehen negativ; V 42.9 % KOs. Top-Verlierer sind close-Exits mit hohem Hold (15 Bars) bei niedrigem entry_atr_pct (<0.5) und 80x-Hebel.
 
 **Schlussfolgerung:** Haupttreiber der KOs und des MaxDD ist der durchgehende 80x-Hebel bei niedrigem KO-Puffer; NVDA ist der schwächste Ticker. Varianten mit Hebel-Deckelung (60x/30x) und ohne 80x sollten KO-Rate/MaxDD senken. Regime-Filter für Testsplit: Einstiege mit niedrigem entry_atr_pct (<0.5) und hoher entry_mr_ratio (>=2) sind risikobehaftet.
+# Ergebnisse
+
+- Diagnose: Alle Trades nutzen 80x (certPref 80x:100 %); 83 KOs (45.4 %) auf OOT, MaxDD 12.18 %, Net 3579 $. NVDA schwächster Ticker (54.1 % KOs, +52 $). Testsplit: GOOG/V ziehen negativ.
+- v6_mid_ko_cap (60x): Test -2.29 % / 61 Trades / 17 KOs (27.9 %); OOT +9.36 % / 176 Trades / 76 KOs (43.2 %) / Net 2809 $ / MaxDD 10.14 %. NVDA -3.29 %.
+- v6_mid_safe_lev (30x): Test -1.75 % / 48 Trades / 3 KOs (6.2 %); OOT -2.25 % / 148 Trades / 17 KOs (11.5 %) / Net -674 $ / MaxDD 8.78 %. NVDA -4.26 %.
+- Fazit: Reine Hebel-Deckelung löst das Dilemma nicht (Ertrag vs. Sicherheit). 60x senkt MaxDD leicht, 30x senkt KOs drastisch aber OOT negativ. Dynamisches KO-Management (Hebel nur bei ausreichendem Puffer) und separate Regime-Analyse für Testsplit empfohlen.
+- Report: `rl_trader/reports/v6_mid_ko_1h.md`. Bestehende Runs unverändert.

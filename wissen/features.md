@@ -33,3 +33,4 @@ tags: [features, steuerung]
 * [RL-Experimente & Regime-Filter](features/f9-rl-experimente.md) — umgesetzt · Priorität **mittel** · [A9](aufgaben/a9-rl-regime-filter.md)
 * [Hyperparameter-Suchergebnisse (eval_3ways)](features/f10-hyperparameter-ergebnisse.md) — umgesetzt · Priorität **mittel** · [A10](aufgaben/a10-baseline-opt.md) [A11](aufgaben/a11-sma-auto-opt.md) [A12](aufgaben/a12-ml4t-opt.md)
 * [RL V6 — Neue Mean-Reversion-Mitte & Varianten](features/f11-rl-v6-neue-mitte.md) — umgesetzt · Priorität **hoch** · [A13](aufgaben/a13-rl-v6-neue-mitte.md)
+* [RL V6 — KO-/Hebel-Disziplin & Testsplit-Diagnose](features/f12-rl-v6-ko-disziplin.md) — umgesetzt · Priorität **hoch** · [A14](aufgaben/a14-rl-v6-ko-disziplin.md)
