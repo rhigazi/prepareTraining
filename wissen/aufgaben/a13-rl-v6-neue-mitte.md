@@ -2,8 +2,9 @@
 type: Task
 title: "A13: RL V6 — Neue Mean-Reversion-Mitte & mehrere RL-Varianten"
 description: Einstieg-zu-Gegenextrem-Mitte (Distanz/2 im Fenster der letzten zwei SMA-Crosses) und RL-Varianten v6_mid_base/ratio/sizing.
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 3 Umsetzung
+freigabe: true
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-rl-v6.md
