@@ -909,6 +909,22 @@ class KOTradingEnv(gym.Env):
       in ATR, Restfraktion, max. Fortschritt, Ratio, erwarteter Netto-USD
       (normiert), Positionsseite, Annäherung (Vorzeichen der Restweg-Änderung).
     * ``mid_mode="legacy"`` (Default) ist bit-identisch zum bisherigen Env.
+
+    V7A Hebel-Gate (``lev_gate``, A15)
+    ----------------------------------
+    * ``lev_gate=True`` prüft Einstiege mit ``leverage >= gate_high_lev``
+      (Default 80x) kausal gegen drei Kriterien: KO-Abstand in ATR
+      (``>= gate_min_ko_atr``), ATR-Perzentil (``<= gate_max_atr_pct``) und
+      Abstand zur SMA(80) in ATR (``|market[idx, 5]| <= gate_max_dist_atr``).
+    * Schlägt ein Kriterium fehl, greift die Kaskade ``gate_fallback_certs``
+      (Default 60x, 30x): Genutzt wird das erste Zertifikat unterhalb von
+      ``gate_high_lev``, das den Edge-Filter ``entry_edge_ok`` besteht; sonst
+      bleibt der Einstieg aus.
+    * ``lev_gated`` zählt ausgeführte Einstiege, deren Zertifikat das Gate
+      herabgestuft hat; ``lev_blocked`` zählt abgewiesene Hochhebel-Einstiege.
+      Beide stehen im ``info``-Dict; das Trade-Log führt
+      ``requested_cert_idx``, ``requested_leverage`` und ``lev_gated``.
+    * ``lev_gate=False`` (Default) ist bit-identisch zum bisherigen Env.
     """
 
     metadata = {"render_modes": []}
@@ -965,6 +981,12 @@ class KOTradingEnv(gym.Env):
         signal_conf_min: float = 0.55,
         mid_mode: str = "legacy",
         mid_ratio_no_block: bool = False,
+        lev_gate: bool = False,
+        gate_high_lev: float = 80.0,
+        gate_min_ko_atr: float = 2.0,
+        gate_max_atr_pct: float = 0.80,
+        gate_max_dist_atr: float = 3.0,
+        gate_fallback_certs: Optional[Sequence[float]] = (60.0, 30.0),
         seed: int = 0,
     ):
         super().__init__()
@@ -1024,6 +1046,13 @@ class KOTradingEnv(gym.Env):
             raise ValueError(
                 f"Unknown mid_mode {mid_mode!r}; choose from ('legacy', 'v6')")
         self.mid_ratio_no_block = bool(mid_ratio_no_block)
+        self.lev_gate = bool(lev_gate)
+        self.gate_high_lev = float(gate_high_lev)
+        self.gate_min_ko_atr = float(gate_min_ko_atr)
+        self.gate_max_atr_pct = float(gate_max_atr_pct)
+        self.gate_max_dist_atr = float(gate_max_dist_atr)
+        self.gate_fallback_certs = (tuple(float(v) for v in gate_fallback_certs)
+                                    if gate_fallback_certs else None)
         if self.mr_only:
             self.exit_on_sma_cross = False
         self.rng = np.random.default_rng(seed)
@@ -1080,6 +1109,9 @@ class KOTradingEnv(gym.Env):
         self.entry_mid_distance_pct = 0.0
         self.entry_atr_pct = 0.0
         self.entry_partial_multiple = 0.0
+        self.entry_requested_cert_idx = 0
+        self.entry_requested_leverage = 0.0
+        self.entry_lev_gated = False
         self.mid_target_active = False
         self.holding = 0
         self.max_proximity = 0.0
@@ -1101,6 +1133,8 @@ class KOTradingEnv(gym.Env):
         self.ko_count = 0
         self.mid_target_entries = 0
         self.mid_exit_count = 0
+        self.lev_gated = 0
+        self.lev_blocked = 0
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
 
@@ -1157,6 +1191,9 @@ class KOTradingEnv(gym.Env):
         self.entry_mid_distance_pct = 0.0
         self.entry_atr_pct = 0.0
         self.entry_partial_multiple = 0.0
+        self.entry_requested_cert_idx = 0
+        self.entry_requested_leverage = 0.0
+        self.entry_lev_gated = False
         self.mid_target_active = False
         self.holding = 0
         self.max_proximity = 0.0
@@ -1178,6 +1215,8 @@ class KOTradingEnv(gym.Env):
         self.ko_count = 0
         self.mid_target_entries = 0
         self.mid_exit_count = 0
+        self.lev_gated = 0
+        self.lev_blocked = 0
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
         return self._observation(), {}
@@ -1423,6 +1462,54 @@ class KOTradingEnv(gym.Env):
         return (edge_fees >= self.min_edge_ratio
                 and ko_atr >= self.min_ko_buffer_atr
                 and mr_ko_ratio >= min_ratio)
+
+    # --- V7A Hebel-Gate ------------------------------------------------
+    def _cert_idx_for_leverage(self, leverage: float) -> Optional[int]:
+        """Index des Zertifikats mit dieser Hebelstufe (oder ``None``)."""
+        for i, lev in enumerate(self.cert_leverages):
+            if abs(lev - float(leverage)) < 1e-9:
+                return i
+        return None
+
+    def _lev_gate_allows(self, idx: int, cert_idx: int) -> bool:
+        """Drei kausale Kriterien für einen Hochhebel-Einstieg."""
+        s = self.series
+        assert s is not None
+        atr = self._atr_at(idx)
+        lev = self.cert_leverages[cert_idx]
+        ko_dist_price = float(s.close[idx]) * (1.0 / max(lev, 1e-9) + self.ko_buffer)
+        if ko_dist_price / max(atr, 1e-9) < self.gate_min_ko_atr:
+            return False
+        if self._atr_percentile(idx) > self.gate_max_atr_pct:
+            return False
+        if abs(float(s.market[idx, 5])) > self.gate_max_dist_atr:
+            return False
+        return True
+
+    def _resolve_lev_gate(self, idx: int, cert_idx: int, size_idx: int,
+                          direction: int) -> Tuple[int, bool, bool]:
+        """Hebelstufe vor dem Edge-Filter bestimmen: ``(cert_idx, gated, blocked)``.
+
+        Nur Einstiege mit ``leverage >= gate_high_lev`` durchlaufen das Gate.
+        Scheitert ein Kriterium, liefert die Kaskade ``gate_fallback_certs`` das
+        erste Zertifikat unterhalb von ``gate_high_lev``, das den Edge-Filter
+        besteht; ohne passenden Rückfall ist der Einstieg blockiert.
+        """
+        if not self.lev_gate:
+            return cert_idx, False, False
+        if self.cert_leverages[cert_idx] < self.gate_high_lev:
+            return cert_idx, False, False
+        if self._lev_gate_allows(idx, cert_idx):
+            return cert_idx, False, False
+        for fallback_lev in self.gate_fallback_certs or ():
+            fallback_idx = self._cert_idx_for_leverage(fallback_lev)
+            if fallback_idx is None or fallback_idx == cert_idx:
+                continue
+            if self.cert_leverages[fallback_idx] >= self.gate_high_lev:
+                continue
+            if self.entry_edge_ok(idx, fallback_idx, size_idx, direction):
+                return fallback_idx, True, False
+        return cert_idx, False, True
 
     def regime_entry_ok(self, idx: int, direction: int) -> bool:
         """Lean causal regime gate layered on top of the v2 policy."""
@@ -1689,7 +1776,9 @@ class KOTradingEnv(gym.Env):
         return np.concatenate(parts + [market, ko_block]).astype(np.float32)
 
     # ------------------------------------------------------------------
-    def _open_position(self, idx: int, direction: int, cert_idx: int, size_idx: int) -> bool:
+    def _open_position(self, idx: int, direction: int, cert_idx: int, size_idx: int,
+                       requested_cert_idx: Optional[int] = None,
+                       lev_gated: bool = False) -> bool:
         s = self.series
         assert s is not None
         stake = self.position_size * self.size_fractions[size_idx]
@@ -1714,6 +1803,10 @@ class KOTradingEnv(gym.Env):
         self.size_idx = int(size_idx)
         self.cert_idx = int(cert_idx)
         self.leverage = leverage
+        requested_idx = int(cert_idx if requested_cert_idx is None else requested_cert_idx)
+        self.entry_requested_cert_idx = requested_idx
+        self.entry_requested_leverage = float(self.cert_leverages[requested_idx])
+        self.entry_lev_gated = bool(lev_gated)
         self.initial_ko_dist = ko_dist
         self.ko_level = entry * (1.0 - direction * ko_dist)
         partial_mult = self._partial_multiple(idx)
@@ -1835,6 +1928,9 @@ class KOTradingEnv(gym.Env):
             "entry_expected_net_fees": float(self.entry_expected_net_fees),
             "entry_atr_pct": float(self.entry_atr_pct),
             "entry_partial_multiple": float(self.entry_partial_multiple),
+            "requested_cert_idx": int(self.entry_requested_cert_idx),
+            "requested_leverage": float(self.entry_requested_leverage),
+            "lev_gated": bool(self.entry_lev_gated),
             "max_proximity": float(self.max_proximity),
             "min_ko_dist_atr": float(self.min_ko_dist_atr),
         })
@@ -1936,15 +2032,25 @@ class KOTradingEnv(gym.Env):
             elif kind == "entry":
                 if not self.regime_entry_ok(idx, direction):
                     self.regime_filtered += 1
-                elif not self.entry_edge_ok(idx, cert_idx, size_idx, direction):
-                    self.filtered_entries += 1
                 else:
-                    same = (self.position == direction and self.cert_idx == cert_idx
-                            and self.size_idx == size_idx)
-                    if not same:
-                        if self.position != 0:
-                            self._close_position(idx, reason="close")
-                        self._open_position(idx, direction, cert_idx, size_idx)
+                    eff_cert_idx, downgraded, blocked = self._resolve_lev_gate(
+                        idx, cert_idx, size_idx, direction)
+                    if blocked:
+                        self.lev_blocked += 1
+                    elif not self.entry_edge_ok(idx, eff_cert_idx, size_idx, direction):
+                        self.filtered_entries += 1
+                    else:
+                        same = (self.position == direction
+                                and self.cert_idx == eff_cert_idx
+                                and self.size_idx == size_idx)
+                        if not same:
+                            if self.position != 0:
+                                self._close_position(idx, reason="close")
+                            if self._open_position(idx, direction, eff_cert_idx, size_idx,
+                                                   requested_cert_idx=cert_idx,
+                                                   lev_gated=downgraded):
+                                if downgraded:
+                                    self.lev_gated += 1
             # "hold" does nothing
 
         # advance to t+1 and mark to market / check KO
@@ -2041,6 +2147,8 @@ class KOTradingEnv(gym.Env):
             "fees_usd": float(self.total_fees),
             "gross_pnl_usd": float(self.gross_pnl),
             "net_pnl_usd": float(self.net_pnl),
+            "lev_gated": int(self.lev_gated),
+            "lev_blocked": int(self.lev_blocked),
             "ticker": s.ticker,
             "timeframe": s.timeframe,
             "t_ns": int(s.t_ns[self.idx]),

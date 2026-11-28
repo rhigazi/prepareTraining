@@ -63,4 +63,12 @@ Risiken: Schwellen zu streng → Ertrag bricht ein; BE zu früh → Fee-Frass; I
 
 # Ergebnisse
 
-Noch keine (Aufgabe neu angelegt, Planung abgeschlossen, Freigabe erteilt).
+## A15.001 — V7A Gate (abgeschlossen)
+- `rl_trader/env.py`: `lev_gate`, `gate_high_lev`, `gate_min_ko_atr`, `gate_max_atr_pct`, `gate_max_dist_atr`, `gate_fallback_certs`; Methoden `_cert_idx_for_leverage`, `_lev_gate_allows`, `_resolve_lev_gate`; Zähler `lev_gated`/`lev_blocked`; Trade-Log-Felder `requested_cert_idx`/`requested_leverage`/`lev_gated`.
+- Neue Tests `rl_trader/tests/test_env_v7.py`: T7A.1–T7A.10 (10 Tests) grün.
+- Gesamtsuite: **55 passed** (45 Alt + 10 neu). Legacy bit-identisch (P0-Golden `9a9856…`, 170 Trades, Equity/Net/Fees). Kausalität verifiziert.
+
+## A15.003 — Schwellen-Kalibrierung (abgeschlossen, read-only)
+- Empfohlene Defaults: `gate_min_ko_atr=1.0`, `gate_max_atr_pct=0.8`, `gate_max_dist_atr=3.0`.
+- Befund: KO-Rate steigt mit `entry_mr_ratio` (≥2.67 → 67.6 % KOs auf OOT); `entry_atr_pct` kein klarer Zusammenhang.
+- Schwellen als CLI-Defaults gesetzt; Downgrade-Quote moderat (30–50 %).
