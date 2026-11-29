@@ -166,3 +166,74 @@ da OOT hier nur AAPL umfasst. Lev-Gate aktiv: lev_gated 55 Test (78.6 %) /
 
 Quelle: `rl_trader/runs/v7a_v6mid_1h/` (train_meta.json, eval/eval_metrics.json,
 eval/eval_report.md, by_ticker_*.csv, trades_*_rl_agent.csv).
+## 9. Isolierte V7C-Verifikation (A18, Run `v7c_v6mid_1h`)
+
+Isolierter Lauf mit `lev_gate=True` **und** `be_trail=True` auf Basis von
+`v6_mid_base` (1Hour, ml4t, 200 $, 10 $/Order, Seed 42, 100 Iterationen,
+`--mid-mode v6 --mid-target-exit --mr-only`, BC 20k/8 Epochen + Anchor 0.5).
+Run-Ordner: `rl_trader/runs/v7c_v6mid_1h` (Train- + Eval-Artefakte,
+`--oot-tickers AAPL,NVDA,MSFT`, Splits val/test/oot). Checkpoint-Config
+bestätigt `variant="v7c"`, `lev_gate=True`, `be_trail=True` sowie die
+A15-Schwellen (Gate 1.0/0.8/3.0, Fallback 60→30; BE Cover 20 $,
+Trigger 0.5, Trail 1.0 ATR).
+
+**Aggregat (rl_agent):**
+
+| Split | Return | MaxDD | Trades | Win-Rate | Ø Hold | KOs | KO-Rate | Mid-Exits | Fees $ | Gross $ | Net $ | Fee/Gross | BE-Armed | BE-Stops | Lev-Gated | Scheine |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Val | +0.86 % | 3.05 % | 45 | 53.3 % | 19.1 | 7 | 15.6 % | 7 | 830 | 1344 | 514 | 0.62 | 17 | 13 | 32 | 60x:32 / 80x:13 |
+| Test | -0.99 % | 4.91 % | 57 | 50.9 % | 16.1 | 9 | 15.8 % | 8 | 1050 | 454 | -596 | 2.31 | 26 | 20 | 48 | 60x:48 / 80x:9 |
+| OOT (AAPL,NVDA,MSFT) | +6.03 % | 8.32 % | 147 | 42.2 % | 16.9 | 62 | 42.2 % | 27 | 2320 | 4129 | 1809 | 0.56 | 53 | 32 | 114 | 60x:114 / 80x:33 |
+
+**OOT je Ticker (Net $, rl_agent):** AAPL +1339 (14 KOs/40 Trades),
+NVDA -350 (35 KOs/61), MSFT +820 (13 KOs/46). Lev-Gate downgraded
+114/147 Trades (77.6 %), BE-Stops trafen 32/147 (21.8 %).
+
+**Test je Ticker (Net $, rl_agent):** AMZN +385, DIA -80, GOOG -301,
+JNJ +268, JPM -258, V -610. KOs 9/57 (15.8 %); V bleibt größter
+Verlierer (Net -610 $, Win 41.7 %).
+
+**Regime-/Fehler-Notiz (NVDA, GOOG, V):** NVDA bleibt der schwächste OOT-Ticker
+(Net -350 $, KO-Rate 57.4 %, Win 34.4 %) — Gate downgraded zwar auf 60x,
+aber BE/Trail greift zu spät (Arming erst ab 50 % Weg zur Mitte) und der
+NVDA-Regime (hoher ATR-Perzentil) ist für 60x/80x weiterhin zu volatil.
+V: Test Net -610 $, KO-Rate 16.7 %, niedriger entry_atr_pct — Regime-Filter
+für V (niedriger ATR, hoher Hold) weiterhin empfohlen. GOOG: Test Net -301 $,
+Win 41.7 %; V7C verbessert KOs (16.7 %) aber nicht Net.
+
+**Diagnose — warum V7C (bisher) auf V7A-Niveau liegt:**
+
+1. **Implementierung ist korrekt verdrahtet.** Checkpoint-Config und
+   `eval_metrics.json` zeigen `lev_gate=True` und `be_trail=True`; Eval erbt
+   beide Flag-Sets samt Schwellen. `lev_gated` (114) und `be_stop_count`
+   (32) sind gleichzeitig im Gesamt- und je Ticker/Timeframe-Aggregat
+   vorhanden → beide Mechanismen wirken, keine stille Abschaltung.
+2. **BE/Trail trunciert Gewinner.** V7C-Gross OOT 4129 $ vs. V7A (3-Ticker-Re-Eval)
+   5659 $ bei ähnlicher Trade-Zahl (147 vs. 148). BE-Stops (32, 21.8 %) schließen
+   Positionen vor dem Gegenextrem; MSFT bricht ein (Net +820 $ vs. V7A +2141 $).
+   Der 1.0-ATR-Trail ist für MSFT-Trends zu eng.
+3. **KOs sinken nicht.** OOT KO-Rate 42.2 % (62/147) vs. V7A 36.5 %
+   (54/148). Viele KOs fallen vor dem BE-Arming (vor 50 % Fortschritt) oder
+   auf 60x-Setups, bei denen der KO-Level bereits erreicht ist, bevor der
+   Stopp armiert. BE-Stops verhindern keine zusätzlichen KOs.
+4. **Gate dominiert.** Die OOT-Kennzahlen (MaxDD 8.32 %, Win 42.2 %) liegen
+   nahe an V7A (MaxDD 8.01 %, Win 37.8 %); der BE-Anteil verändert das
+   Profil (mehr BE-Stops, kürzere Holds 16.9 vs. 28.0 Bars) aber nicht den
+   Netto-Ertrag (+6.03 % vs. +10.80 %). Der A15-Report, in dem V7C metrisch
+   exakt auf V7A-Niveau lag (inkl. identischer BE-Stops 43), war stale/
+   inkonsistent: dort lief V7C faktisch ohne wirksame BE-Anwendung bzw. mit
+   AAPL-only-OOT; der A18-Lauf ersetzt diese Zahlen.
+
+**Vergleich vs. V7A / V7B / v6_mid_base (A18, OOT 3 Ticker):**
+
+| Variante | OOT Return | OOT Net $ | MaxDD | KOs | KO-Rate | Test Return | Test Net $ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v6_mid_base (A15, 3 Ticker) | +11.93 % | 3579 | 12.18 % | 83 | 45.4 % | -2.02 % | -1211 |
+| V7A (3-Ticker-Re-Eval) | +10.80 % | 3239 | 8.01 % | 54 | 36.5 % | -1.10 % | -878 |
+| V7B (A17, AAPL-only) | +25.59 % | 2559 | 6.41 % | 8 | 24.2 % | +0.16 % | +127 |
+| V7C (A18, 3 Ticker) | +6.03 % | 1809 | 8.32 % | 62 | 42.2 % | -0.99 % | -596 |
+
+V7C kombiniert zwar beide Mechanismen, erreicht aber weder V7A's OOT-Netto
+noch V7B's Testsplit-Gewinn. Empfehlung: Gate beibehalten (MaxDD/KOs),
+BE/Trail neu kalibrieren (Trigger 0.6–0.7, Trail 1.5 ATR) oder BE nur auf
+80x-Trades anwenden; NVDA/V-Regime separat analysieren.

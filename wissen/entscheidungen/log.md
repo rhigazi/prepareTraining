@@ -64,3 +64,11 @@ nach Abschluss.
 **Begründung:** Der Break-Even/Trail-Schutz (V7b) schützt angelaufene Gewinne und dreht den Testsplit ins Plus, ohne den OOT-Ertrag stark zu opfern. Das ATR-/Regime-Gate (V7a) ist zu restriktiv und blockiert profitable 80x-Setups.
 
 **Auswirkung:** V7b als Basis für weitere Iterationen; Gate-Schwellen neu kalibrieren (weniger restriktiv); NVDA-spezifische Regime-Analyse; Testsplit-Diagnose für V und GOOG. Report `rl_trader/reports/v7_variants_1h.md`.
+
+## 2026-11-29: A18 V7C kombinierter Lauf — Gate + Break-Even/Trail (3 OOT-Ticker)
+
+**Entscheidung:** V7C isoliert auf Basis von v6_mid_base mit `lev_gate=True` + `be_trail=True` und `--oot-tickers AAPL,NVDA,MSFT` ausgeführt (Run `v7c_v6mid_1h`, 100 Iter, Seed 42). Ergebnis: Test -0.99 % (Net -596 $), OOT (3 Ticker) +6.03 % (Net +1809 $, MaxDD 8.32 %), KOs 62/147 (42.2 %), BE-Stops 32/147 (21.8 %), Lev-Gated 114/147 (77.6 %). Beide Mechanismen sind im Checkpoint/Eval nachweislich aktiv (`lev_gate=True`, `be_trail=True`); die A15-Report-Zahlen (V7C exakt auf V7A-Niveau, 43 BE-Stops) waren stale/inkonsistent und werden durch den A18-Lauf ersetzt.
+
+**Begründung:** Die Diagnose (Checkpoint-Flags, Env-Zähler, per-Ticker-Auswertung) zeigt, dass die Kombination nicht additiv wirkt: BE/Trail trunciert MSFT-Gewinner (Net +820 $ vs. V7A +2141 $) und senkt die KOs nicht (42.2 % vs. 36.5 %), weil viele KOs vor dem BE-Arming (vor 50 % Fortschritt) fallen. Der Gate-Mechanismus dominiert weiterhin das Profil.
+
+**Auswirkung:** Report `rl_trader/reports/v7_variants_1h.md` Abschnitt 9 (V7C A18 + Diagnose + Vergleich). Empfehlung: Gate beibehalten, BE/Trail neu kalibrieren (Trigger 0.6–0.7, Trail 1.5 ATR) oder BE nur auf 80x-Trades; NVDA/V-Regime separat analysieren. Tests 101 passed (A18.T1–A18.T12).

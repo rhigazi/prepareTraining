@@ -4,9 +4,9 @@ title: 'A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combine
   vorbereiten und ausführen'
 description: Vorbereitung, Testung und Evaluierung von V7C (Kombination aus Hebel-/Regime-Gate
   V7A und Break-Even-/Trailing-Schutz V7B) auf Basis von v6_mid_base (1Hour, ml…
-task_status: in Umsetzung
-phase: 3 Umsetzung
-aktuell: "coder: A18.001 Baseline-Regression (P1)"
+task_status: abgeschlossen
+phase: 7 Abschluss
+aktuell: ""
 priority: mittel
 assigned_to: coder
 user_story: Als Projektleitung möchte ich Test V7C als isolierte Aufgabe vorbereiten
@@ -218,4 +218,15 @@ nur dort, wo `raw_data`/`prepared_data` verfügbar sind.
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle (coder/reviewer/tester), Ergebnis, Befunde, offene Punkte und Belege.
+## 2026-11-29 coder — A18 abgeschlossen
+
+- **Tests:** 101 passed (Baseline 89 + A18.T1–T12). py_compile env.py/train_rl.py/eval_rl.py fehlerfrei. P0-Golden unverändert.
+- **Run:** `rl_trader/runs/v7c_v6mid_1h` (Train 100 Iter, Seed 42; Eval val/test/oot). Artefakte vollständig; Overwrite-Guard verifiziert (A18.T12).
+- **Checkpoint-Config:** `variant="v7c"`, `lev_gate=True`, `be_trail=True`, Gate 1.0/0.8/3.0, Fallback [60,30], BE Trigger 0.5, Cover 20 $, Trail 1.0 ATR.
+- **Eval-Metriken (rl_agent):**
+  - Val: Return +0.86 %, MaxDD 3.05 %, Trades 45, Win 53.3 %, KOs 7 (15.6 %), Net +514 $, BE-Stops 13, Lev-Gated 32.
+  - Test: Return -0.99 %, MaxDD 4.91 %, Trades 57, Win 50.9 %, KOs 9 (15.8 %), Net -596 $, BE-Stops 20, Lev-Gated 48.
+  - OOT (AAPL,NVDA,MSFT): Return +6.03 %, MaxDD 8.32 %, Trades 147, Win 42.2 %, KOs 62 (42.2 %), Net +1809 $, BE-Stops 32, Lev-Gated 114, BE-Arming 53.
+- **Diagnose:** Beide Mechanismen wirken (lev_gated 114, be_stop_count 32 gleichzeitig in Aggregaten), aber BE/Trail trunciert MSFT-Gewinner (Net +820 $ vs. V7A +2141 $); KOs sinken nicht (42.2 % vs. V7A 36.5 %). A15-Report-Zahlen (V7C = V7A) waren stale/inkonsistent und durch A18 ersetzt.
+- **Doku:** `rl_trader/reports/v7_variants_1h.md` Abschnitt 9; `wissen/features/f13-rl-v7-varianten.md`, `wissen/entscheidungen/log.md`, `wissen/log.md` aktualisiert.
+- **Push/Telegram:** ausstehend.

@@ -1,6 +1,10 @@
 # Update-Log Wissensdatenbank
 
 <!-- Einträge neueste zuerst; Format: ## YYYY-MM-DD (ISO-Datum), darunter Stichpunkte mit **Update**/**Creation**/**Deprecation** -->
+## 2026-11-29
+
+- **Update** A18 abgeschlossen: Test V7C kombinierter Lauf (Gate + Break-Even/Trailing). Run `v7c_v6mid_1h`: 100 Iter, Seed 42, `--oot-tickers AAPL,NVDA,MSFT`, 101 Tests grün. Ergebnis: Test -0.99 % (Net -596 $), OOT (3 Ticker) +6.03 % (Net +1809 $, MaxDD 8.32 %), KOs 62/147 (42.2 %), BE-Stops 32/147 (21.8 %), Lev-Gated 114/147 (77.6 %). Checkpoint/Eval bestätigen `lev_gate=True` + `be_trail=True`. Diagnose: BE/Trail trunciert MSFT-Gewinner; A15-Report-Zahlen stale ersetzt. Report Abschnitt 9, Features f13, Aufgabe A18 aktualisiert.
+
 
 ## 2026-11-29
 
