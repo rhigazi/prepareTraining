@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be) auf Basis von v6_mid_base (1Hour)](a20-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **geplant** (Freigabe ausstehend)
+* [A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be) auf Basis von v6_mid_base (1Hour)](a20-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **geplant** (freigegeben)
 
 # Laufende Aufgaben
 
