@@ -6,6 +6,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 * [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be)](a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
 * [A19: Regime- & ATR-Analyse für NVDA und V](a19-regime-atr-analyse-nvda-v.md) — **in Umsetzung** (A19.001+A19.002)
+* [A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be) auf Basis von v6_mid_base (1Hour)](a20-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (neu, Freigabe ausstehend)
 
 # Laufende Aufgaben
 
