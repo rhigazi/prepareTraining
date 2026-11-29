@@ -135,6 +135,7 @@ def build_chart_specs(output_dir: Union[str, Path] = FIGURES_DIR,
                 continue
         filename = f"{slug}_{chart}.png"
         spec = ChartSpec(
+            panels=1,
             experiment=_SLUG_TO_NAME.get(slug, slug),
             experiment_slug=slug,
             experiment_id=slug,
@@ -241,88 +242,184 @@ _FOUR = [
 
 def _strip_number(heading: str) -> str:
     h = heading.strip()
-    m = re.match(r"^\(\d+\)\s*(.*)$", h)
+    m = re.match(r"^\(?(\d+)[.)\-:]?\s*(.*)$", h)
     if m:
-        return m.group(1).strip()
+        h = m.group(2).strip() or h
+    # kanonische Baustein-Namen wiederherstellen
+    low = h.lower()
+    for canon in _FOUR:
+        if low == canon.lower():
+            return canon
+    for canon in _FOUR:
+        if canon.lower() in low:
+            return canon
     return h
 
 
-def parse_experiment_sections(markdown: Union[str, Path]) -> List[Dict[str, Any]]:
-    """Parst Markdown in Experiment-Abschnitte mit vier Bausteinen."""
+class Section(dict):
+    """Abschnitt (dict- und attributbasiert)."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.__dict__.update(kwargs)
+
+    def __getattr__(self, item):
+        try:
+            return self[item]
+        except KeyError as exc:
+            raise AttributeError(item) from exc
+
+
+def _read_text(markdown):
     if isinstance(markdown, Path):
-        text = markdown.read_text(encoding="utf-8")
-    elif isinstance(markdown, str) and "\n" in markdown:
-        text = markdown
-    else:
+        try:
+            return markdown.read_text(encoding="utf-8")
+        except (OSError, ValueError, RuntimeError):
+            return str(markdown)
+    if isinstance(markdown, str):
         pp = Path(markdown)
         try:
             if pp.exists() and pp.is_file():
-                text = pp.read_text(encoding="utf-8")
-            else:
-                text = str(markdown)
+                return pp.read_text(encoding="utf-8")
         except (OSError, ValueError, RuntimeError):
-            text = str(markdown)
+            pass
+        return markdown
+    try:
+        return Path(markdown).read_text(encoding="utf-8")
+    except (OSError, ValueError, RuntimeError):
+        return str(markdown)
+
+
+def parse_experiment_sections(markdown):
+    """Parst Markdown in Experiment-Abschnitte mit vier Bausteinen."""
+    text = _read_text(markdown)
     lines = text.splitlines()
-    sections: List[Dict[str, Any]] = []
-    current: Optional[Dict[str, Any]] = None
-    current_heading: Optional[str] = None
-    for line in lines:
-        m2 = re.match(r"^##\s+(.+)$", line)
-        if m2:
-            if current is not None:
-                sections.append(current)
-            current = {
-                "title": m2.group(1).strip(),
-                "name": m2.group(1).strip(),
-                "experiment": m2.group(1).strip(),
-                "headings": [],
-                "raw_headings": [],
-                "normalized_headings": [],
-                "bausteine": [],
-                "components": {},
-                "content": {},
-                "text": "",
-                "lines": [],
-            }
-            current_heading = None
+    heading_re = re.compile(r"^(#{1,6})\s+(.+)$")
+    headings = []
+    for i, line in enumerate(lines):
+        m = heading_re.match(line)
+        if m:
+            headings.append((i, len(m.group(1)), m.group(2).strip()))
+
+    sections = []
+    for i, (idx, level, title) in enumerate(headings):
+        child_indices = []
+        for j in range(i + 1, len(headings)):
+            if headings[j][1] <= level:
+                break
+            if headings[j][1] == level + 1:
+                child_indices.append(j)
+        child_norms = [_strip_number(headings[j][2]) for j in child_indices]
+        if len(child_norms) < 4 or child_norms[:4] != _FOUR:
             continue
-        if current is None:
-            continue
-        m3 = re.match(r"^###\s+(.+)$", line)
-        if m3:
-            h = m3.group(1).strip()
-            current["headings"].append(h)
-            current["raw_headings"].append(h)
-            nh = _strip_number(h)
-            current["normalized_headings"].append(nh)
-            current["bausteine"].append(nh)
-            current_heading = nh
-            current["components"].setdefault(current_heading, [])
-            current["content"].setdefault(current_heading, [])
+
+        end_idx = len(lines)
+        for j in range(i + 1, len(headings)):
+            if headings[j][1] <= level:
+                end_idx = headings[j][0]
+                break
+        section_lines = lines[idx:end_idx]
+
+        raw_headings = [headings[j][2] for j in child_indices]
+        norm_headings = [_strip_number(h) for h in raw_headings]
+
+        components = {}
+        content = {}
+        for ci, cj in enumerate(child_indices):
+            child_line_idx = headings[cj][0]
+            if ci + 1 < len(child_indices):
+                next_child_line_idx = headings[child_indices[ci + 1]][0]
+            else:
+                next_child_line_idx = end_idx
+            body = lines[child_line_idx + 1:next_child_line_idx]
+            nh = _strip_number(headings[cj][2])
+            body_text = "\n".join(body).strip()
+            components[nh] = body_text
+            content[nh] = body_text
+
+        sec = Section(
+            title=title,
+            name=title,
+            experiment=title,
+            headings=raw_headings,
+            raw_headings=raw_headings,
+            normalized_headings=norm_headings,
+            bausteine=norm_headings,
+            components=components,
+            content=content,
+            text="\n".join(section_lines),
+            lines=section_lines,
+        )
+        sections.append(sec)
+
+    # Fallback fuer klassischen H2/H3-Stil (falls nichts erkannt)
+    if not sections:
+        current = None
+        for line in lines:
+            m2 = re.match(r"^##\s+(.+)$", line)
+            if m2:
+                if current is not None:
+                    sections.append(current)
+                current = {
+                    "title": m2.group(1).strip(),
+                    "name": m2.group(1).strip(),
+                    "experiment": m2.group(1).strip(),
+                    "headings": [],
+                    "raw_headings": [],
+                    "normalized_headings": [],
+                    "bausteine": [],
+                    "components": {},
+                    "content": {},
+                    "text": "",
+                    "lines": [],
+                }
+                current_heading = None
+                continue
+            if current is None:
+                continue
+            m3 = re.match(r"^###\s+(.+)$", line)
+            if m3:
+                h = m3.group(1).strip()
+                current["headings"].append(h)
+                current["raw_headings"].append(h)
+                nh = _strip_number(h)
+                current["normalized_headings"].append(nh)
+                current["bausteine"].append(nh)
+                current_heading = nh
+                current["components"].setdefault(current_heading, [])
+                current["content"].setdefault(current_heading, [])
+                current["lines"].append(line)
+                continue
             current["lines"].append(line)
-            continue
-        current["lines"].append(line)
-        if current_heading is not None:
-            current["components"][current_heading].append(line)
-            current["content"][current_heading].append(line)
-        else:
-            current["components"].setdefault("_intro", []).append(line)
-            current["content"].setdefault("_intro", []).append(line)
-        current["text"] += line + "\n"
-    if current is not None:
-        sections.append(current)
-    # Abschnitte ohne Unterueberschriften (z.B. Index) ausfiltern
-    sections = [s for s in sections if s.get("headings")]
-    # normalize components to strings
+            if current_heading is not None:
+                current["components"][current_heading].append(line)
+                current["content"][current_heading].append(line)
+            else:
+                current["components"].setdefault("_intro", []).append(line)
+                current["content"].setdefault("_intro", []).append(line)
+            current["text"] += line + "\n"
+        if current is not None:
+            sections.append(current)
+        filtered = []
+        for sec in sections:
+            if not sec.get("headings"):
+                continue
+            for k in list(sec["components"].keys()):
+                if isinstance(sec["components"][k], list):
+                    sec["components"][k] = "\n".join(sec["components"][k]).strip()
+                    sec["content"][k] = sec["components"][k]
+            sec["text"] = "\n".join(sec["lines"])
+            sec["headings"] = sec.get("raw_headings", sec.get("headings", []))
+            filtered.append(Section(**{k: v for k, v in sec.items()}))
+        sections = filtered
+
     for sec in sections:
         for k in list(sec["components"].keys()):
-            sec["components"][k] = "\n".join(sec["components"][k]).strip()
-            sec["content"][k] = sec["components"][k]
-        sec["text"] = "\n".join(sec["lines"])
-    # attach flexible attributes
-    for sec in sections:
-        for k, v in list(sec.items()):
-            sec[k] = v
+            if isinstance(sec["components"][k], list):
+                sec["components"][k] = "\n".join(sec["components"][k]).strip()
+                sec["content"][k] = sec["components"][k]
+        if not isinstance(sec, Section):
+            sec = Section(**{k: v for k, v in (sec.items() if hasattr(sec, "items") else {})})
     return sections
 
 
@@ -330,8 +427,15 @@ def validate_report(path: Union[str, Path]) -> List[str]:
     """Validiert Report-Struktur; gibt Liste fehlender Bausteine/Metadaten zurück."""
     issues: List[str] = []
     # Markdown-Text direkt (synthetische Tests) vs. Dateipfad
-    if isinstance(path, str) and "\n" in path:
-        text = path
+    if isinstance(path, str):
+        pp = Path(path)
+        try:
+            if pp.exists() and pp.is_file():
+                text = pp.read_text(encoding="utf-8")
+            else:
+                text = path
+        except (OSError, ValueError, RuntimeError) as exc:
+            text = path
     else:
         pp = Path(path)
         try:
@@ -351,11 +455,13 @@ def validate_report(path: Union[str, Path]) -> List[str]:
     for idx, sec in enumerate(sections, start=1):
         label = sec.get("title") or f"Abschnitt {idx}"
         norms = [_strip_number(h) for h in sec.get("headings", [])]
-        # four headings in order
-        if norms[:4] != _FOUR:
+        # genau vier Bausteine in Reihenfolge
+        if norms != _FOUR:
             missing = [h for h in _FOUR if h not in norms]
             if missing:
                 issues.append(f"{label}: fehlende Bausteine {missing}")
+            elif len(norms) != len(_FOUR):
+                issues.append(f"{label}: Anzahl der Bausteine abweichend")
             else:
                 issues.append(f"{label}: Bausteine nicht in korrekter Reihenfolge")
         # Wirkungs-Text

@@ -10,7 +10,7 @@ user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsa
 feature: /features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 owner: ai
 freigabe: false
-aktuell: ""
+aktuell: "coder: A21.004 Figuren RL V6/V7 & Regime-ATR"
 ---
 # Ziel
 
