@@ -17,6 +17,7 @@
 - F13: reports/figures/f13_experiment_overview.png
 - F15: reports/figures/f15_v8_ko_rate.png (Detail: reports/v8_mr_latebe_1h.md)
 - F17: reports/figures/f17_v8b_net_by_ticker.png (Detail: reports/v8_variants_1h.md)
+- F18: reports/figures/f18_v8c_net_by_ticker.png (Detail: reports/v8_variants_1h.md)
 - V6_mid_base: reports/figures/v6_mid_base_pnl_by_split.png (Detail: reports/v6_mid_1h.md)
 - V6_mid_ko_cap: reports/figures/v6_mid_ko_cap_ko_rate_reduction.png (Detail: reports/v6_mid_ko_1h.md)
 - V6_mid_safe_lev: reports/figures/v6_mid_safe_lev_leverage_safety.png (Detail: reports/v6_mid_ko_1h.md)
@@ -264,6 +265,22 @@ Wirkung: neutral – Test −0.29 % / Net −234 $ (BE-Stops 10/79 = 12.7 %); OO
 
 ### (4) Bild-Erklärung
 Zeigt: F17 V8B – Netto je Ticker (Test). Mechanismus: Späteres Arming (65 % Weg zur Mitte) und weiterer Trail (1.5 ATR) lassen Trendgewinner länger laufen und halbieren die BE-Stop-Quote gegenüber V7B; Verlierer werden aber später geschützt, wodurch volatile Ticker (NVDA/GOOG) mehr KOs kassieren. Grenze: kleine Stichprobe (Test 79 Trades/8 Serien, OOT 39 Trades/1 Ticker), keine Gates, Regime-/Pfad-Effekte; kein Handelssignal.
+
+## Experiment: F18
+
+### (1) Ausgangslage & Eingriff
+Ausgangslage: V8C: Kombination aus gezieltem MR-/KO-Gate (V8A) und späterem/moderaterem BE/Trail (V8B) auf v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order). Eingriff: Gate 80→60 bei entry_mr_ratio > 2.0, Block ab 2.67 (Fallback 60→30), BE/Trail ab 65 % Weg, Cover 15 $, Trail 1.5 ATR; risk_cycle-Diagnose aktiv.
+
+### (2) Wirkungs-Text
+Wirkung: neutral – Test −1.85 % / Net −1483 $ / MaxDD 4.10 % (schlechtester Ticker 5.65 %) / KOs 12 (22.6 %); OOT +6.92 % / Net 692 $ / MaxDD 7.46 % / KOs 7 (21.9 %); MSFT −2.47 % / 1 KO, NVDA −1.53 % / 3 KOs.
+
+### (3) Bild
+![F18](reports/figures/f18_v8c_net_by_ticker.png)
+
+*Run: v8c_v6mid_1h; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
+
+### (4) Bild-Erklärung
+Zeigt: F18 V8C – Netto je Ticker (Test). Mechanismus: Das Gate blockt extrem gedehnte MR-Setups bzw. stuft 80x auf 60x herab, der späte BE/Trail sichert erst nach 65 % des Wegs zur Mitte; risk_cycle zählt Verlust-/KO-Serien und Bars seit Equity-Peak, greift aber nicht blockierend ein. Dadurch sinken KO-Rate und MaxDD, während der OOT-Ertrag gegenüber v6_mid_base deutlich leidet. Grenze: kleine Stichprobe (Test 53 Trades/8 Serien, OOT 32 Trades/1 Ticker), Regime-/Pfad-Effekte, risk_cycle rein diagnostisch; kein Handelssignal.
 
 ## Experiment: V6_mid_base
 
