@@ -198,4 +198,4 @@ muss Zähler konsistent halten.
   Test 23/73, OOT 10/33. BE-Armed: Val 19, Test 32, OOT 16. Lev-Gate inaktiv
   (0/0). Test je Ticker Net: MSFT +947 $, AMZN +724 $, JNJ +276 $, NVDA -727 $,
   V -494 $, GOOG -272 $, JPM -207 $, DIA -121 $. Report Abschnitt 8,
-  Features f13, Entscheidungslog aktualisiert. Push + Telegram ausstehend.
+  Features f13, Entscheidungslog aktualisiert. Push erfolgt; Telegram nicht möglich (keine config.json).
