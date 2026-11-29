@@ -192,3 +192,53 @@ def test_t76_smoke_je_variante_schreibt_artefakte(monkeypatch, tmp_path, variant
         assert meta["config"][flag] is wert
     assert meta["config"]["gate_fallback_certs"] == [60.0, 30.0]
     assert os.path.isfile(os.path.join(str(run_dir), "learning_curve.png"))
+
+
+def test_a18_t9_v7c_smoke_schreibt_artefakte_und_flags(monkeypatch, tmp_path):
+    """A18.T9: Smoke --variant v7c schreibt Artefakte und Flags."""
+    _run_main(monkeypatch, tmp_path, _smoke_argv("v7c_a18", [
+        "--variant", "v7c",
+        "--gate-min-ko-atr", "1.0", "--gate-max-atr-pct", "0.8",
+        "--gate-max-dist-atr", "3.0", "--be-fee-cover-usd", "20",
+        "--trail-atr", "1.0", "--be-trigger-progress", "0.5",
+    ]))
+
+    run_dir = tmp_path / "runs" / "v7c_a18"
+    for name in ("checkpoint.pt", "train_meta.json", "learning_curve.csv",
+                 "training_run.log"):
+        assert (run_dir / name).is_file(), f"{name} fehlt"
+
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+
+    for cfg in (checkpoint["config"], meta["config"]):
+        assert cfg["variant"] == "v7c"
+        assert cfg["lev_gate"] is True
+        assert cfg["be_trail"] is True
+        assert cfg["gate_min_ko_atr"] == pytest.approx(1.0)
+        assert cfg["gate_max_atr_pct"] == pytest.approx(0.8)
+        assert cfg["gate_max_dist_atr"] == pytest.approx(3.0)
+        assert list(cfg["gate_fallback_certs"]) == [60.0, 30.0]
+        assert cfg["be_trigger_progress"] == pytest.approx(0.5)
+        assert cfg["be_fee_cover_usd"] == pytest.approx(20.0)
+        assert cfg["trail_atr"] == pytest.approx(1.0)
+
+    log_text = (run_dir / "training_run.log").read_text()
+    assert "V7: variant=v7c" in log_text
+    assert os.path.isfile(os.path.join(str(run_dir), "learning_curve.png"))
+
+
+def test_a18_t12_combined_run_overwrite_guard(tmp_path):
+    """A18.T12: Vorhandener checkpoint.pt in runs/v7c_v6mid_1h bricht ab."""
+    run_dir = tmp_path / "runs" / "v7c_v6mid_1h"
+    run_dir.mkdir(parents=True)
+    (run_dir / "checkpoint.pt").write_bytes(b"alter-checkpoint")
+
+    with pytest.raises(FileExistsError) as fehler:
+        train_rl.ensure_run_dir(str(run_dir))
+
+    meldung = str(fehler.value)
+    assert "checkpoint.pt" in meldung
+    assert "nicht überschrieben" in meldung
+    assert "allow-run-overwrite" in meldung
+    assert (run_dir / "checkpoint.pt").read_bytes() == b"alter-checkpoint"

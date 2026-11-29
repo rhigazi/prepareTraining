@@ -3,9 +3,9 @@ type: Task
 title: 'A16: Test V7A: Hebel- & Regime-Gate (v7a_atr_regime_gate) auf Basis von v6_mid_base vorbereiten und ausführen'
 description: Vorbereitung, Testung und Evaluierung von V7A (80x-Hebel nur bei ausreichendem
   KO-Puffer und Regime-Schwellen, sonst Fallback-Kaskade 60x -> 30x -> kein Trade)…
-task_status: in Umsetzung
-phase: 3 Umsetzung
-aktuell: "coder: A16.005 Isoliertes Training V7A (P5)"
+task_status: abgeschlossen
+phase: 4 Abgeschlossen
+aktuell: ""
 priority: mittel
 assigned_to: coder
 user_story: Als Projektleitung möchte ich Test V7A als isolierte Aufgabe vorbereiten
@@ -157,4 +157,38 @@ nur dort, wo `raw_data`/`prepared_data` verfügbar sind; Run-Overwrite-Guard.
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle (coder/reviewer/tester), Ergebnis, Befunde, offene Punkte und Belege.
+## 2026-11-29 (documenter, A16.007)
+
+- **Ergebnis:** V7A isoliert ausgeführt und dokumentiert. Run `v7a_v6mid_1h` (100 Iter,
+  Seed 42, 84 Tests grün). Eval val/test/oot (OOT=AAPL).
+- **Metriken (rl_agent):**
+  - Val: Return +1.87 %, MaxDD 3.86 %, 58 Trades, 43.1 % Win, 23.4 Ø Hold,
+    16 KOs (27.6 %), Fees 1000 $, Gross 2498 $, Net 1498 $, Fee/Gross 0.40,
+    Mid-Exits 14 (24.1 %), lev_gated 46 (79.3 %), lev_blocked 0.
+  - Test: Return -1.10 %, MaxDD 5.10 %, 70 Trades, 37.1 % Win, 19.2 Ø Hold,
+    23 KOs (32.9 %), Fees 1170 $, Gross 292 $, Net -878 $, Fee/Gross 4.01,
+    Mid-Exits 18 (25.7 %), lev_gated 55 (78.6 %), lev_blocked 0.
+  - OOT (AAPL): Return +13.90 %, MaxDD 6.49 %, 38 Trades, 36.8 % Win, 28.0 Ø Hold,
+    15 KOs (39.5 %), Fees 610 $, Gross 2000 $, Net 1390 $, Fee/Gross 0.30,
+    Mid-Exits 12 (31.6 %), lev_gated 26 (68.4 %), lev_blocked 0.
+- **BE-Stops:** 0 (be_trail=False) wie konfiguriert.
+- **Schein-Verteilung (rl_agent):** Val 60x:46 / 80x:12; Test 60x:55 / 80x:15;
+  OOT 60x:26 / 80x:12.
+- **Befunde:**
+  - Gate senkt MaxDD (Test 5.10 %, OOT 6.49 %) und KO-Rate (Test 32.9 %,
+    OOT 39.5 %) gegenüber v6_mid_base (OOT 12.18 % / 45.4 %).
+  - Testsplit leicht verbessert (-1.10 % vs. -2.02 %, Net -878 $ vs. -1211 $).
+  - NVDA bleibt schwächster Ticker: Test Net -675 $, KO-Rate 70.0 %, Win-Rate 10.0 %,
+    9/10 Trades auf 60x, 7 KOs auf 60x.
+  - GOOG: Test Net -798 $, KO-Rate 45.5 %, Win-Rate 18.2 %.
+  - V: Test Net -546 $, KO-Rate 33.3 %, Win-Rate 33.3 %.
+  - MSFT: Test Net +1490 $, 0 KOs, 87.5 % Win-Rate (stark).
+  - lev_blocked=0: Fallback 60→30 greift immer, kein Trade vollständig blockiert.
+- **Vergleich vs. v6_mid_base:** Test -1.10 % vs. -2.02 % (Net -878 $ vs. -1211 $);
+  OOT-AAPL +13.90 % (Net +1390 $) nicht direkt vergleichbar mit v6_mid_base-OOT-
+  Aggregat +11.93 % / 3579 $ (3 Ticker), da OOT hier nur AAPL.
+- **Offene Punkte:** NVDA/GOOG/V Regime-Analyse (ATR-Perzentil) empfohlen; Gate-
+  Schwellen ggf. neu kalibrieren (weniger restriktiv). Push + Telegram durch PM.
+- **Belege:** `rl_trader/runs/v7a_v6mid_1h/` (train_meta.json, eval/eval_metrics.json,
+  eval/eval_report.md, by_ticker_*.csv, trades_*_rl_agent.csv);
+  `rl_trader/reports/v7_variants_1h.md` Abschnitt 9.

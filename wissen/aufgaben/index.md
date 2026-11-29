@@ -8,7 +8,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Laufende Aufgaben
 
-* [A16: Test V7A: Hebel- & Regime-Gate (v7a_atr_regime_gate)](a16-v7a-hebel-regime-gate.md) — **in Umsetzung** (A16.001 Baseline-Regression)
+*Noch keine.*
 
 # Abgeschlossene Aufgaben
 
@@ -27,4 +27,5 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A13: RL V6 — Neue Mean-Reversion-Mitte & Varianten](a13-rl-v6-neue-mitte.md) — **abgeschlossen** (rl_trader/reports/v6_mid_1h.md)
 * [A14: KO-/Hebel-Disziplin & Testsplit-Diagnose](a14-rl-v6-ko-disziplin.md) — **abgeschlossen** (rl_trader/reports/v6_mid_ko_1h.md)
 * [A15: RL V7 — Drei Varianten definieren & durchtesten](a15-rl-v7-varianten.md) — **abgeschlossen** (rl_trader/reports/v7_variants_1h.md)
+* [A16: Test V7A: Hebel- & Regime-Gate (v7a_atr_regime_gate)](a16-v7a-hebel-regime-gate.md) — **abgeschlossen** (rl_trader/runs/v7a_v6mid_1h, rl_trader/reports/v7_variants_1h.md §9)
 * [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte (v7b_mid_breakeven_trail)](a17-v7b-break-even-trailing-schutz-richtung-mitte.md) — **abgeschlossen** (rl_trader/runs/v7b_v6mid_1h, Report Abschnitt 8)

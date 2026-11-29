@@ -2,6 +2,28 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A16 V7A Isolationsergebnis
+
+**Entscheidung:** V7A als isolierte Aufgabe (A16) auf Basis von v6_mid_base ausgeführt
+(Run `v7a_v6mid_1h`, 100 Iter, Seed 42). Ergebnis: Test -1.10 % (Net -878 $),
+OOT-AAPL +13.90 % (Net +1390 $, MaxDD 6.49 %), KOs 23/70 Test (32.9 %) /
+15/38 OOT (39.5 %), lev_gated 55 Test (78.6 %) / 26 OOT (68.4 %),
+lev_blocked 0, BE-Stops 0. NVDA bleibt schwächster Ticker (Test Net -675 $,
+KO-Rate 70.0 %). Lev-Gate aktiv, Fallback 60→30 greift (kein Trade blockiert).
+
+**Begründung:** Isolierte Verifikation bestätigt, dass das Hebel-/Regime-Gate
+MaxDD (Test 5.10 %, OOT 6.49 %) und KO-Rate (Test 32.9 %, OOT 39.5 %)
+gegenüber v6_mid_base senkt und den Testsplit leicht verbessert (-1.10 % vs.
+-2.02 %). Der OOT-AAPL-Ertrag (+13.90 %) liegt über der A15-v7a-Aggregat-
+Auswertung (+7.67 %, Net 2300 $, 3 Ticker) auf AAPL-Basis. NVDA profitiert
+nicht — 9/10 Trades auf 60x, 7 KOs auf 60x; Regime-/Volatilitätsanalyse
+(ATR-Perzentil) für NVDA empfohlen. lev_blocked=0 zeigt, dass der Fallback
+60→30 immer greift (kein Trade vollständig blockiert).
+
+**Auswirkung:** Report `rl_trader/reports/v7_variants_1h.md` Abschnitt 9 aktualisiert;
+Features `f13` Stand aktualisiert; Task A16 auf abgeschlossen. Push + Telegram
+nach Abschluss (PM).
+
 ## 2026-11-29: A17 V7B isoliert verifiziert (Break-Even-/Trailing-Schutz)
 
 **Entscheidung:** V7B als isolierte Aufgabe (A17) auf Basis von v6_mid_base ausgeführt

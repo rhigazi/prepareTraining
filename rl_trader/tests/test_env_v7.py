@@ -849,3 +849,221 @@ def test_a16_t3_zaehler_reset_und_trade_log_typen():
     assert env2.lev_blocked == 1 and env2.lev_gated == 0
     assert info2["lev_blocked"] == 1 and info2["lev_gated"] == 0
     assert env2.trade_log == []
+
+
+# ---------------------------------------------------------------------------
+# A18.T1–A18.T8: Kombination Gate (V7A) + Break-Even/Trail (V7B)
+# ---------------------------------------------------------------------------
+def test_a18_t1_combined_downgrade_arms_be():
+    """A18.T1: Gate stuft 80x->60x herab; BE armiert bei 50% Fortschritt."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 100.8},
+                  lev_gate=True, be_trail=True)
+    assert env._resolve_lev_gate(BE_ENTRY_IDX, 3, 0, 1) == (2, True, False)
+
+    env.idx = BE_ENTRY_IDX
+    info = env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))[4]
+    assert env.position == 1
+    assert env.cert_idx == 2 and env.leverage == 60.0
+    assert env.entry_requested_cert_idx == 3
+    assert env.entry_requested_leverage == 80.0
+    assert env.entry_lev_gated is True
+    assert env.lev_gated == 1 and env.lev_blocked == 0
+    assert info["lev_gated"] == 1
+
+    while env.idx < 60 and env.position != 0:
+        env.step(0)
+    env.step(0)
+    assert env.be_active is True
+    assert env.be_armed_count == 1
+
+    env.step(1)
+    trade = env.trade_log[-1]
+    assert trade["requested_cert_idx"] == 3
+    assert trade["requested_leverage"] == 80.0
+    assert trade["cert_idx"] == 2
+    assert trade["leverage"] == 60.0
+    assert trade["lev_gated"] is True
+    assert trade["be_armed"] is True
+
+
+def test_a18_t2_combined_be_stop_uses_effective_leverage():
+    """A18.T2: BE-Stopp nutzt effektiven 60x-Hebel, nicht 80x."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 100.8},
+                  lev_gate=True, be_trail=True, trail_atr=0.0)
+    env.idx = BE_ENTRY_IDX
+    env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))
+    while env.idx < 60 and env.position != 0:
+        env.step(0)
+    env.step(0)
+    assert env.be_active is True
+
+    eff = be_stop_price(env.entry_price, 60.0, env.stake,
+                        env.entry_fee + env.partial_fees + env.trade_fee,
+                        env.position, env.be_fee_cover_usd)
+    req = be_stop_price(env.entry_price, 80.0, env.stake,
+                        env.entry_fee + env.partial_fees + env.trade_fee,
+                        env.position, env.be_fee_cover_usd)
+    assert env.be_stop == pytest.approx(eff)
+    assert env.be_stop != pytest.approx(req)
+
+
+def test_a18_t3_combined_blocked_entry_no_be():
+    """A18.T3: Gate-Blockade verhindert Einstieg und damit BE."""
+    env = _be_env(levels={60: 101.5}, lows={61: 101.2},
+                  lev_gate=True, be_trail=True, gate_fallback_certs=())
+    assert env.gate_fallback_certs is None
+    assert env._resolve_lev_gate(BE_ENTRY_IDX, 3, 0, 1) == (3, False, True)
+
+    env.idx = BE_ENTRY_IDX
+    info = env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))[4]
+    assert env.position == 0
+    assert env.lev_blocked == 1 and env.lev_gated == 0
+    assert env.trade_log == []
+    assert info["lev_blocked"] == 1
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.trail_updates == 0
+    assert env.be_active is False and env.be_stop == 0.0
+
+
+def test_a18_t4_combined_mid_target_precedence():
+    """A18.T4: Mid-Target-Exit derselben Bar hat Vorrang vor BE-Arming."""
+    env = _be_env(levels={60: 103.0}, lev_gate=True, be_trail=True)
+    env.idx = BE_ENTRY_IDX
+    env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))
+    while env.idx < 60 and env.position != 0:
+        env.step(0)
+    env.step(0)
+    assert env.position == 0
+    assert len(env.trade_log) == 1
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "mid_target"
+    assert trade["be_armed"] is False
+    assert trade["be_stop_price"] == 0.0
+    assert trade["be_stop_hit"] is False
+    assert trade["lev_gated"] is True
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.lev_gated == 1
+
+
+def test_a18_t5_combined_ko_precedence():
+    """A18.T5: KO hat Vorrang vor BE-Stopp derselben Bar."""
+    env = _be_env(levels={60: 101.5, 61: 101.6},
+                  lows={61: 101.2, 62: 90.0},
+                  lev_gate=True, be_trail=True)
+    env.idx = BE_ENTRY_IDX
+    env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))
+    while env.idx < 60 and env.position != 0:
+        env.step(0)
+    env.step(0)
+    assert env.be_active is True
+    env.step(0)
+    assert env.position == 0
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "knockout"
+    assert trade["knockout"] is True
+    assert trade["be_stop_hit"] is False
+    assert trade["be_armed"] is True
+    assert env.ko_count == 1
+    assert env.be_stop_count == 0
+    assert env.be_armed_count == 1
+
+
+def test_a18_t6_combined_trail_monotonicity():
+    """A18.T6: Trail monoton in Gewinnrichtung auf herabgestuftem (60x) Trade."""
+    env = _be_env(levels={60: 101.5, 61: 101.9, 62: 102.5, 63: 102.2, 64: 102.3},
+                  lows={61: 101.3, 62: 101.8, 63: 101.6, 64: 102.0},
+                  lev_gate=True, be_trail=True)
+    env.idx = BE_ENTRY_IDX
+    env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))
+    while env.idx < 60 and env.position != 0:
+        env.step(0)
+    env.step(0)
+    assert env.cert_idx == 2 and env.leverage == 60.0
+    assert env.entry_requested_cert_idx == 3
+
+    stops = [env.be_stop]
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        stops.append(env.be_stop)
+        assert env.be_stop <= float(env.series.close[j])
+    assert all(b >= a for a, b in zip(stops, stops[1:]))
+    assert stops[-1] > stops[0]
+    assert env.trail_updates > 0
+    assert env.be_armed_count == 1
+    assert env.position == 1
+
+
+def test_a18_t7_combined_reset_clears_all_counters():
+    """A18.T7: reset() leert alle Gate- und BE-Zähler."""
+    env = _be_env(levels={60: 101.5}, lows={61: 101.2},
+                  lev_gate=True, be_trail=True)
+    env.lev_gated = 3
+    env.lev_blocked = 2
+    env.be_armed_count = 4
+    env.be_stop_count = 5
+    env.trail_updates = 6
+    env.entry_requested_cert_idx = 3
+    env.entry_requested_leverage = 80.0
+    env.entry_lev_gated = True
+    env.be_active = True
+    env.be_stop = 123.0
+
+    env.reset(seed=0)
+    assert env.lev_gated == 0 and env.lev_blocked == 0
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.trail_updates == 0
+    assert env.entry_requested_cert_idx == 0
+    assert env.entry_requested_leverage == 0.0
+    assert env.entry_lev_gated is False
+    assert env.be_active is False and env.be_stop == 0.0
+
+
+def test_a18_t8_combined_legacy_bit_identity():
+    """A18.T8: lev_gate=False, be_trail=False reproduziert P0-Golden."""
+    import hashlib
+
+    gold = KOTradingEnv(series_pool=_pool(), profiles=("ml4t",),
+                        episode_len=200, random_start=False, seed=0,
+                        lev_gate=False, be_trail=False)
+    obs, _ = gold.reset(seed=0)
+    rng = np.random.default_rng(42)
+    done = False
+    while not done:
+        obs, _reward, done, _truncated, _info = gold.step(
+            int(rng.integers(gold.n_actions)))
+
+    assert gold._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (3, False, False)
+    assert gold.be_stop_count == 0 and gold.be_armed_count == 0
+    assert gold.trail_updates == 0
+    assert gold.be_active is False and gold.be_stop == 0.0
+    assert all(t["be_armed"] is False for t in gold.trade_log)
+    assert all(t["be_stop_hit"] is False for t in gold.trade_log)
+    assert all(t["be_stop_price"] == 0.0 for t in gold.trade_log)
+    assert all(t["lev_gated"] is False for t in gold.trade_log)
+    assert all(t["requested_cert_idx"] == t["cert_idx"] for t in gold.trade_log)
+    assert obs.shape == (60,)
+
+    zeilen = []
+    for trade in gold.trade_log:
+        zeilen.append("|".join([
+            str(trade["entry_idx"]),
+            str(trade["exit_idx"]),
+            str(trade["direction"]),
+            str(trade["cert_idx"]),
+            str(trade["size_idx"]),
+            trade["exit_reason"],
+            f'{trade["net_pnl_usd"]:.6f}',
+            f'{trade["gross_pnl_usd"]:.6f}',
+            f'{trade["entry_price"]:.6f}',
+            f'{trade["exit_price"]:.6f}',
+        ]))
+    signatur = hashlib.sha1("\n".join(zeilen).encode("utf-8")).hexdigest()
+
+    assert signatur == EPISODE_SIGNATUR
+    assert len(gold.trade_log) == EPISODE_TRADES
+    assert float(gold.equity) == pytest.approx(EPISODE_EQUITY, rel=1e-9)
+    assert float(gold.net_pnl) == pytest.approx(EPISODE_NET_PNL, rel=1e-9)
+    assert float(gold.total_fees) == pytest.approx(EPISODE_FEES, rel=1e-9)

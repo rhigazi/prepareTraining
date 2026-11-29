@@ -119,3 +119,50 @@ A15-Auswertung). BE-Arming 16/33 OOT-Trades (48.5 %). Lev-Gate inaktiv
 - **Empfehlung:** V7b (BE/Trail) als Basis für weitere Iterationen; Gate-Schwellen neu kalibrieren (weniger restriktiv); NVDA-spezifische Regime-Analyse; Testsplit-Diagnose für V und GOOG.
 
 Quelle: `rl_trader/runs/v7a_atr_regime_gate/eval/`, `v7b_mid_breakeven_trail/eval/`, `v7c_combined_gate_be/eval/`.
+
+## 9. Isolierte V7A-Verifikation (A16, Run `v7a_v6mid_1h`)
+
+Isolierter Lauf mit `lev_gate=True`, `be_trail=False` auf Basis von `v6_mid_base`
+(1Hour, ml4t, 200 $, 10 $/Order, Seed 42, 100 Iterationen). Run-Ordner:
+`rl_trader/runs/v7a_v6mid_1h` (Train- + Eval-Artefakte, inkl. `eval_metrics.json`,
+`by_ticker_*`, `trades_*`). Eval-Splits: val / test / oot (OOT-Ticker = AAPL).
+
+**Aggregat (rl_agent):**
+
+| Split | Return | MaxDD | Trades | Win-Rate | Ø Hold | KOs | KO-Rate | Mid-Exits | Fees $ | Gross $ | Net $ | Fee/Gross | BE-Armed | BE-Stops | Scheine | lev_gated | lev_blocked | lev_gated_rate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Val | +1.87 % | 3.86 % | 58 | 43.1 % | 23.4 | 16 | 27.6 % | 14 | 1000 | 2498 | 1498 | 0.40 | 0 | 0 | 60x:46 / 80x:12 | 46 | 0 | 79.3 % |
+| Test | -1.10 % | 5.10 % | 70 | 37.1 % | 19.2 | 23 | 32.9 % | 18 | 1170 | 292 | -878 | 4.01 | 0 | 0 | 60x:55 / 80x:15 | 55 | 0 | 78.6 % |
+| OOT (AAPL) | +13.90 % | 6.49 % | 38 | 36.8 % | 28.0 | 15 | 39.5 % | 12 | 610 | 2000 | 1390 | 0.30 | 0 | 0 | 60x:26 / 80x:12 | 26 | 0 | 68.4 % |
+
+**Test je Ticker (Net $, rl_agent):** AMZN +466, DIA -336, GOOG -798, JNJ -195,
+JPM -284, MSFT +1490, NVDA -675, V -546. KOs: NVDA 7/10 (70.0 %), GOOG 5/11
+(45.5 %), V 3/9 (33.3 %), MSFT 0/8 (0 %).
+
+**Val je Ticker (Net $, rl_agent):** AMZN +543, DIA -151, GOOG +254, JNJ +928,
+JPM +117, MSFT -159, NVDA +196, V -229. KOs: NVDA 5/12 (41.7 %), MSFT 4/8
+(50.0 %), V 0/6 (0 %).
+
+**Regime-/Fehler-Notiz (NVDA, GOOG, V):** NVDA bleibt der schwächste Ticker
+(Test Net -675 $, KO-Rate 70.0 %, Win-Rate 10.0 %, 9/10 Trades auf 60x, 7 KOs
+auf 60x) — das Gate senkt den Hebel nur dort, wo es auslöst, aber NVDA-Trades
+laufen überwiegend auf 60x und werden trotzdem geknockt; Regime-/Volatilitäts-
+Analyse (ATR-Perzentil) für NVDA nötig. GOOG: Test Net -798 $, KO-Rate 45.5 %,
+Win-Rate 18.2 %, 10/11 auf 60x, 5 KOs. V: Test Net -546 $, KO-Rate 33.3 %,
+Win-Rate 33.3 %, 8/9 auf 60x, 3 KOs. Das Gate reduziert die 80x-Nutzung
+(21.4 % Test) und senkt MaxDD (Test 5.10 %, OOT 6.49 %) gegenüber v6_mid_base
+(OOT 12.18 %), aber der Netto-Ertrag auf OOT-AAPL bleibt hinter dem
+v6_mid_base-Aggregat zurück. BE-Stops 0 wie konfiguriert (be_trail=False);
+lev_blocked=0 (kein Trade vollständig blockiert — Fallback 60→30 immer greift).
+
+**Vergleich vs. v6_mid_base:** V7A isoliert (lev_gate) verbessert den Testsplit
+(-1.10 % vs. -2.02 %, Net -878 $ vs. -1211 $) und senkt MaxDD (Test 5.10 %,
+OOT 6.49 %) sowie KO-Rate (Test 32.9 %, OOT 39.5 %). OOT-AAPL-Ertrag +13.90 %
+(Net +1390 $, 38 Trades) liegt über der A15-v7a-Aggregat-Auswertung (+7.67 %,
+Net 2300 $, 3 Ticker) auf AAPL-Basis, ist aber nicht direkt vergleichbar mit
+dem v6_mid_base-OOT-Aggregat (+11.93 %, Net 3579 $, 3 Ticker AAPL/NVDA/MSFT),
+da OOT hier nur AAPL umfasst. Lev-Gate aktiv: lev_gated 55 Test (78.6 %) /
+26 OOT (68.4 %), lev_blocked=0, Fallback 60x (78.6 % Test) / 80x (21.4 % Test).
+
+Quelle: `rl_trader/runs/v7a_v6mid_1h/` (train_meta.json, eval/eval_metrics.json,
+eval/eval_report.md, by_ticker_*.csv, trades_*_rl_agent.csv).

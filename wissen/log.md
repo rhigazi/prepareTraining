@@ -5,6 +5,7 @@
 ## 2026-11-29
 
 - **Update** A17 abgeschlossen: Test V7B isoliert (Break-Even-/Trailing-Schutz). Run `v7b_v6mid_1h`: 100 Iter, Seed 42, 84 Tests grün. Ergebnis: Test +0.16 % (Net +127 $), OOT-AAPL +25.59 % (Net +2559 $, MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %), BE-Arming 16/33. NVDA/V Test Net -727 $ / -494 $, KO-Raten 58.3 % / 44.4 %. Report Abschnitt 8, Features f13 aktualisiert.
+- **Update** A16 abgeschlossen: Test V7A isoliert (Hebel-/Regime-Gate). Run `v7a_v6mid_1h`: 100 Iter, Seed 42, 84 Tests grün. Ergebnis: Test -1.10 % (Net -878 $), OOT-AAPL +13.90 % (Net +1390 $, MaxDD 6.49 %), KOs 23/70 Test (32.9 %) / 15/38 OOT (39.5 %), lev_gated 55 Test (78.6 %) / 26 OOT (68.4 %), lev_blocked 0, BE-Stops 0. NVDA Test Net -675 $, KO-Rate 70.0 %. Report Abschnitt 9, Features f13 aktualisiert.
 
 ## 2026-11-28
 

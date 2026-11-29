@@ -385,3 +385,56 @@ def test_t87_metriken_und_report_dokumentieren_v7(monkeypatch, tmp_path):
         assert feld not in legacy_report, feld
     legacy_bericht = (legacy_dir / "eval_report.md").read_text()
     assert "V7" not in legacy_bericht
+
+
+def test_a18_t10_combined_eval_flags_and_report(monkeypatch, tmp_path):
+    """A18.T10: Eval übernimmt beide Flag-Sets; Report enthält V7-Blöcke."""
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG),
+                                out_name="v7c")
+    assert report["lev_gate"] is True
+    assert report["be_trail"] is True
+    assert report["gate_high_lev"] == pytest.approx(80.0)
+    assert report["gate_min_ko_atr"] == pytest.approx(1.0)
+    assert report["gate_max_atr_pct"] == pytest.approx(0.85)
+    assert report["gate_max_dist_atr"] == pytest.approx(2.5)
+    assert report["gate_fallback_certs"] == [60.0, 30.0]
+    assert report["be_trigger_progress"] == pytest.approx(0.4)
+    assert report["be_fee_cover_usd"] == pytest.approx(25.0)
+    assert report["trail_atr"] == pytest.approx(1.5)
+
+    agg = report["splits"]["test"]["aggregate"]["rl_agent"]
+    for feld in ("be_armed_count", "be_stop_count", "be_stop_rate",
+                 "lev_gated", "lev_blocked", "lev_gated_rate"):
+        assert feld in agg, feld
+
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "- V7 gate:" in bericht and "lev_gate True" in bericht
+    assert "- V7 break-even:" in bericht and "be_trail True" in bericht
+    assert "V7 Gate/BE" in bericht
+
+
+def test_a18_t11_combined_aggregate_both_counters():
+    """A18.T11: Kombinierter Lauf hat Gate- und BE-Zähler gleichzeitig."""
+    res_gate = eval_rl.ko_env_result(_gate_episode())
+    res_be = eval_rl.ko_env_result(_be_stop_episode())
+    agg = eval_rl.ko_aggregate([res_gate, res_be])
+
+    assert agg["trade_count"] == 2
+    assert agg["lev_gated"] > 0
+    assert agg["be_stop_count"] > 0
+    assert agg["lev_gated_rate"] > 0
+    assert agg["be_stop_rate"] > 0
+
+    by_tk = eval_rl.ko_aggregate_by_ticker([res_gate, res_be])
+    assert by_tk["SYN"]["lev_gated"] > 0
+    assert by_tk["SYN"]["be_stop_count"] > 0
+    assert by_tk["SYN"]["lev_gated_rate"] > 0
+    assert by_tk["SYN"]["be_stop_rate"] > 0
+
+    by_tf = eval_rl.ko_aggregate_by_timeframe([res_gate, res_be])
+    assert by_tf["1Hour"]["lev_gated"] > 0
+    assert by_tf["1Hour"]["be_stop_count"] > 0
+
+    table = eval_rl.format_ko_exit_table(
+        "test", {"rl_agent": _agg(be_stop_count=1, ko_count=1)})
+    assert "beStop" in table

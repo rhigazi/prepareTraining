@@ -27,9 +27,17 @@ Drei Varianten (V7A, V7B, V7C) auf Basis von v6_mid_base definieren, trainieren 
 
 # Stand
 
-V7A (A16) und V7B (A17) isoliert verifiziert und ausgeführt. V7B-Run:
-`rl_trader/runs/v7b_v6mid_1h` (Train + Eval, 100 Iter, Seed 42). Isoliertes
-Ergebnis V7B: Test +0.16 % (Net +127 $), OOT-AAPL +25.59 % (Net +2559 $,
-MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %), BE-Arming 16/33. NVDA/V bleiben
-schwach (Test Net -727 $ / -494 $). Report: `rl_trader/reports/v7_variants_1h.md`
-Abschnitt 8. A16 (V7A) weiterhin in Umsetzung.
+V7A (A16) und V7B (A17) isoliert verifiziert und ausgeführt.
+
+V7A-Run: `rl_trader/runs/v7a_v6mid_1h` (Train + Eval, 100 Iter, Seed 42).
+Isoliertes Ergebnis V7A: Test -1.10 % (Net -878 $), OOT-AAPL +13.90 %
+(Net +1390 $, MaxDD 6.49 %), KOs 23/70 Test (32.9 %) / 15/38 OOT (39.5 %),
+lev_gated 55 Test (78.6 %) / 26 OOT (68.4 %), lev_blocked 0, BE-Stops 0.
+NVDA bleibt schwächster Ticker (Test Net -675 $, KO-Rate 70.0 %). Report:
+`rl_trader/reports/v7_variants_1h.md` Abschnitt 9.
+
+V7B-Run: `rl_trader/runs/v7b_v6mid_1h` (Train + Eval, 100 Iter, Seed 42).
+Isoliertes Ergebnis V7B: Test +0.16 % (Net +127 $), OOT-AAPL +25.59 %
+(Net +2559 $, MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %), BE-Arming 16/33.
+NVDA/V bleiben schwach (Test Net -727 $ / -494 $). Report:
+`rl_trader/reports/v7_variants_1h.md` Abschnitt 8.
