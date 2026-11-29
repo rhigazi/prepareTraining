@@ -277,6 +277,8 @@ d. h. schnelle adverse Bewegungen im volatilen Regime.
    Erwartung: NVDA/V KO-Rate <40 % bei akzeptablem OOT-Netto; Risiko:
    Überanpassung an Val/Test.
 
+![KO-Verteilung nach ATR-Perzentil](v7_regime_atr_nvda_v.png)
+
 **Lücken:** v6_mid_base-Run nicht in `rl_trader/runs/` (Vergleich über
 Report-Aggregate); v7c ohne `eval/`; OOT in v7b nur AAPL (NVDA/V nicht OOT);
 Stichproben klein (NVDA n=24 Val+Test). Detailtabellen:

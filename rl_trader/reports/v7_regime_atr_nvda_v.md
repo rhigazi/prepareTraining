@@ -164,3 +164,10 @@
 - v6_mid_base-Run ist in `rl_trader/runs/` nicht vorhanden; Vergleich nutzt Report-Aggregate (A15).
 - v7c-Run `v7c_v6mid_1h` hat keinen `eval/`-Ordner; OOT für NVDA/V liegt nicht vor.
 - Stichproben klein (NVDA n=24 Trades Val+Test); Aussagen vorsichtig interpretieren.
+
+
+## 6. Visualisierung
+
+![KO-Verteilung nach ATR-Perzentil](v7_regime_atr_nvda_v.png)
+
+Die Abbildung zeigt die Konzentration von KO-Trades im mittleren/hohen ATR-Perzentil bei NVDA und V (Risiko-Linse).

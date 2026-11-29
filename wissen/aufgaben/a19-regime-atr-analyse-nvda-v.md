@@ -7,7 +7,7 @@ description: Diagnose der hohen KO-Raten und Nettoverluste bei NVDA (-727 $, KO-
 task_status: abgeschlossen
 phase: 8 Abgeschlossen
 aktuell: ""
-priority: mittel
+priority: hoch
 assigned_to: coder
 user_story: Als Projektleitung möchte ich eine Regime- und ATR-Analyse für NVDA und
   V erhalten, um die Ursachen der hohen KO-Raten und Verluste zu verstehen und gezielte
@@ -194,5 +194,5 @@ Chat-Meldung).
 # Ergebnisse
 
 - 2026-11-29, coder: A19 abgeschlossen. Lesendes Analyse-Skript `rl_trader/analyze_regime_atr.py` (CLI: `--run-name`, `--runs-root`, `--splits`, `--tickers`, `--output`) plus Tests `tests/test_analyze_regime_atr.py` (15 passed; Gesamtsuite 116 passed). Detailausgabe `rl_trader/reports/v7_regime_atr_nvda_v.md`; Abschnitt 10 in `rl_trader/reports/v7_variants_1h.md`. Befunde: NVDA Test Net -727 $, KO 7/12 (58,3 %); V Test Net -494 $, KO 4/9 (44,4 %). KO-Trades konzentrieren sich im mittleren/hohen ATR-Perzentil (NVDA Ø 0,64 vs. Non-KO 0,41; V 0,70 vs. 0,50). Regime-Linse mit 4 Schwellen-Hypothesen für V7A/V7B/V7C dokumentiert. Bestehende Runs unverändert (Checksummen geprüft); Push/Telegram folgen.
-- 2026-11-29, reviewer: (ausstehend)
+- 2026-11-29, reviewer: A19 freigegeben. Skript/tests konsistent mit T19.1–T19.9; Regime-Befunde als Risiko-Linse dokumentiert; keine Produktivcode-/Run-Änderungen. Checksummen v7b_v6mid_1h = add4fcdb711a724088d8b53cdf676026, v7a_v6mid_1h = b2e0f83d27d7b217a91ba75f0d6d0312 (vor/nach Lauf unverändert). Offene Punkte: OOT NVDA/V nicht verfügbar; v6_mid_base- und v7c-eval-Lücken dokumentiert.
 - 2026-11-29, tester: 15/15 A19-Tests grün, Gesamtsuite 116 passed, py_compile fehlerfrei.
