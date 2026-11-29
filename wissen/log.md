@@ -1,5 +1,9 @@
 ## 2026-11-29
 
+- **Update** A21.008 abgeschlossen: Doku/KB/Push & Telegram. Feature `f14` Stand aktualisiert (Abschlussbericht Vier Bausteine + Generator + `validate_report` 0 Fehler + 127 Tests). Entscheidungslog: neuer Eintrag A21. Aufgaben-Ergebnisse ergänzt. Push nach GitHub durchgeführt. Telegram-Meldung nicht möglich (`config.json` fehlt) → im Chat dokumentiert.
+
+## 2026-11-29
+
 - **Update** A21 abgeschlossen: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse. Generator `rl_trader/generate_experiment_charts.py` (21 Chart-Specs, matplotlib Agg, deterministische PNGs), Zentralreport `rl_trader/reports/abschlussbericht.md` (je Experiment vier Bausteine, Index, Caption-Metadaten Run:/Split:/Skript:), 21 Figuren in `rl_trader/reports/figures/`. Parser/Validator `parse_experiment_sections`/`validate_report`. Tests `test_generate_experiment_charts.py` 11 passed; Gesamtsuite rl_trader 127 passed. Feature f14 auf umgesetzt; A21 im Aufgaben-Index als abgeschlossen.
 
 ## 2026-11-29

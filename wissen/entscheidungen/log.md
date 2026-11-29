@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A21 Pflicht-Dokumentation Text + Bild & Wirkungsanalyse abgeschlossen
+
+**Entscheidung:** A21 (Pflicht-Dokumentation Text + Bild & Wirkungsanalyse) abgeschlossen. Zentraler Abschlussbericht `rl_trader/reports/abschlussbericht.md` mit je Experiment genau vier Bausteinen (Ausgangslage & Eingriff, Wirkungs-Text, Bild, Bild-Erklärung), Index aller Experimente und Caption-Metadaten (`Run:`/`Split:`/`Skript:`). Generator `rl_trader/generate_experiment_charts.py` (21 Chart-Specs, matplotlib `Agg`, deterministische PNGs) in `rl_trader/reports/figures/`. Parser `parse_experiment_sections` und Validator `validate_report` (0 Fehler). Tests: `test_generate_experiment_charts.py` 11 passed; Gesamtsuite rl_trader 127 passed. Runs/Prepared-Data/eval_3ways bleiben read-only (Generator ist rein lesend). Datenlücken für frühe Experimente (F2/F6) als Lücke ausgewiesen (keine erfundenen Zahlen). A21.008 (Doku/KB/Push/Telegram) abgeschlossen; Telegram-Konfiguration (`config.json`) fehlt → Meldung im Chat dokumentiert.
+
+**Begründung:** Die Pflicht-Dokumentation soll jeden Eingriff/Parameter mit Wirkung auf PnL, Drawdown, KOs/Exits und Splits nachvollziehbar machen und Grenzen der Aussage (kleine Stichproben, Regime-/Pfad-Effekte, fehlende Splits) explizit benennen. Die Vier-Baustein-Struktur und Caption-Metadaten sichern Reproduzierbarkeit; deterministische Figuren vermeiden Drift; read-only Runs schützen bestehende Artefakte. Fehlende Datenquellen werden als Lücke ausgewiesen (analog A19), statt Zahlen zu erfinden.
+
+**Auswirkung:** Feature `f14` auf umgesetzt; Aufgabe A21 abgeschlossen. Neue Standbasis für künftige Läufe (A20/A22) und Nachdokumentationen; Generator bleibt erweiterbar. Push nach GitHub erfolgt; Telegram-Meldung mangels `config.json` nicht gesendet (im Chat dokumentiert).
+
 ## 2026-11-29: A16 V7A Isolationsergebnis
 
 **Entscheidung:** V7A als isolierte Aufgabe (A16) auf Basis von v6_mid_base ausgeführt
