@@ -18,7 +18,7 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente](features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — offen · Priorität **hoch** · [A21](aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md)
+* [Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente](features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — umgesetzt · Priorität **hoch** · [A21](aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md)
 * [Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](features/f15-experiment-v8-mr-ko-gate-late-be-trail.md) — umgesetzt · Priorität **hoch** · [A22](aufgaben/a22-v8-mr-ko-gate-late-be-trail.md)
 
 # Umgesetzte Features

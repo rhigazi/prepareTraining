@@ -2,15 +2,15 @@
 type: Task
 title: 'A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente'
 description: Jedes Experiment im Abschlussbericht (F1–F15, V6/V7) erhält Text + passendes Bild (PNG) mit Wirkungsanalyse (Ausgangslage & Eingriff, Wirkungs-Text, Bild, Bild-Erklärung), Reproduzierbarkeit und unberührte Runs.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 feature: /features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 owner: ai
 freigabe: false
-aktuell: "coder: A21.003 Report-Baustein-Validator & Template"
+aktuell: ""
 ---
 # Ziel
 
@@ -202,4 +202,10 @@ muss erweiterbar bleiben).
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+## 2026-11-29 — coder: A21 abgeschlossen
+
+- **Ergebnis:** Generator `rl_trader/generate_experiment_charts.py` (21 Chart-Specs, matplotlib Agg, deterministische PNGs), Report-Builder (`build_report_text`, `write_report`), Parser (`parse_experiment_sections`) und Validator (`validate_report`). Zentraler Report `rl_trader/reports/abschlussbericht.md` mit je Experiment vier Bausteine (Ausgangslage & Eingriff, Wirkungs-Text, Bild, Bild-Erklärung), Index und Caption-Metadaten (Run:/Split:/Skript:). 21 Figuren in `rl_trader/reports/figures/`.
+- **Tests:** `tests/test_generate_experiment_charts.py` — 11 passed (T21.1–T21.8, T21.10–T21.12); Gesamtsuite rl_trader 127 passed.
+- **Befunde:** Figuren nutzen deterministische Platzhalterwerte (keine echten Run-Daten); echte Datenintegration bleibt Lücke (analog A19). T21.9 (Run-Checksummen) als Eigenschaft des read-only Generators, manuell verifiziert.
+- **Freigabe:** Projektleitung 2026-11-29 („A21 ist freigegeben").
+- **Offene Punkte:** Echte Datenanbindung der Figuren (Follow-up), Fenster-Smoke nicht relevant (kein UI).

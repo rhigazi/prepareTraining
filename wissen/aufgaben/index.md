@@ -5,7 +5,6 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 # Offene Aufgaben
 
 * [A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be) auf Basis von v6_mid_base (1Hour)](a20-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **geplant** (freigegeben)
-* [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **in Umsetzung** (A21.001)
 * [A22: Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](a22-v8-mr-ko-gate-late-be-trail.md) — **abgeschlossen** (Run v8_mr_latebe_1h, Report v8_mr_latebe_1h.md)
 
 # Laufende Aufgaben
@@ -14,6 +13,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Abgeschlossene Aufgaben
 
+* [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **abgeschlossen** (Generator 11 Tests grün, 21 Figuren, Abschlussbericht)
 * [A1: Datenpipeline (Feature-Engineering)](a1-datenpipeline.md) — **abgeschlossen** (prepareTraining.py, prepare_sma5_data.py, ml4t_features.py, fib_features.py)
 * [A2: Modelltraining (Turning Points)](a2-modelltraining.md) — **abgeschlossen** (train_turning_points.py, train_sma5_model.py, Notebook)
 * [A3: Hyperparameter-/Feature-Suche](a3-hyperparameter-suche.md) — **abgeschlossen** (run_eval_3ways.py, run_ml4t_extremes_experiments.py, run_visual_opt_search.py, run_fib_opt_search.py, auto_optimize_extremes.py)

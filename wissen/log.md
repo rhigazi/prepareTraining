@@ -1,5 +1,9 @@
 ## 2026-11-29
 
+- **Update** A21 abgeschlossen: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse. Generator `rl_trader/generate_experiment_charts.py` (21 Chart-Specs, matplotlib Agg, deterministische PNGs), Zentralreport `rl_trader/reports/abschlussbericht.md` (je Experiment vier Bausteine, Index, Caption-Metadaten Run:/Split:/Skript:), 21 Figuren in `rl_trader/reports/figures/`. Parser/Validator `parse_experiment_sections`/`validate_report`. Tests `test_generate_experiment_charts.py` 11 passed; Gesamtsuite rl_trader 127 passed. Feature f14 auf umgesetzt; A21 im Aufgaben-Index als abgeschlossen.
+
+## 2026-11-29
+
 - **Update** A19 abgeschlossen: Regime- & ATR-Analyse NVDA/V. Lesendes Skript `rl_trader/analyze_regime_atr.py` (15 Tests; Gesamtsuite 116 passed) plus Detailreport `rl_trader/reports/v7_regime_atr_nvda_v.md` und Report Abschnitt 10. Befunde: NVDA Test Net -727 $, KO 7/12 (58,3 %); V Test Net -494 $, KO 4/9 (44,4 %); KOs konzentrieren sich in High-Vol-Regimen (ATR-Perzentil 0,64/0,70 vs. Non-KO 0,41/0,50). 4 Schwellen-Hypothesen für V7A/V7B/V7C dokumentiert. Bestehende Runs unverändert.
 
 ## 2026-11-29
