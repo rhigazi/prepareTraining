@@ -2,15 +2,15 @@
 type: Task
 title: 'A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail (v8c_combined_v8) auf Basis von v6_mid_base (1Hour)'
 description: Testen und evaluieren von V8C (Kombination aus gezieltem Gate und späterem BE/Trail) auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v8c_v6mid_1h, ohne bestehende Runs zu überschreiben.
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-4-experiment-v8c-kombinierter-lauf.md
 feature: /features/f18-experiment-v8c-kombinierter-lauf.md
 owner: ai
 freigabe: true
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
+aktuell: "coder: A25.002–A25.004 parallel (Env-Kombi-Tests, Train-Wiring)"
 ---
 
 # Ziel

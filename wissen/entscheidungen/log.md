@@ -2,6 +2,28 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A24 V8B — Overwrite-Guard, V8B-Etikett und Paketabschluss
+
+**Entscheidung (a):** Der Overwrite-Guard schützt die Eval-Ausgaben, nicht den Checkpoint. `checkpoint.pt` bleibt Eingabe für die Evaluation; ein zweiter Eval-Lauf auf demselben Run bricht ohne `--allow-run-overwrite` ab.
+
+**Entscheidung (b):** Der V8B-Reportblock erscheint nur bei `variant == "v8b"`. V7B/V7C/V8-Läufe erhalten keinen V8B-Block, um keine falsche Etikettierung zu erzeugen.
+
+**Entscheidung (c):** A24.002 wurde nachgezogen, weil die Tests trotz „abgeschlossen"-Markierung fehlten. Lehre: Ein Paketabschluss ist nur mit sichtbarem Testbeleg zulässig.
+
+**Begründung:** (a) Die Eval-Artefakte sind das schützenswerte Ergebnis; der Checkpoint ist reproduzierbarer Input und darf gelesen werden. (b) Ein variantenunabhängiger Block würde Läufe fälschlich als V8B ausweisen und Report/KB verfälschen. (c) Die Statusmarkierung ohne laufende Tests untergräbt die Nachvollziehbarkeit; der Review hatte die Lücke aufgedeckt.
+
+**Auswirkung:** Eval-Wiederholungen sind nur explizit möglich; Reports bleiben variantenscharf; künftige Paketabschlüsse verlangen einen dokumentierten Testlauf. Review A24.002–004 nach Fix `d2bcbcd` freigegeben; A24 abgeschlossen.
+
+## 2026-11-29: A23 für gezielte Nachtests wieder geöffnet
+
+**Entscheidung:** A23 wird trotz des zuvor dokumentierten Abschlusses für gezielte Nachtests wieder geöffnet. Der vorhandene Umsetzungsstand, Run `v8a_v6mid_1h` und Report bleiben als abgeschlossene Basis erhalten; A23 ist mit Status `in Umsetzung`, Phase `3 Umsetzung` und `aktuell: "coder: A23.T1–T22 als separate pytest-Datei ausformulieren"` wieder in Umsetzung und im Aufgabenindex unter Laufende Aufgaben einsortiert.
+
+**Begründung:** Die aktuelle Suite hat zwar 127 bestandene Tests, die ausdrücklich spezifizierten A23.T1–T22 sind jedoch nicht als eigenständige pytest-Funktionen nachweisbar. Außerdem nutzt der V8A-Run wegen `mid_mode=v6` `obs_dim=68`, während das Neutral-/Legacy-Layout 60 hat. Für eine belastbare Verifikation müssen beide Layouts explizit getrennt getestet werden. Das exakte OOT-Netto beträgt 375.6863246157904 USD; Report (375) und `eval_summary` (376) weichen durch Rundung voneinander ab.
+
+**Umfang:** Nachtests in einer separaten neuen Testdatei, ohne gemeinsame Produktionsdateien parallel zur laufenden A24.003-Umsetzung zu ändern. Run und abgeschlossene Ergebnisse bleiben unverändert; A23 ist wieder als laufende Aufgabe geführt.
+
+**Nächster Schritt:** A23.T1–T22 als eigenständige pytest-Funktionen in der neuen Testdatei umsetzen und ausführen, das 68er V8A-Layout getrennt vom 60er Neutral-/Legacy-Layout prüfen sowie die OOT-Netto-Rundung vor der finalen Meldung vereinheitlichen.
+
 ## 2026-11-29: A21 Pflicht-Dokumentation Text + Bild & Wirkungsanalyse abgeschlossen
 
 **Entscheidung:** A21 (Pflicht-Dokumentation Text + Bild & Wirkungsanalyse) abgeschlossen. Zentraler Abschlussbericht `rl_trader/reports/abschlussbericht.md` mit je Experiment genau vier Bausteinen (Ausgangslage & Eingriff, Wirkungs-Text, Bild, Bild-Erklärung), Index aller Experimente und Caption-Metadaten (`Run:`/`Split:`/`Skript:`). Generator `rl_trader/generate_experiment_charts.py` (21 Chart-Specs, matplotlib `Agg`, deterministische PNGs) in `rl_trader/reports/figures/`. Parser `parse_experiment_sections` und Validator `validate_report` (0 Fehler). Tests: `test_generate_experiment_charts.py` 11 passed; Gesamtsuite rl_trader 127 passed. Runs/Prepared-Data/eval_3ways bleiben read-only (Generator ist rein lesend). Datenlücken für frühe Experimente (F2/F6) als Lücke ausgewiesen (keine erfundenen Zahlen). A21.008 (Doku/KB/Push/Telegram) abgeschlossen; Telegram-Konfiguration (`config.json`) fehlt → Meldung im Chat dokumentiert.

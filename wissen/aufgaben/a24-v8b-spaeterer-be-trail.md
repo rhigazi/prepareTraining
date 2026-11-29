@@ -2,15 +2,15 @@
 type: Task
 title: 'A24: V8B: Späterer BE/Trail-Schutz (v8b_later_be_trail) auf Basis von v6_mid_base (1Hour)'
 description: Implementieren, testen und evaluieren von Experiment V8B auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v8b_v6mid_1h, ohne bestehende Runs zu überschreiben.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-3-experiment-v8b-spaeterer-be-trail.md
 feature: /features/f17-experiment-v8b-spaeterer-be-trail.md
 owner: ai
 freigabe: true
-aktuell: "coder: A24.002–A24.004 parallel (Env-Tests, Train-/Eval-Wiring)"
+aktuell: ""
 ---
 
 # Ziel
@@ -282,4 +282,38 @@ Chat-Meldung); A23 muss abgeschlossen sein, sonst Merge-Konflikte.
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+## 2026-11-29 — A24 abgeschlossen
+
+**A24.001 Baseline-Freeze (coder):** Baseline 127 passed, `py_compile` fehlerfrei, P0-Golden (`EPISODE_SIGNATUR`, 170 Trades, Equity 6393.77, Net −3606.23) und Checksummen der bestehenden Runs unverändert. Beleg: Commit `4e62e16`.
+
+**A24.002 V8B-Env (coder, Tests only):** 11 additive Tests A24.T1–T11 in `tests/test_env_v7.py` (Arming ab 0.65, Cover 15 $, Trail 1.5 ATR, KO-/Mid-Vorrang, Monotonie, Reset, Legacy-Bit-Identität, keine Gate-Zähler); `env.py` unverändert. Beleg: Commit `ad014e5`.
+
+**A24.003 Train-Wiring (coder):** Preset `v8b` (`be_trail=True`, `0.65/15.0/1.5`, `lev_gate=False`) in `train_rl.py`, CLI-Overrides, `--env ko`-Zwang; Smoke schreibt Checkpoint/Meta/Lernkurve/Log mit korrekter Config. Beleg: Commit `203aa6f`.
+
+**A24.004 Eval-Wiring (coder):** BE-Schwellen aus Checkpoint, kombinierte BE-Zähler in Aggregaten, `beStop`-Spalte, Overwrite-Guard. Beleg: Commit `203aa6f`.
+
+**Review A24.002–A24.004 (reviewer):** Erstdurchlauf **NACHBESSERUNG** (V8B-Eval-Block nicht an `variant == "v8b"` gebunden, Overwrite-Guard unvollständig, T11/T17 zu schwach). Nach Fix `d2bcbcd` **FREIGEGEBEN**.
+
+**A24.005 Smoke (runner):** 1-Iter-Training und Eval auf synthetischer Serie erzeugen alle Artefakte fehlerfrei (A24.T20/T21).
+
+**A24.006 V8B-Training (runner):** Run `rl_trader/runs/v8b_v6mid_1h`: 100 Iterationen, Seed 42, CPU, 1Hour/ml4t, 200 $, 10 $/Order; bestehende Runs unangetastet.
+
+**A24.007 Evaluierung (runner):** Eval val/test/oot neu erzeugt (`eval/eval_metrics.json`, `by_ticker_*`, `by_timeframe_*`, `trades_*`, `per_series_*`).
+
+| Split | Return | Net $ | MaxDD | Trades | KOs (Rate) | BE-Armed | BE-Stops |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Val (8 Serien) | +1.69 % | +1349.51 | 4.16 % | 66 | 20 (30.3 %) | 12 | 5 |
+| Test (8 Serien) | −0.29 % | −234.14 | 5.35 % | 79 | 25 (31.6 %) | 27 | 10 |
+| OOT (1, AAPL) | +21.04 % | +2103.90 | 11.53 % | 39 | 11 (28.2 %) | 13 | 4 |
+
+Test je Ticker u. a. MSFT +11.11 % (0 KOs), NVDA −11.85 % (6 KOs), GOOG −5.36 % (6 KOs), V −4.64 % (4 KOs), AMZN +8.22 %; `lev_gated=0`, `lev_blocked=0`.
+
+**A24.008 Report, KB & Analyse (coder/documenter):** `analyze_regime_atr.py` (read-only), V8B-Abschnitt in `rl_trader/reports/v8_variants_1h.md` (Abschnitt 5, Vergleich 6, Regime-Notiz 7, Befund 8), F17-Sektion in `rl_trader/reports/abschlussbericht.md`, Bild `figures/f17_v8b_net_by_ticker.png`, KB `wissen/features/f17-experiment-v8b-spaeterer-be-trail.md`. Beleg: Commit `857ce90`.
+
+**A24.009 Doku & Abschluss (documenter):** Ergebnisse/Status/Index/Features/Logs aktualisiert. Git-Commit/Push und Telegram obliegen dem PM bzw. sind mangels `config.json` im Chat dokumentiert.
+
+**Tests:** `tests/test_env_v7.py`, `test_train_rl_v7.py`, `test_eval_v7.py` → **80 passed**; volle Suite **169 passed, 4 failed**. Die 4 Fehlschläge liegen ausschließlich im unversionierten A23-WIP (`tests/test_v8a_risk_cycle.py`: T16/T19/T20/T21) und nicht in A24.
+
+**Overwrite-Guard-Auslegung:** `checkpoint.pt` ist Eingabe; der Guard schützt die Eval-Ausgaben. Ein zweiter Eval-Lauf auf demselben Run bricht ohne `--allow-run-overwrite` ab.
+
+**Telegram:** `config.json` fehlt im Projektroot → Meldung im Chat dokumentiert (analog A21).

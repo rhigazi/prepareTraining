@@ -1,3 +1,11 @@
+## 2026-11-29: A24 V8B abgeschlossen
+
+- **Update** A24 (V8B: späterer/moderaterer BE/Trail-Schutz) abgeschlossen. Run `rl_trader/runs/v8b_v6mid_1h` (100 Iter, Seed 42, CPU, 1Hour/ml4t, 200 $, 10 $/Order, `lev_gate=False`): Val +1.69 % / +1349.51 $ / MaxDD 4.16 % / 66 Trades / 20 KOs; Test −0.29 % / −234.14 $ / MaxDD 5.35 % / 79 Trades / 25 KOs / 10 BE-Stops; OOT-AAPL +21.04 % / +2103.90 $ / MaxDD 11.53 % / 39 Trades. Test je Ticker: MSFT +11.11 %, NVDA −11.85 %, GOOG −5.36 %, V −4.64 %, AMZN +8.22 %. Review A24.002–004 erst NACHBESSERUNG, nach Fix `d2bcbcd` FREIGEGEBEN. Tests: 80 passed in den drei V7-Testdateien; volle Suite 169 passed / 4 failed (nur unversionierter A23-WIP, `test_v8a_risk_cycle.py` T16/T19/T20/T21). Report/KB mit Commit `857ce90`; Overwrite-Guard schützt Eval-Ausgaben (`--allow-run-overwrite` nötig); Telegram `config.json` fehlt → im Chat dokumentiert.
+
+## 2026-11-29: A23 für Nachtests wieder geöffnet
+
+- **Update** Projektleitung hat A23 trotz zuvor dokumentiertem Abschluss für gezielte Nachtests wieder geöffnet. Die Verifikation startet in einer separaten neuen Testdatei: eigenständige A23.T1–T22, getrennte Prüfung von V8A (`mid_mode=v6`, `obs_dim=68`) und Neutral-/Legacy (60) sowie Vereinheitlichung der OOT-Netto-Rundung (exakt 375.6863246157904 USD; Report 375, `eval_summary` 376) vor der finalen Meldung. Keine parallelen Änderungen gemeinsamer Produktionsdateien zu A24.003; A23 steht mit Status `in Umsetzung`, Phase `3 Umsetzung` und `aktuell: "coder: A23.T1–T22 als separate pytest-Datei ausformulieren"` unter Laufende Aufgaben. Bestehende Run- und Ergebnisartefakte bleiben unverändert.
+
 ## 2026-11-29: A23 V8A abgeschlossen
 
 - Implementierung `risk_cycle` in `rl_trader/env.py`, Train-/Eval-Wiring, Run `v8a_v6mid_1h` (Training + Eval), Report `rl_trader/reports/v8a_v6mid_1h.md`, KB aktualisiert.

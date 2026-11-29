@@ -4,8 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **in Umsetzung** (A24.002–A24.004 parallel: Env-Tests, Train-/Eval-Wiring)
-* [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **geplant** (Freigabe ausstehend)
+* [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **in Umsetzung** (A25.002–A25.004 parallel)
 
 
 # Laufende Aufgaben
@@ -14,6 +13,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Abgeschlossene Aufgaben
 
+* [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **abgeschlossen** (Run `v8b_v6mid_1h`: Test −0.29 % / −234 $, Val +1.69 % / +1350 $, OOT +21.04 % / +2104 $; Review nach Nachbesserung freigegeben; 80 V7-Tests, 169 passed / 4 A23-WIP-Fails)
 * [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **abgeschlossen** (Generator 11 Tests grün, 21 Figuren, Abschlussbericht)
 * [A19: Regime- & ATR-Analyse für NVDA und V auf Basis von v7b_v6mid_1h / v6_mid_base (1Hour)](a19-regime-atr-analyse-nvda-v.md) — **abgeschlossen** (Skript + 15 Tests, Report §10, Detailreport v7_regime_atr_nvda_v.md)
 * [A1: Datenpipeline (Feature-Engineering)](a1-datenpipeline.md) — **abgeschlossen** (prepareTraining.py, prepare_sma5_data.py, ml4t_features.py, fib_features.py)
