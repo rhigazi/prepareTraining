@@ -208,8 +208,10 @@ Granulare TDD-Planung für A23 (Experiment V8A). V8A baut auf der V8-Codebasis (
 
 **Befund Obs-Layout:** Der V8A-Run nutzt wegen `mid_mode=v6` **68** Observations, das Neutral-/Legacy-Layout **60**. Beide Layouts sind in den Nachtests getrennt geprüft; die Abweichung ist erwartet und kein Fehler.
 
-**OOT-Netto-Rundung:** exakt **375.6863246157904 USD** (375,69 $). Report `rl_trader/reports/v8a_v6mid_1h.md` und `eval/eval_summary.txt` nennen einheitlich **376 $**; im Report wurde nur diese eine Netto-Stelle angepasst.
+**OOT-Netto-Rundung:** exakt **375.6863246157904 USD** (375,69 $). Report `rl_trader/reports/v8a_v6mid_1h.md` und `eval/eval_summary.txt` nennen einheitlich **376 $**; der Report weist die exakten OOT-Werte zusätzlich aus (Gross 895.6863 $ / Net 375.6863 $).
 
 **Eval-Artefakte:** Der gespeicherte Run `rl_trader/runs/v8a_v6mid_1h` wurde **nicht überschrieben** (Eval-Stand weiterhin ohne die neuen V8A-Felder); eine Re-Eval-Probe nach `/tmp/opencode/v8a_verify` bestätigt die Felder korrekt. Alle bestehenden Läufe bleiben unverändert.
+
+**Telegram:** Nicht gesendet, weil `config.json` im Projektroot fehlt; der Abschluss ist stattdessen im Chat dokumentiert (A23.T28).
 
 **Offene Punkte:** keine.
