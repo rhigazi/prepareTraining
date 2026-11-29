@@ -16,6 +16,7 @@
 - F12: reports/figures/f12_experiment_overview.png
 - F13: reports/figures/f13_experiment_overview.png
 - F15: reports/figures/f15_v8_ko_rate.png (Detail: reports/v8_mr_latebe_1h.md)
+- F17: reports/figures/f17_v8b_net_by_ticker.png (Detail: reports/v8_variants_1h.md)
 - V6_mid_base: reports/figures/v6_mid_base_pnl_by_split.png (Detail: reports/v6_mid_1h.md)
 - V6_mid_ko_cap: reports/figures/v6_mid_ko_cap_ko_rate_reduction.png (Detail: reports/v6_mid_ko_1h.md)
 - V6_mid_safe_lev: reports/figures/v6_mid_safe_lev_leverage_safety.png (Detail: reports/v6_mid_ko_1h.md)
@@ -247,6 +248,22 @@ Wirkung: positiv – KO-Rate V8 21.9 % vs. v6_mid_base 45.4 % (−23.5 pp); V7A 
 
 ### (4) Bild-Erklärung
 Zeigt: F15 V8 – KO-Rate nach Variante. Mechanismus: 80x nur bei ausreichendem KO-Puffer; Downgrade 80→60 bei entry_mr_ratio > 2.0; Block ≥ 2.67; BE/Trail später (0.65, 15 $, 1.5 ATR). Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
+
+## Experiment: F17
+
+### (1) Ausgangslage & Eingriff
+Ausgangslage: V8B: isolierter späterer/moderaterer BE/Trail-Schutz auf v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order), ohne Hebel-Gate. Eingriff: BE/Trail später armen (Trigger 0.65), Cover 15 $, Trail 1.5 ATR; lev_gate=False.
+
+### (2) Wirkungs-Text
+Wirkung: neutral – Test −0.29 % / Net −234 $ (BE-Stops 10/79 = 12.7 %); OOT +21.04 % / Net 2104 $ / MaxDD 11.53 %; MSFT +11.11 % / 0 KOs, NVDA −11.85 % / 6 KOs.
+
+### (3) Bild
+![F17](reports/figures/f17_v8b_net_by_ticker.png)
+
+*Run: v8b_v6mid_1h; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
+
+### (4) Bild-Erklärung
+Zeigt: F17 V8B – Netto je Ticker (Test). Mechanismus: Späteres Arming (65 % Weg zur Mitte) und weiterer Trail (1.5 ATR) lassen Trendgewinner länger laufen und halbieren die BE-Stop-Quote gegenüber V7B; Verlierer werden aber später geschützt, wodurch volatile Ticker (NVDA/GOOG) mehr KOs kassieren. Grenze: kleine Stichprobe (Test 79 Trades/8 Serien, OOT 39 Trades/1 Ticker), keine Gates, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: V6_mid_base
 

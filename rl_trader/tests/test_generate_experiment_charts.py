@@ -27,7 +27,7 @@ from generate_experiment_charts import (  # noqa: E402
 
 EXPECTED_SCOPE = [
     "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10",
-    "F11", "F12", "F13", "F15",
+    "F11", "F12", "F13", "F15", "F17",
     "V6_mid_base", "V6_mid_ko_cap", "V6_mid_safe_lev",
     "V7A", "V7B", "V7C", "Regime-ATR",
 ]
