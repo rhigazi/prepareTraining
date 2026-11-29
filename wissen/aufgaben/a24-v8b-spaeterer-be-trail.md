@@ -10,7 +10,7 @@ user_story: /projekt/user-stories/us-3-experiment-v8b-spaeterer-be-trail.md
 feature: /features/f17-experiment-v8b-spaeterer-be-trail.md
 owner: ai
 freigabe: true
-aktuell: "coder: A24.002 Env-Verifikation BE/Trail"
+aktuell: "coder: A24.003 Train-Wiring V8B"
 ---
 
 # Ziel
