@@ -9,9 +9,11 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Laufende Aufgaben
 
-* [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **in Umsetzung** (Nachtests A23.T1–T22)
+*Noch keine.*
 
 # Abgeschlossene Aufgaben
+
+* [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **abgeschlossen** (Nachtests A23.T1–T22: 22 passed; Gesamtsuite 192 passed, 0 failed; Commit `149916e`)
 
 * [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **abgeschlossen** (Run `v8b_v6mid_1h`: Test −0.29 % / −234 $, Val +1.69 % / +1350 $, OOT +21.04 % / +2104 $; Review nach Nachbesserung freigegeben; 80 V7-Tests, 169 passed / 4 A23-WIP-Fails)
 * [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **abgeschlossen** (Generator 11 Tests grün, 21 Figuren, Abschlussbericht)

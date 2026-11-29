@@ -2,15 +2,15 @@
 type: Task
 title: 'A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose (v8a_mr_ko_gate) auf Basis von v6_mid_base (1Hour)'
 description: Implementieren, testen und evaluieren von Experiment V8A auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v8a_v6mid_1h, ohne bestehende Runs zu überschreiben.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
-assigned_to: PM
+assigned_to: documenter
 user_story: /projekt/user-stories/us-2-experiment-v8a-mr-ko-gate-risiko-zyklus.md
 feature: /features/f16-experiment-v8a-mr-ko-gate-risiko-zyklus.md
 owner: ai
 freigabe: true
-aktuell: "PM: Seriell-Ablauf A24/A23 und Produktionsfix T16/T19/T20/T21 klären"
+aktuell: ""
 ---
 
 # Ziel
@@ -190,4 +190,24 @@ Granulare TDD-Planung für A23 (Experiment V8A). V8A baut auf der V8-Codebasis (
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+## 2026-11-29 — Abschluss Nachtests (documenter)
+
+**Rolle:** documenter (Abschlussdokumentation, kein Code/Test/Run).
+
+**Testbeleg:**
+- A23.T1–A23.T22 in `rl_trader/tests/test_v8a_risk_cycle.py`: **22 passed**.
+- Gesamtsuite `rl_trader/tests`: **192 passed, 0 failed**.
+
+**Commit:** `149916e` — „A23-Nachtests: V8A-Log/Eval-Kennungen, openAtEnd-Spalte, Streak-Aggregate (192 passed, 0 failed)" (bereits gepusht).
+
+**Behobene Befunde:**
+- **T16** — V8A-Train-Log: Varianten-/Risiko-Kennungen werden im Trainingslauf korrekt ausgewiesen.
+- **T19** — Eval: Metrics/Log/Report führen die V8A-Parameter (`risk_cycle`, Gate-Schwellen) korrekt mit.
+- **T20** — Aggregation der `max_*`-Zähler: **Maximum statt Summe** über Serien/Ticker/Timeframes.
+- **T21** — `openAtEnd`-Spalte erscheint in der Exit-Diagnose **nur bei Treffern** (bedingt).
+
+**Befund Obs-Layout:** Der V8A-Run nutzt wegen `mid_mode=v6` **68** Observations, das Neutral-/Legacy-Layout **60**. Beide Layouts sind in den Nachtests getrennt geprüft; die Abweichung ist erwartet und kein Fehler.
+
+**Runs:** Es wurden **keine Runs überschrieben**; `rl_trader/runs/v8a_v6mid_1h` und alle bestehenden Läufe bleiben unverändert.
+
+**Offene Punkte:** keine.

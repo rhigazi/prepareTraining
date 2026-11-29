@@ -47,12 +47,18 @@ Basis: `v6_mid_base` (1Hour, ml4t, 200 $, 10 $/Order). V8A baut auf V8 auf und e
 | Ø Hold | 26.0 |
 | KOs | 8 (26.7 %) |
 | Fees $ | 520 |
-| Gross $ | 895 |
-| Net $ | 375 |
+| Gross $ | 896 |
+| Net $ | 376 |
 | Geschlossen / Offen am Ende | 30 / 0 |
+
+> Exakte Werte: Gross 895.6863 $, Net 375.6863 $ (gerundet 896 $ / 376 $).
 
 ## 3. Risiko-/Zyklus-Diagnose
 
 Die neuen Zähler (consec_loss_streak, consec_ko_streak, bars_since_peak, max_loss_streak, max_ko_streak, max_bars_since_peak, current_drawdown) sowie geschlossene vs. am Ende offene Positionen sind im Eval-Report (`eval/eval_report.md`) und in den Aggregaten ausgewiesen. Diagnose ist nicht-blockierend; V8A ändert keine Trades gegenüber dem Gate, nur Zähler/Trade-Log-Felder.
 
 Vergleich gegen v6_mid_base, V7A, V7B, V7C und V8: siehe `rl_trader/reports/v8_mr_latebe_1h.md` und `rl_trader/reports/v7_variants_1h.md`.
+
+## 4. Verifikation (Nachtests, 2026-11-29)
+
+Die in diesem Report verwendeten V8A-Kennungen (Train-Log, Eval-Metrics/Log/Report, `max_*`-Aggregate als Maximum, bedingte `openAtEnd`-Spalte) sind durch die Nachtests abgesichert: A23.T1–T22 in `rl_trader/tests/test_v8a_risk_cycle.py` — **22 passed**; Gesamtsuite **192 passed, 0 failed** (Commit `149916e`). Der Run `v8a_v6mid_1h` blieb dabei unverändert.

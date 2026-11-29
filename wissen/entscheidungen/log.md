@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A23 Nachtests abgeschlossen
+
+**Entscheidung:** A23 wird nach den gezielten Nachtests endgültig abgeschlossen. Die A23.T1–T22 sind als eigenständige pytest-Funktionen in `rl_trader/tests/test_v8a_risk_cycle.py` nachgewiesen (22 passed); die Gesamtsuite steht bei 192 passed, 0 failed. Stand ist mit Commit `149916e` gepusht („A23-Nachtests: V8A-Log/Eval-Kennungen, openAtEnd-Spalte, Streak-Aggregate (192 passed, 0 failed)").
+
+**Begründung:** Die zuvor fehlende Testnachweisbarkeit war der Grund für die Wiedereröffnung. Mit T16 (V8A-Train-Log), T19 (Eval-Metrics/Log/Report-Parameter), T20 (`max_*`-Aggregation als Maximum statt Summe) und T21 (bedingte `openAtEnd`-Spalte) sind die vier offenen Befunde behoben. Das Obs-Layout 68 (V8A, `mid_mode=v6`) vs. 60 (Neutral/Legacy) ist kein Defekt, sondern erwartet und wird getrennt geprüft.
+
+**Auswirkung:** A23 steht auf `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`; der Aufgabenindex führt A23 unter Abgeschlossene Aufgaben. Die OOT-Netto-Rundung ist vereinheitlicht: Report `rl_trader/reports/v8a_v6mid_1h.md` und `eval/eval_summary.txt` weisen **376 $** aus (exakt 375.6863246157904 USD); nur diese eine Stelle im Report wurde angepasst, keine anderen Zahlen. Die gespeicherten Eval-Artefakte in `runs/v8a_v6mid_1h/eval/` wurden nicht überschrieben (Re-Eval-Probe nach `/tmp/opencode/v8a_verify`). Feature F16 bleibt `umgesetzt` und ist nachtestgeprüft.
+
 ## 2026-11-29: A24 V8B — Overwrite-Guard, V8B-Etikett und Paketabschluss
 
 **Entscheidung (a):** Der Overwrite-Guard schützt die Eval-Ausgaben, nicht den Checkpoint. `checkpoint.pt` bleibt Eingabe für die Evaluation; ein zweiter Eval-Lauf auf demselben Run bricht ohne `--allow-run-overwrite` ab.
