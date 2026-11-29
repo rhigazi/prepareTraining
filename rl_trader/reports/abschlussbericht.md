@@ -35,10 +35,10 @@ Wirkung: neutral – Datensätze 2000 → 1915 (−4.25 %), NaN/Inf 0; keine PnL
 ### (3) Bild
 ![F1](reports/figures/f1_data_pipeline_overview.png)
 
-*Run: F1-Datenpipeline; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F1-Datenpipeline; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Vollständigkeits- und Konsistenzprüfung vor Modelltraining; fehlende/ungültige Zeilen werden entfernt. Grenze: nur Umfangs-Metrik, keine Modellwirkung; kleine Stichprobe, kein Handelssignal.
+Zeigt: F1 Datenpipeline – Datenvolumen. Mechanismus: Vollständigkeits- und Konsistenzprüfung vor Modelltraining; fehlende/ungültige Zeilen werden entfernt. Grenze: nur Umfangs-Metrik, keine Modellwirkung; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F2
 
@@ -51,10 +51,10 @@ Wirkung: positiv – Train Loss 1.0486 → 0.9548 (−8.9 %); PnL/Trades noch ni
 ### (3) Bild
 ![F2](reports/figures/f2_model_training_loss.png)
 
-*Run: F2-Modelltraining; Split: Train; Skript: generate_experiment_charts.py*
+*Run: F2-Modelltraining; Split: Train; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Gradientenbasierte Optimierung reduziert den Trainingsverlust monoton. Grenze: Trainingsverlust allein kein Generalisierungsmaß; kleine Stichprobe, kein Handelssignal.
+Zeigt: F2 Modelltraining – Trainingsverlust. Mechanismus: Gradientenbasierte Optimierung reduziert den Trainingsverlust monoton. Grenze: Trainingsverlust allein kein Generalisierungsmaß; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F3
 
@@ -67,10 +67,10 @@ Wirkung: neutral – Score baseline_opt 49.47 vs. ml4t_opt 41.18; PnL/Trades nic
 ### (3) Bild
 ![F3](reports/figures/f3_hyperparameter_search.png)
 
-*Run: F3-Hyperparam-Suche; Split: Val/Test; Skript: generate_experiment_charts.py*
+*Run: F3-Hyperparam-Suche; Split: Val/Test; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Grid-/Suchraum über Modellparameter; Score als Auswahlkriterium. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
+Zeigt: F3 Hyperparameter-Suche – Score. Mechanismus: Grid-/Suchraum über Modellparameter; Score als Auswahlkriterium. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: F4
 
@@ -83,10 +83,10 @@ Wirkung: positiv – Event-Präzision 9.30 % → 17.75 %; PnL/Trades nicht anwen
 ### (3) Bild
 ![F4](reports/figures/f4_annotation_quality.png)
 
-*Run: F4-Annotation; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F4-Annotation; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: ml4t-Feature-Set verbessert die Event-Erkennung gegenüber Baseline. Grenze: kleine Stichprobe; Annotation-Qualität ≠ Handelserfolg, kein Handelssignal.
+Zeigt: F4 Annotation – Event-Präzision. Mechanismus: ml4t-Feature-Set verbessert die Event-Erkennung gegenüber Baseline. Grenze: kleine Stichprobe; Annotation-Qualität ≠ Handelserfolg, kein Handelssignal.
 
 ## Experiment: F5
 
@@ -99,10 +99,10 @@ Wirkung: neutral – Features 16/11/18; PnL/Trades nicht anwendbar.
 ### (3) Bild
 ![F5](reports/figures/f5_production_bundles.png)
 
-*Run: F5-Produktions-Bundles; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F5-Produktions-Bundles; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Bündelung der Modell-/Feature-Artefakte für Produktion. Grenze: Feature-Anzahl allein keine Qualitätsaussage; kleine Stichprobe, kein Handelssignal.
+Zeigt: F5 Produktions-Bundles – Feature-Anzahl. Mechanismus: Bündelung der Modell-/Feature-Artefakte für Produktion. Grenze: Feature-Anzahl allein keine Qualitätsaussage; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F6
 
@@ -115,10 +115,10 @@ Wirkung: neutral – Val-F1 13.7 %, Test-F1 11.3 %, OOT-F1 11.7 %; Fees 0 $ (kei
 ### (3) Bild
 ![F6](reports/figures/f6_retraining_effect.png)
 
-*Run: F6-Re-Training; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
+*Run: F6-Re-Training; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Re-Training aktualisiert Modellgewichte auf neuen Daten; F1 als Gütemaß. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
+Zeigt: F6 Re-Training – Aktive Referenzmetriken. Mechanismus: Re-Training aktualisiert Modellgewichte auf neuen Daten; F1 als Gütemaß. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: F7
 
@@ -131,10 +131,10 @@ Wirkung: positiv – Net PnL Val 1758.58 $, Test 126.55 $, OOT 2559.39 $.
 ### (3) Bild
 ![F7](reports/figures/f7_rl_prototype_pnl.png)
 
-*Run: F7-RL-Prototyp; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
+*Run: F7-RL-Prototyp; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Reinforcement-Learning-Policy optimiert PnL über Reward-Signal. Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.
+Zeigt: F7 RL-Prototyp – Net PnL. Mechanismus: Reinforcement-Learning-Policy optimiert PnL über Reward-Signal. Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.
 
 ## Experiment: F8
 
@@ -147,10 +147,10 @@ Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 ### (3) Bild
 ![F8](reports/figures/f8_experiment_overview.png)
 
-*Run: F8-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F8-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
+Zeigt: F8 Experiment – Übersicht. Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F9
 
@@ -163,10 +163,10 @@ Wirkung: positiv – OOT Return 6.80 % → 8.70 % (+1.90 pp).
 ### (3) Bild
 ![F9](reports/figures/f9_regime_filter_effect.png)
 
-*Run: v2_ml4t_final; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v2_ml4t_final; Split: OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Blockiert Short-Einstiege bei überdehnten Uptrends (d80/ATR > 5) und fordert ml4t-Confidence ≥ 0.65. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
+Zeigt: F9 RL-Regime-Filter – OOT-Return. Mechanismus: Blockiert Short-Einstiege bei überdehnten Uptrends (d80/ATR > 5) und fordert ml4t-Confidence ≥ 0.65. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: F10
 
@@ -179,10 +179,10 @@ Wirkung: neutral – Score 49.47/41.49/41.18; PnL/Trades nicht anwendbar.
 ### (3) Bild
 ![F10](reports/figures/f10_eval_3ways_winner.png)
 
-*Run: F10-Eval-3Ways; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
+*Run: F10-Eval-3Ways; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Bewertung der Stränge über gemeinsamen Score. Grenze: kleine Stichprobe; Score ≠ Handelserfolg, kein Handelssignal.
+Zeigt: F10 Eval-3Ways – Gewinner (Score). Mechanismus: Bewertung der Stränge über gemeinsamen Score. Grenze: kleine Stichprobe; Score ≠ Handelserfolg, kein Handelssignal.
 
 ## Experiment: F11
 
@@ -195,10 +195,10 @@ Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 ### (3) Bild
 ![F11](reports/figures/f11_experiment_overview.png)
 
-*Run: F11-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F11-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
+Zeigt: F11 Experiment – Übersicht. Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F12
 
@@ -211,10 +211,10 @@ Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 ### (3) Bild
 ![F12](reports/figures/f12_experiment_overview.png)
 
-*Run: F12-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F12-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
+Zeigt: F12 Experiment – Übersicht. Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F13
 
@@ -227,10 +227,10 @@ Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 ### (3) Bild
 ![F13](reports/figures/f13_experiment_overview.png)
 
-*Run: F13-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
+*Run: F13-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
+Zeigt: F13 Experiment – Übersicht. Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F15
 
@@ -243,10 +243,10 @@ Wirkung: positiv – KO-Rate V8 21.9 % vs. v6_mid_base 45.4 % (−23.5 pp); V7A 
 ### (3) Bild
 ![F15](reports/figures/f15_v8_ko_rate.png)
 
-*Run: v8_mr_latebe_1h; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v8_mr_latebe_1h; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: 80x nur bei ausreichendem KO-Puffer; Downgrade 80→60 bei entry_mr_ratio > 2.0; Block ≥ 2.67; BE/Trail später (0.65, 15 $, 1.5 ATR). Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
+Zeigt: F15 V8 – KO-Rate nach Variante. Mechanismus: 80x nur bei ausreichendem KO-Puffer; Downgrade 80→60 bei entry_mr_ratio > 2.0; Block ≥ 2.67; BE/Trail später (0.65, 15 $, 1.5 ATR). Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: V6_mid_base
 
@@ -259,10 +259,10 @@ Wirkung: positiv OOT – Net PnL 3579 $, Return +11.93 %; Test −1211 $; KO-Rat
 ### (3) Bild
 ![V6_mid_base](reports/figures/v6_mid_base_pnl_by_split.png)
 
-*Run: v6_mid_base; Split: Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v6_mid_base; Split: Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Rückwärts-Suche des Gegenextrems im Fenster der letzten zwei SMA-Schnittpunkte; Mitte fixiert beim Einstieg. Grenze: hohe KO-Rate/MaxDD, negativer Testsplit; kleine Stichprobe, kein Handelssignal.
+Zeigt: V6 Mid-Base – PnL nach Split. Mechanismus: Rückwärts-Suche des Gegenextrems im Fenster der letzten zwei SMA-Schnittpunkte; Mitte fixiert beim Einstieg. Grenze: hohe KO-Rate/MaxDD, negativer Testsplit; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V6_mid_ko_cap
 
@@ -275,10 +275,10 @@ Wirkung: neutral – KO-Rate 45.4 % → 43.2 % (−2.2 pp); Test Net −1375 $ v
 ### (3) Bild
 ![V6_mid_ko_cap](reports/figures/v6_mid_ko_cap_ko_rate_reduction.png)
 
-*Run: v6_mid_ko_cap; Split: Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v6_mid_ko_cap; Split: Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Begrenzung des Hebels reduziert KO-Puffer-Abhängigkeit und MaxDD. Grenze: Netto sinkt im Test; kleine Stichprobe, kein Handelssignal.
+Zeigt: V6 Mid-KO-Cap – KO-Rate. Mechanismus: Begrenzung des Hebels reduziert KO-Puffer-Abhängigkeit und MaxDD. Grenze: Netto sinkt im Test; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V6_mid_safe_lev
 
@@ -291,10 +291,10 @@ Wirkung: positiv – KO-Rate 45.4 % → 11.5 % (−33.9 pp); MaxDD 12.18 % → 8
 ### (3) Bild
 ![V6_mid_safe_lev](reports/figures/v6_mid_safe_lev_leverage_safety.png)
 
-*Run: v6_mid_safe_lev; Split: Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v6_mid_safe_lev; Split: Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Niedrigerer Hebel vergrößert KO-Puffer und senkt MaxDD deutlich. Grenze: weniger Trades (48 vs. 66), Netto −1052 $; kleine Stichprobe, kein Handelssignal.
+Zeigt: V6 Mid-Safe-Lev – Sicherheit. Mechanismus: Niedrigerer Hebel vergrößert KO-Puffer und senkt MaxDD deutlich. Grenze: weniger Trades (48 vs. 66), Netto −1052 $; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V7A
 
@@ -307,10 +307,10 @@ Wirkung: positiv – KO-Rate 45.4 % → 40.9 %; Test Net −1211 $ → −104 $;
 ### (3) Bild
 ![V7A](reports/figures/v7a_gate_effect.png)
 
-*Run: v7a_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v7a_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Gate auf KO-Distanz/ATR ≥ 1.0 und atr_pct ≤ 0.8, |dist80| ≤ 3.0; sonst Downgrade. Grenze: OOT-Netto sinkt (3579 $ → 2300 $); kleine Stichprobe, kein Handelssignal.
+Zeigt: V7A Gate – Effekt. Mechanismus: Gate auf KO-Distanz/ATR ≥ 1.0 und atr_pct ≤ 0.8, |dist80| ≤ 3.0; sonst Downgrade. Grenze: OOT-Netto sinkt (3579 $ → 2300 $); kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V7B
 
@@ -323,10 +323,10 @@ Wirkung: positiv – KO-Rate 45.4 % → 43.4 %; Test Net −1211 $ → +297 $ (p
 ### (3) Bild
 ![V7B](reports/figures/v7b_ko_rate_by_variant.png)
 
-*Run: v7b_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v7b_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: BE/Trail ab 50 % Weg, Cover 20 $, Trail 1.0 ATR. Grenze: OOT-Netto 3131 $ < 3579 $; kleine Stichprobe, kein Handelssignal.
+Zeigt: V7B KO-Rate nach Variante. Mechanismus: BE/Trail ab 50 % Weg, Cover 20 $, Trail 1.0 ATR. Grenze: OOT-Netto 3131 $ < 3579 $; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V7C
 
@@ -339,10 +339,10 @@ Wirkung: neutral – KO-Rate 45.4 % → 40.9 %; Test Net −104 $; OOT-Netto 230
 ### (3) Bild
 ![V7C](reports/figures/v7c_combined_effect.png)
 
-*Run: v7c_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py*
+*Run: v7c_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Kombiniertes Gate + BE/Trail. Grenze: keine additive Verbesserung gegenüber V7A; kleine Stichprobe, kein Handelssignal.
+Zeigt: V7C Kombi – Effekt. Mechanismus: Kombiniertes Gate + BE/Trail. Grenze: keine additive Verbesserung gegenüber V7A; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: Regime-ATR
 
@@ -355,7 +355,7 @@ Wirkung: negativ – Net PnL NVDA −727 $, V −494 $, GOOG −272 $; positiv M
 ### (3) Bild
 ![Regime-ATR](reports/figures/regime_atr_regime_atr_effect.png)
 
-*Run: v7b_v6mid_1h; Split: Test; Skript: generate_experiment_charts.py*
+*Run: v7b_v6mid_1h; Split: Test; Skript: generate_experiment_charts.py; Datum: 2026-11-29*
 
 ### (4) Bild-Erklärung
-Mechanismus: Ticker-/Regime-abhängige PnL-Verteilung; NVDA höchste KO-Rate (58.3 %). Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.
+Zeigt: Regime-ATR – Effekt. Mechanismus: Ticker-/Regime-abhängige PnL-Verteilung; NVDA höchste KO-Rate (58.3 %). Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.
