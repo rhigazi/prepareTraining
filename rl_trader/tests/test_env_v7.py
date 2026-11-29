@@ -1481,6 +1481,23 @@ def test_a25_t2_v8c_blocked_entry_no_be():
     assert env.gate_fallback_certs == (60.0, 30.0)   # Fallback vorhanden
     assert env._resolve_lev_gate(BE_ENTRY_IDX, 3, 0, 1) == (3, False, True)
 
+    # Gegenprobe zum Kurzschluss: 80x scheitert am MR-Gate
+    # (``ratio > gate_max_mr_ratio``); ohne ``gate_block_mr_ratio`` würde der
+    # 60x-Fallback die Edge-Prüfung bestehen und real handeln. Genau diesen
+    # Fallback verhindert die Blockschwelle im Original oben.
+    kontrolle = _v8c_env(mid_frac=V8C_BLOCK_MID, levels={60: 102.0, 61: 102.0},
+                         gate_block_mr_ratio=99.0)
+    assert kontrolle._entry_edge(BE_ENTRY_IDX, 3, 0, 1)[2] == pytest.approx(ratio)
+    assert kontrolle._lev_gate_allows(BE_ENTRY_IDX, 3, 0, 1) is False
+    assert kontrolle.entry_edge_ok(BE_ENTRY_IDX, 2, 0, 1) is True
+    assert kontrolle._resolve_lev_gate(BE_ENTRY_IDX, 3, 0, 1) == (2, True, False)
+    kontrolle_info = _v8c_enter(kontrolle)
+    assert kontrolle.position == 1
+    assert kontrolle.cert_idx == 2 and kontrolle.leverage == 60.0
+    assert kontrolle.lev_gated == 1 and kontrolle.lev_blocked == 0
+    assert kontrolle_info["lev_gated"] == 1
+    assert kontrolle_info["lev_blocked"] == 0
+
     vorher = (env.consec_loss_streak, env.consec_ko_streak,
               env.bars_since_peak, env.current_drawdown)
     info = _v8c_enter(env)

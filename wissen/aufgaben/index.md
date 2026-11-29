@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **in Umsetzung** (A25.002–A25.004 parallel)
+*Noch keine.*
 
 
 # Laufende Aufgaben
@@ -13,9 +13,11 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Abgeschlossene Aufgaben
 
+* [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **abgeschlossen** (Run `v8c_v6mid_1h`: Test −1.85 % / −1483.45 $ / MaxDD 4.10 %, Val +0.85 % / +683 $, OOT-AAPL +6.92 % / +691.52 $; Review A25.002–005 freigegeben; 192 passed, 0 failed; Belege `f460719`, `03dad9a`, `531f025`, `5afb032`. Befund: Handelsmetriken identisch zu V8, V8C ergänzt nur die `risk_cycle`-Diagnose.)
+
 * [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **abgeschlossen** (Nachtests A23.T1–T22: 22 passed; Gesamtsuite 192 passed, 0 failed; Commit `149916e`)
 
-* [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **abgeschlossen** (Run `v8b_v6mid_1h`: Test −0.29 % / −234 $, Val +1.69 % / +1350 $, OOT +21.04 % / +2104 $; Review nach Nachbesserung freigegeben; 80 V7-Tests, 169 passed / 4 A23-WIP-Fails)
+* [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **abgeschlossen** (Run `v8b_v6mid_1h`: Test −0.29 % / −234 $, Val +1.69 % / +1350 $, OOT +21.04 % / +2104 $; Review nach Nachbesserung freigegeben; 80 V7-Tests, 192 passed / 0 failed im Endstand nach A23-Nachtests)
 * [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **abgeschlossen** (Generator 11 Tests grün, 21 Figuren, Abschlussbericht)
 * [A19: Regime- & ATR-Analyse für NVDA und V auf Basis von v7b_v6mid_1h / v6_mid_base (1Hour)](a19-regime-atr-analyse-nvda-v.md) — **abgeschlossen** (Skript + 15 Tests, Report §10, Detailreport v7_regime_atr_nvda_v.md)
 * [A1: Datenpipeline (Feature-Engineering)](a1-datenpipeline.md) — **abgeschlossen** (prepareTraining.py, prepare_sma5_data.py, ml4t_features.py, fib_features.py)

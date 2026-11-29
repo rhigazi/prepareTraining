@@ -2,13 +2,25 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A25 — V8C als V8 plus nicht blockierende Diagnose, AK-T4-Korrektur und Testschärfungen
+
+**Entscheidung (a):** V8C wird als **V8 + nicht blockierende `risk_cycle`-Diagnose** dokumentiert. Die Handelsmetriken sind konstruktionsbedingt **identisch zu V8** (`by_ticker_*` byte-gleich), weil V8 Gate und späten BE/Trail bereits vollständig enthielt. Der Befund wird im Report (§6/§7), in F18 und in den A25-Ergebnissen offen benannt und nicht als neuer Handelseffekt verkauft.
+
+**Entscheidung (b):** Der Wortlaut von AK T4 wird von „Stopp bleibt ≥ engeres 1.0-ATR-Level" auf **≤** korrigiert. Fachlich liegt der 1.5-ATR-Stopp weiter weg vom Kurs als das engere 1.0-ATR-Level (bei Long also auf einem niedrigeren Preisniveau) und erzeugt dadurch weniger Treffer.
+
+**Entscheidung (c):** Die vom Review als optional markierten Testschärfungen **T17, T19 und T2** werden als Qualitätsmaßnahme nachgezogen. Sie sind nicht Voraussetzung für den A25-Abschluss, wurden aber vollständig umgesetzt: T17 prüft drei getrennte Ticker-/Timeframe-Gruppen statt einer trivialen Gruppe, T19 prüft Spaltennamen statt einer festen Spaltenanzahl, und T2 belegt den Fallback-Bypass real (identische Geometrie ohne Blockschwelle → 60x-Fallback handelt; mit Blockschwelle → blockiert). Die Gesamtsuite bleibt mit **192 passed, 0 failed** grün.
+
+**Begründung:** (a) Eine identische Handelsmetrik darf nicht als eigenständiger V8C-Effekt interpretiert werden; die ehrliche Einordnung verhindert Fehlschlüsse in Report und KB. (b) Die bisherige Formulierung war mechanisch falsch und hätte die Trail-Richtung invertiert. (c) Die drei Stellen prüfen Randfälle nur unscharf; die Schärfung erhöht die Aussagekraft, ohne den freigegebenen Stand zu blockieren.
+
+**Auswirkung:** A25 steht auf `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`, `aktuell: ""`; der Aufgabenindex führt A25 unter Abgeschlossene Aufgaben, „Offene Aufgaben" ist leer. F18 ist `umgesetzt`. Run-Zahlen: Test −1.85 % / −1483.45 $ / MaxDD 4.10 %, Val +0.85 % / +682.81 $, OOT-AAPL +6.92 % / +691.52 $. Belege: Commits `f460719`, `03dad9a`, `531f025`, `5afb032`; Report `rl_trader/reports/v8_variants_1h.md`; Figur `reports/figures/f18_v8c_net_by_ticker.png`. Push/Commit durch den PM.
+
 ## 2026-11-29: A23 Nachtests abgeschlossen
 
 **Entscheidung:** A23 wird nach den gezielten Nachtests endgültig abgeschlossen. Die A23.T1–T22 sind als eigenständige pytest-Funktionen in `rl_trader/tests/test_v8a_risk_cycle.py` nachgewiesen (22 passed); die Gesamtsuite steht bei 192 passed, 0 failed. Stand ist mit Commit `149916e` gepusht („A23-Nachtests: V8A-Log/Eval-Kennungen, openAtEnd-Spalte, Streak-Aggregate (192 passed, 0 failed)").
 
 **Begründung:** Die zuvor fehlende Testnachweisbarkeit war der Grund für die Wiedereröffnung. Mit T16 (V8A-Train-Log), T19 (Eval-Metrics/Log/Report-Parameter), T20 (`max_*`-Aggregation als Maximum statt Summe) und T21 (bedingte `openAtEnd`-Spalte) sind die vier offenen Befunde behoben. Das Obs-Layout 68 (V8A, `mid_mode=v6`) vs. 60 (Neutral/Legacy) ist kein Defekt, sondern erwartet und wird getrennt geprüft.
 
-**Auswirkung:** A23 steht auf `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`; der Aufgabenindex führt A23 unter Abgeschlossene Aufgaben. Die OOT-Netto-Rundung ist vereinheitlicht: Report `rl_trader/reports/v8a_v6mid_1h.md` und `eval/eval_summary.txt` weisen **376 $** aus (exakt 375.6863246157904 USD); nur diese eine Stelle im Report wurde angepasst, keine anderen Zahlen. Die gespeicherten Eval-Artefakte in `runs/v8a_v6mid_1h/eval/` wurden nicht überschrieben (Re-Eval-Probe nach `/tmp/opencode/v8a_verify`). Feature F16 bleibt `umgesetzt` und ist nachtestgeprüft.
+**Auswirkung:** A23 steht auf `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`; der Aufgabenindex führt A23 unter Abgeschlossene Aufgaben. Die OOT-Netto-Rundung ist vereinheitlicht: Report `rl_trader/reports/v8a_v6mid_1h.md` und `eval/eval_summary.txt` weisen **376 $** aus (exakt 375.6863246157904 USD); der Report nennt die exakten OOT-Werte zusätzlich (Gross 895.6863 $ / Net 375.6863 $). Die gespeicherten Eval-Artefakte in `runs/v8a_v6mid_1h/eval/` wurden nicht überschrieben (Re-Eval-Probe nach `/tmp/opencode/v8a_verify`). Feature F16 bleibt `umgesetzt` und ist nachtestgeprüft.
 
 ## 2026-11-29: A24 V8B — Overwrite-Guard, V8B-Etikett und Paketabschluss
 

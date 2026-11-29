@@ -696,6 +696,26 @@ def _v8c_blocked_episode() -> KOTradingEnv:
     return env
 
 
+def _v8c_gated_close_episode() -> KOTradingEnv:
+    """80x -> 60x herabgestuft, vor dem BE-Arming regulär geschlossen."""
+    env = _v8c_env(levels={60: 102.0}, gate_min_ko_atr=0.0,
+                   gate_max_atr_pct=1.0, gate_max_dist_atr=99.0)
+    _v8c_enter(env)
+    assert env.lev_gated == 1 and env.lev_blocked == 0
+    env.idx = 60
+    env.step(1)
+    assert env.trade_log and env.trade_log[-1]["exit_reason"] == "close"
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    return env
+
+
+def _retag(env: KOTradingEnv, ticker: str,
+           timeframe: str = "1Hour") -> KOTradingEnv:
+    """Setzt nur die Gruppierungsschlüssel; Geometrie und Zähler bleiben gleich."""
+    env.series = replace(env.series, ticker=ticker, timeframe=timeframe)
+    return env
+
+
 def test_a25_t16_v8c_eval_loads_thresholds(monkeypatch, tmp_path):
     """A25.T16: Eval lädt alle V8C-Schwellen und weist sie in Log/Report aus."""
     captured = []
@@ -758,24 +778,55 @@ def test_a25_t16_v8c_eval_loads_thresholds(monkeypatch, tmp_path):
 
 
 def test_a25_t17_v8c_eval_combined_counters():
-    """A25.T17: Gate- und BE-Zähler stehen gleichzeitig in allen Aggregaten."""
-    results = [eval_rl.ko_env_result(_v8c_gated_be_stop_episode()),
-               eval_rl.ko_env_result(_v8c_blocked_episode())]
+    """A25.T17: Gate-/BE-Zähler je Ticker/Timeframe, Summen == Gesamtzeile."""
+    results = [
+        eval_rl.ko_env_result(_retag(_v8c_gated_be_stop_episode(), "META")),
+        eval_rl.ko_env_result(_retag(_v8c_blocked_episode(), "NVDA", "15Min")),
+        eval_rl.ko_env_result(_retag(_v8c_gated_close_episode(), "AAPL")),
+    ]
     agg = eval_rl.ko_aggregate(results)
 
-    assert agg["trade_count"] == 1              # Blockierter Einstieg handelt nicht.
-    assert agg["lev_gated"] == 1
+    assert agg["trade_count"] == 2              # Blockierter Einstieg handelt nicht.
+    assert agg["lev_gated"] == 2
     assert agg["lev_blocked"] == 1
     assert agg["be_armed_count"] == 1
     assert agg["be_stop_count"] == 1
     assert agg["lev_gated_rate"] == pytest.approx(1.0)
-    assert agg["be_stop_rate"] == pytest.approx(1.0)
+    assert agg["be_stop_rate"] == pytest.approx(0.5)
 
-    for feld in ("lev_gated", "lev_blocked", "be_armed_count", "be_stop_count"):
-        by_tk = eval_rl.ko_aggregate_by_ticker(results)["SYN"]
-        by_tf = eval_rl.ko_aggregate_by_timeframe(results)["1Hour"]
-        assert by_tk[feld] == agg[feld], feld
-        assert by_tf[feld] == agg[feld], feld
+    felder = ("lev_gated", "lev_blocked", "be_armed_count", "be_stop_count")
+    by_tk = eval_rl.ko_aggregate_by_ticker(results)
+    assert set(by_tk) == {"META", "NVDA", "AAPL"}
+    erwartet_tk = {
+        "META": {"trade_count": 1, "lev_gated": 1, "lev_blocked": 0,
+                 "be_armed_count": 1, "be_stop_count": 1},
+        "NVDA": {"trade_count": 0, "lev_gated": 0, "lev_blocked": 1,
+                 "be_armed_count": 0, "be_stop_count": 0},
+        "AAPL": {"trade_count": 1, "lev_gated": 1, "lev_blocked": 0,
+                 "be_armed_count": 0, "be_stop_count": 0},
+    }
+    for tk, soll in erwartet_tk.items():
+        for feld, wert in soll.items():
+            assert by_tk[tk][feld] == wert, (tk, feld)
+    # Keine Gruppe ist deckungsgleich mit der Gesamtzeile (nicht trivial).
+    for tk in by_tk:
+        assert any(by_tk[tk][feld] != agg[feld] for feld in felder), tk
+    for feld in felder:
+        assert sum(by_tk[tk][feld] for tk in by_tk) == agg[feld], feld
+
+    by_tf = eval_rl.ko_aggregate_by_timeframe(results)
+    assert set(by_tf) == {"1Hour", "15Min"}
+    erwartet_tf = {
+        "1Hour": {"trade_count": 2, "lev_gated": 2, "lev_blocked": 0,
+                  "be_armed_count": 1, "be_stop_count": 1},
+        "15Min": {"trade_count": 0, "lev_gated": 0, "lev_blocked": 1,
+                  "be_armed_count": 0, "be_stop_count": 0},
+    }
+    for tf, soll in erwartet_tf.items():
+        for feld, wert in soll.items():
+            assert by_tf[tf][feld] == wert, (tf, feld)
+    for feld in felder:
+        assert sum(by_tf[tf][feld] for tf in by_tf) == agg[feld], feld
 
 
 def test_a25_t18_v8c_eval_risk_cycle(monkeypatch, tmp_path):
@@ -816,10 +867,15 @@ def test_a25_t19_v8c_report_be_stop_column(monkeypatch, tmp_path):
     assert "beStop" in tabelle
     kopf = [ln for ln in tabelle.splitlines() if ln.strip().startswith("method")][0]
     spalten = kopf.split()
-    assert len(spalten) == 11
+    # Spalten per Name prüfen (keine feste Anzahl: ``openAtEnd`` darf dazukommen).
+    assert spalten[0] == "method"
+    assert spalten.count("beStop") == 1
+    assert {"close", "KO", "beStop", "holdTarget"} <= set(spalten)
     idx = spalten.index("beStop")
     zeile = [ln for ln in tabelle.splitlines() if ln.startswith("rl_agent")][0]
-    assert int(zeile.split()[idx]) == agg["be_stop_count"] == 1
+    werte = zeile.split()
+    assert len(werte) == len(spalten)
+    assert int(werte[idx]) == agg["be_stop_count"] == 1
 
     ohne = eval_rl.format_ko_exit_table("test", {"rl_agent": _agg()})
     assert "beStop" not in ohne

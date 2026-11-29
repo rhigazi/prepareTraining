@@ -2,20 +2,20 @@
 type: Task
 title: 'A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail (v8c_combined_v8) auf Basis von v6_mid_base (1Hour)'
 description: Testen und evaluieren von V8C (Kombination aus gezieltem Gate und späterem BE/Trail) auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v8c_v6mid_1h, ohne bestehende Runs zu überschreiben.
-task_status: in Umsetzung
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-4-experiment-v8c-kombinierter-lauf.md
 feature: /features/f18-experiment-v8c-kombinierter-lauf.md
 owner: ai
 freigabe: true
-aktuell: "coder: A25.002–A25.004 parallel (Env-Kombi-Tests, Train-Wiring)"
+aktuell: ""
 ---
 
 # Ziel
 
-Testen und evaluieren von V8C (Kombination aus der gezielten Gate-Logik von V8A und dem späteren/moderateren BE-/Trailing-Schutz von V8B) auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order, 100 Iterationen, Seed 42) im getrennten Run-Ordner `rl_trader/runs/v8c_v6mid_1h`, ohne bestehende Runs (`v2_*` bis `v8b_`, `ko`, `*_1h_15m`) zu überschreiben. Geprüft wird, ob die Kombination MaxDD und KO-Raten (insbesondere bei NVDA, GOOG und V) senkt, ohne OOT-Netto und Gewinner-Trades wie in V7C zu stark auszubremsen.
+Testen und evaluieren von V8C (Kombination aus der gezielten Gate-Logik von V8A und dem späteren/moderateren BE-/Trailing-Schutz von V8B) auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order, 100 Iterationen, Seed 42) im getrennten Run-Ordner `rl_trader/runs/v8c_v6mid_1h`, ohne bestehende Runs (`v2_*` bis `v8b_`, `ko`, `*_1h_15m`) zu überschreiben. Geprüft wird, ob die Kombination MaxDD und KO-Raten (insbesondere bei NVDA, GOOG und V) senkt, ohne OOT-Netto und Gewinner-Trades wie in V7C zu stark auszubremsen. Präzisierung nach dem Lauf: V8C ergänzt gegenüber V8 ausschließlich die nicht blockierende `risk_cycle`-Diagnose; die Handelsmetriken sind konstruktionsbedingt identisch zu V8.
 
 # Akzeptanzkriterien
 
@@ -41,7 +41,7 @@ Red-Green-Refactor: Tests stehen vor der Umsetzung. Bestehende V7-Tests (A15/A16
 - **A25.T1 `v8c_downgrade_arms_later_be`:** `gate_max_mr_ratio` unterhalb des tatsächlichen `entry_mr_ratio` (andere Kriterien gelockert) → `_resolve_lev_gate` = `(2, True, False)` (80x → 60x); BE armiert erst bei ≥ 0.65 Fortschritt (`be_armed_count=1`), nicht bei 0.5; Log-Felder `requested_leverage=80.0`, `leverage=60.0`, `lev_gated=True`, `be_armed=True`.
 - **A25.T2 `v8c_blocked_entry_no_be`:** `gate_block_mr_ratio` ≤ tatsächlicher `entry_mr_ratio` → `_resolve_lev_gate` = `(3, False, True)`; kein Fallback (auch mit `gate_fallback_certs=(60,30)`); `lev_blocked` steigt; kein Trade, leeres `trade_log`; `be_armed_count=0`, `be_stop_count=0`, `trail_updates=0`; Risiko-/Zyklus-Zähler unverändert.
 - **A25.T3 `v8c_later_arming_threshold`:** `be_trigger_progress=0.65`: bei 50 % Fortschritt kein Arming; bei ≥ 65 % Arming (`be_armed_count=1`); `be_fee_cover_usd=15.0` verschiebt das BE-Level messbar gegenüber 20.0 $.
-- **A25.T4 `v8c_less_aggressive_trail`:** `trail_atr=1.5` zieht den Stopp weiter/monoton; Stopp bleibt ≥ engeres 1.0-ATR-Level (weniger Treffer).
+- **A25.T4 `v8c_less_aggressive_trail`:** `trail_atr=1.5` zieht den Stopp weiter/monoton; Stopp bleibt ≤ engeres 1.0-ATR-Level (weiter weg vom Kurs, weniger Treffer).
 - **A25.T5 `v8c_be_stop_uses_effective_leverage`:** Der Break-Even-Stopp des herabgestuften Trades entspricht `be_stop_price(..., leverage=60.0, ...)`, nicht dem angefragten 80x-Level.
 - **A25.T6 `v8c_mid_target_precedence`:** Bei Erreichen des Mid-Targets in derselben Bar schließt `exit_reason="mid_target"`, `be_armed=False`, `be_stop_count=0`; `lev_gated` kann dennoch `True` sein.
 - **A25.T7 `v8c_ko_precedence`:** KO und BE-Stopp in derselben Bar → `exit_reason="knockout"`, `be_stop_hit=False`, `be_armed=True`, `ko_count=1`, `be_stop_count=0`.
@@ -97,7 +97,7 @@ Red-Green-Refactor: Tests stehen vor der Umsetzung. Bestehende V7-Tests (A15/A16
 - `tools/telegram_send.py` (nur Aufruf).
 # Plan (planner, 2026-11-29)
 
-Granulare TDD-Planung für A25 (Experiment V8C). V8C kombiniert die gezielte Gate-Logik von V8A (MR-/KO-Gate auf `entry_mr_ratio`/`ko_dist_atr` statt breitem ATR-Downgrade, plus zustandsbehaftete Risiko-/Zyklus-Diagnose) mit dem späteren/moderateren BE-/Trail-Schutz von V8B (`be_trigger_progress` > 0.5, moderater `be_fee_cover_usd`, moderates `trail_atr`), auf Basis von v6_mid_base. Pakete A25.001–A25.010:
+Granulare TDD-Planung für A25 (Experiment V8C). V8C kombiniert die gezielte Gate-Logik von V8A (MR-/KO-Gate auf `entry_mr_ratio`/`ko_dist_atr` statt breitem ATR-Downgrade, plus zustandsbehaftete Risiko-/Zyklus-Diagnose) mit dem späteren/moderateren BE-/Trail-Schutz von V8B (`be_trigger_progress` > 0.5, moderater `be_fee_cover_usd`, moderates `trail_atr`), auf Basis von v6_mid_base. Präzisierung nach dem Lauf: V8C ergänzt gegenüber V8 ausschließlich die nicht blockierende `risk_cycle`-Diagnose; die Handelsmetriken sind konstruktionsbedingt identisch zu V8. Pakete A25.001–A25.010:
 
 - **A25.001 Baseline-Freeze / Regression (P0/P1)** — keine Prod-Code-Änderung.
   - Testfälle: R1–R5; `pytest rl_trader/tests -q` (127 passed), `py_compile`, P0-Golden, Checksummen, V8A-/V8B-Tests grün.
@@ -165,7 +165,7 @@ Granulare TDD-Planung für A25 (Experiment V8C). V8C kombiniert die gezielte Gat
 **Kritischer Pfad:** A25.001 → A25.002 → A25.004 → A25.006 → A25.007 → A25.008 → A25.009 → A25.010.
 
 **Design-Entscheidungen (A25):**
-- D1: V8C = V8A (gezieltes Gate + Risiko-/Zyklus-Diagnose) + V8B (späterer/moderaterer BE/Trail) aktiv; keine gegenseitige Abschaltung.
+- D1: V8C = V8A (gezieltes Gate + Risiko-/Zyklus-Diagnose) + V8B (späterer/moderaterer BE/Trail) aktiv; keine gegenseitige Abschaltung. Präzisierung nach dem Lauf: Gegenüber V8 ergänzt V8C ausschließlich die nicht blockierende `risk_cycle`-Diagnose; die Handelsmetriken sind konstruktionsbedingt identisch zu V8 (Gate und später BE/Trail waren in V8 bereits vollständig enthalten).
 - D2: Schwellen: Gate V8A (`gate_max_mr_ratio=2.0`, `gate_block_mr_ratio=2.67`) plus V7-Gate 1.0/0.8/3.0 (Fallback 60→30); BE/Trail V8B (`be_trigger_progress=0.65`, `be_fee_cover_usd=15.0`, `trail_atr=1.5`).
 - D3: Basis identisch zu v6_mid_base (`--mid-mode v6 --mid-target-exit --mr-only`, 1Hour, ml4t, 200 $, 10 $/Order, BC 20k/8 Epochen + Anchor 0.5, 100 Iter, Seed 42).
 - D4: Neuer Run-Name `v8c_v6mid_1h` (kein Overwrite bestehender Runs).
@@ -179,4 +179,34 @@ Granulare TDD-Planung für A25 (Experiment V8C). V8C kombiniert die gezielte Gat
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+## 2026-11-29 — A25 abgeschlossen
+
+**A25.001 Baseline-Freeze / Regression (coder):** Ausgangsbasis 127 passed; `py_compile` (`env.py`, `train_rl.py`, `eval_rl.py`) fehlerfrei, P0-Golden unverändert (`EPISODE_SIGNATUR` `9a98563646d172db456409c3d37c7c53b53af2ee`, 170 Trades, Equity 6393.77, Net −3606.23, Fees 3400.0), bestehende Runs per Checksumme unberührt. Nach A23-Nachtests und A25-Integration Endstand **192 passed, 0 failed**. Beleg: Testlauf/`pytest -q`, `py_compile`.
+
+**A25.002 V8C-Env: Kombination Gate + später BE/Trail (coder, Tests only):** Additive Kombinations-Tests A25.T1–A25.T10 in `rl_trader/tests/test_env_v7.py` (Downgrade 80→60, Blockschwelle, Arming ab 0.65, Cover 15 $, Trail 1.5 ATR, effektiver Hebel im BE-Stopp, Mid-/KO-Vorrang, Trail-Monotonie, Reset, Legacy-Bit-Identität); `env.py` blieb unverändert, weil V8 die Mechanismen bereits enthielt. Befund: **V8C ist handelsmetrisch identisch zu V8**. Beleg: Commit `f460719` (T1–T12, 184 passed).
+
+**A25.003 V8C-Env: Risiko-/Zyklus-Diagnose (coder, Tests only):** A25.T11–A25.T12 (Kausalität ohne zukünftige Bars; Reset der Verlust-/KO-Serien und Bars seit Equity-Peak/Drawdown) grün; die `risk_cycle`-Zähler sind rein diagnostisch und ändern die Obs nicht. Beleg: Commit `f460719`.
+
+**A25.004 Train-Wiring V8C (coder):** Preset `v8c` (Gate V8A + später BE/Trail V8B) und CLI-Overrides in `train_rl.py`, Smoke schreibt Checkpoint/Meta/Lernkurve/Log mit `variant="v8c"` und den erwarteten Schwellen (`gate_max_mr_ratio=2.0`, `gate_block_mr_ratio=2.67`, `be_trigger_progress=0.65`, `be_fee_cover_usd=15.0`, `trail_atr=1.5`). Beleg: Commit `03dad9a` (T13–T15, 172 passed im damaligen Lauf).
+
+**A25.005 Eval-Wiring V8C (coder):** Laden der Gate-/BE-Schwellen aus dem Checkpoint, kombinierte Zähler in Gesamt- und Ticker-/Timeframe-Aggregaten, `risk_cycle`-Block und `beStop`-Spalte bei Treffern. Beleg: Commit `531f025` (T16–T19, 188 passed).
+
+**Review A25.002–A25.005 (reviewer):** **FREIGEGEBEN**. Zwei Doku-Präzisierungen (V8C≡V8 ehrlich benennen; AK-T4-Wortlaut) und drei optionale Testschärfungen (T17, T19 sowie T2-Klammer) wurden als Qualitätsmaßnahme notiert; die Testschärfungen laufen separat und sind nicht Voraussetzung für den Abschluss.
+
+**A25.006 Smoke Training & Eval (runner):** 1-Iter-Training (`--iterations 1 --n-envs 2 --rollout 4 --episode-len 32`) und Eval auf synthetischer Serie erzeugen alle Artefakte fehlerfrei (A25.T20/T21).
+
+**A25.007 V8C Full Training (runner):** Run `rl_trader/runs/v8c_v6mid_1h`: 100 Iterationen, Seed 42, CPU, 1Hour/ml4t, 200 $, 10 $/Order, `--variant v8c`; bestehende Runs (`v8_mr_latebe_1h`, `v8a_*`, `v8b_*`) unangetastet, Overwrite-Guard aktiv. Befund: `by_ticker_*` ist **byte-gleich zu V8** — V8C ergänzt nur die nicht blockierende `risk_cycle`-Diagnose. Beleg: `rl_trader/runs/v8c_v6mid_1h/` (lokal, per `.gitignore` nicht versioniert).
+
+**A25.008 Evaluierung (runner):** Eval val/test/oot erzeugt (`eval/eval_metrics.json`, `by_ticker_*`, `by_timeframe_*`, `trades_*`, `per_series_*`, `eval_report.md`).
+
+| Split (Serien) | Return | Net $ | MaxDD | Trades | KOs (Rate) | BE-Stops | lev_gated | lev_blocked |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Val (8) | +0.85 % | +682.81 | 2.57 % | 38 | 11 (28.9 %) | 6 | 28 | 27 |
+| Test (8) | **−1.85 %** | **−1483.45** | **4.10 %** (worst 5.65 %) | 53 | 12 (22.6 %) | 10 | 38 | 29 |
+| OOT (1, AAPL) | **+6.92 %** | **+691.52** | 7.46 % | 32 | 7 (21.9 %) | 5 | 23 | 22 |
+
+Test-Details: Gross −543.45 $, Fees 940 $, Fee/Gross **1.73**; Test je Ticker MSFT −2.47 % (1 KO, 3 BE-Stops), NVDA −1.53 % (**3/4 KOs = 75.0 %**), GOOG −3.47 % (2 KOs), V −4.20 % (1 KO). Das Risikoziel (MaxDD/KO) ist erreicht, der Ertrag nicht. Beleg: `eval/eval_metrics.json`, `by_ticker_{val,test,oot}.csv`, `eval_summary.txt`.
+
+**A25.009 Regime-/KO-Analyse & Report (coder/documenter):** `analyze_regime_atr.py` (read-only) auf dem V8C-Run; V8C-Abschnitt in `rl_trader/reports/v8_variants_1h.md` (§6 V8C, §7 Vergleich, §8 Regime-Notiz NVDA/GOOG/V, §9 Befund), F18-Sektion im `abschlussbericht.md` (23 Figuren, 0 Issues) mit Figur `figures/f18_v8c_net_by_ticker.png`; KB `wissen/features/f18-experiment-v8c-kombinierter-lauf.md`. Befund dort ehrlich dokumentiert: V8C ist numerisch identisch zu V8, weil V8 Gate und späten BE/Trail bereits vollständig enthielt; V8C ergänzt nur die diagnostischen `risk_cycle`-Zähler. Beleg: Commit `5afb032`.
+
+**A25.010 Doku & Abschluss (documenter):** Aufgaben-Status/Ergebnisse, Index, `features.md`, Projekt- und Entscheidungslog aktualisiert. Tests final **192 passed, 0 failed**; `py_compile` OK. Git-Commit/Push obliegt dem PM. Telegram: `config.json` fehlt im Projektroot → Meldung im Chat dokumentiert (analog A21/A24). Offene Testschärfungen: T17/T19 und T2-Klammer (optional, laufen separat).
