@@ -217,4 +217,4 @@ muss erweiterbar bleiben).
 - **Ergebnis:** Feature `f14` Stand aktualisiert (A21 abgeschlossen: Abschlussbericht Vier Bausteine + Generator + `validate_report` grün + 127 Tests). Entscheidungslog: neuer Eintrag A21 (Entscheidung/Begründung/Auswirkung). Projekt-Log: Umsetzung A21/A21.008 protokolliert. Aufgaben-Ergebnisse ergänzt. Push nach GitHub durchgeführt.
 - **Befunde:** `config.json` (Telegram) nicht vorhanden → Telegram-Meldung nicht gesendet (Exit 1, „Konfigurationsdatei 'config.json' nicht gefunden"); Meldung im Chat dokumentiert (Abschlusszusammenfassung).
 - **Offene Punkte:** Keine. (Echte Datenanbindung der Figuren bleibt Follow-up, analog A19.)
-- **Belege:** `wissen/features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md`, `wissen/entscheidungen/log.md`, `wissen/log.md`, `wissen/aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md`, Commit (siehe Git-Log).
+- **Belege:** `wissen/features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md`, `wissen/entscheidungen/log.md`, `wissen/log.md`, `wissen/aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md`, Commit `d72191d` (gepusht nach origin/main).
