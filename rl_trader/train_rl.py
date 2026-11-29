@@ -434,6 +434,10 @@ def parse_args():
                    help="KO/V7A: maximales ATR-Perzentil (Hitze-Regime).")
     p.add_argument("--gate-max-dist-atr", type=float, default=None,
                    help="KO/V7A: maximaler |SMA80-Abstand| in ATR.")
+    p.add_argument("--gate-max-mr-ratio", type=float, default=None,
+                   help="KO/V8: maximales entry_mr_ratio für 80x (darüber Downgrade).")
+    p.add_argument("--gate-block-mr-ratio", type=float, default=None,
+                   help="KO/V8: Blockschwelle entry_mr_ratio (ab hier kein Trade).")
     p.add_argument("--gate-fallback-certs", default=None,
                    help="KO/V7A: CSV der Rückfall-Hebel, z. B. 60,30.")
     p.add_argument("--be-trigger-progress", type=float, default=None,
@@ -533,10 +537,15 @@ VARIANT_PRESETS: Dict[str, Dict[str, object]] = {
     "v7a": {"lev_gate": True},
     "v7b": {"be_trail": True},
     "v7c": {"lev_gate": True, "be_trail": True},
+    "v8": {"lev_gate": True, "be_trail": True,
+           "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+           "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
+           "trail_atr": 1.5},
 }
 
 V7_FLAG_NAMES = ("lev_gate", "gate_high_lev", "gate_min_ko_atr",
                  "gate_max_atr_pct", "gate_max_dist_atr", "gate_fallback_certs",
+                 "gate_max_mr_ratio", "gate_block_mr_ratio",
                  "be_trail", "be_trigger_progress", "be_fee_cover_usd",
                  "trail_atr")
 
@@ -548,6 +557,8 @@ V7_FLAG_DEFAULTS: Dict[str, object] = {
     "gate_max_atr_pct": 0.8,
     "gate_max_dist_atr": 3.0,
     "gate_fallback_certs": (60.0, 30.0),
+    "gate_max_mr_ratio": 99.0,
+    "gate_block_mr_ratio": 99.0,
     "be_trail": False,
     "be_trigger_progress": 0.5,
     "be_fee_cover_usd": 20.0,

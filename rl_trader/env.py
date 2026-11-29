@@ -1026,6 +1026,8 @@ class KOTradingEnv(gym.Env):
         gate_max_atr_pct: float = 0.80,
         gate_max_dist_atr: float = 3.0,
         gate_fallback_certs: Optional[Sequence[float]] = (60.0, 30.0),
+        gate_max_mr_ratio: float = 99.0,
+        gate_block_mr_ratio: float = 99.0,
         be_trail: bool = False,
         be_trigger_progress: float = 0.5,
         be_fee_cover_usd: float = 20.0,
@@ -1096,6 +1098,8 @@ class KOTradingEnv(gym.Env):
         self.gate_max_dist_atr = float(gate_max_dist_atr)
         self.gate_fallback_certs = (tuple(float(v) for v in gate_fallback_certs)
                                     if gate_fallback_certs else None)
+        self.gate_max_mr_ratio = float(gate_max_mr_ratio)
+        self.gate_block_mr_ratio = float(gate_block_mr_ratio)
         self.be_trail = bool(be_trail)
         self.be_trigger_progress = float(be_trigger_progress)
         self.be_fee_cover_usd = float(be_fee_cover_usd)
@@ -1579,8 +1583,9 @@ class KOTradingEnv(gym.Env):
                 return i
         return None
 
-    def _lev_gate_allows(self, idx: int, cert_idx: int) -> bool:
-        """Drei kausale Kriterien für einen Hochhebel-Einstieg."""
+    def _lev_gate_allows(self, idx: int, cert_idx: int,
+                        size_idx: int = 0, direction: int = 0) -> bool:
+        """Kausale Kriterien für einen Hochhebel-Einstieg (V7A + V8 MR-Gate)."""
         s = self.series
         assert s is not None
         atr = self._atr_at(idx)
@@ -1591,6 +1596,9 @@ class KOTradingEnv(gym.Env):
         if self._atr_percentile(idx) > self.gate_max_atr_pct:
             return False
         if abs(float(s.market[idx, 5])) > self.gate_max_dist_atr:
+            return False
+        _, _, mr_ratio, _ = self._entry_edge(idx, cert_idx, size_idx, direction)
+        if mr_ratio > self.gate_max_mr_ratio:
             return False
         return True
 
@@ -1607,7 +1615,10 @@ class KOTradingEnv(gym.Env):
             return cert_idx, False, False
         if self.cert_leverages[cert_idx] < self.gate_high_lev:
             return cert_idx, False, False
-        if self._lev_gate_allows(idx, cert_idx):
+        _, _, mr_ratio, _ = self._entry_edge(idx, cert_idx, size_idx, direction)
+        if mr_ratio >= self.gate_block_mr_ratio:
+            return cert_idx, False, True
+        if self._lev_gate_allows(idx, cert_idx, size_idx, direction):
             return cert_idx, False, False
         for fallback_lev in self.gate_fallback_certs or ():
             fallback_idx = self._cert_idx_for_leverage(fallback_lev)

@@ -1261,6 +1261,8 @@ def main():
     gate_max_dist_atr = float(cfg.get("gate_max_dist_atr", 3.0))
     gate_fallback_certs = _parse_optional_float_list(
         cfg.get("gate_fallback_certs", (60.0, 30.0)))
+    gate_max_mr_ratio = float(cfg.get("gate_max_mr_ratio", 99.0))
+    gate_block_mr_ratio = float(cfg.get("gate_block_mr_ratio", 99.0))
     be_trail = bool(cfg.get("be_trail", False))
     be_trigger_progress = float(cfg.get("be_trigger_progress", 0.5))
     be_fee_cover_usd = float(cfg.get("be_fee_cover_usd", 20.0))
@@ -1289,6 +1291,7 @@ def main():
             log(f"V7: lev_gate={lev_gate} gate={gate_high_lev:.0f}x "
                 f"ko_atr={gate_min_ko_atr:.2f} atr_pct={gate_max_atr_pct:.2f} "
                 f"dist_atr={gate_max_dist_atr:.2f} "
+                f"mr_ratio={gate_max_mr_ratio:.2f}/{gate_block_mr_ratio:.2f} "
                 f"fallback={list(gate_fallback_certs) if gate_fallback_certs else None} "
                 f"be_trail={be_trail} trigger={be_trigger_progress:.2f} "
                 f"cover=${be_fee_cover_usd:.0f} trail_atr={trail_atr:.2f}")
@@ -1354,6 +1357,8 @@ def main():
             gate_max_atr_pct=gate_max_atr_pct,
             gate_max_dist_atr=gate_max_dist_atr,
             gate_fallback_certs=gate_fallback_certs,
+            gate_max_mr_ratio=gate_max_mr_ratio,
+            gate_block_mr_ratio=gate_block_mr_ratio,
             be_trail=be_trail,
             be_trigger_progress=be_trigger_progress,
             be_fee_cover_usd=be_fee_cover_usd,
