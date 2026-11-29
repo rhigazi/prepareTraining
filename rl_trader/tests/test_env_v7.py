@@ -1067,3 +1067,322 @@ def test_a18_t8_combined_legacy_bit_identity():
     assert float(gold.equity) == pytest.approx(EPISODE_EQUITY, rel=1e-9)
     assert float(gold.net_pnl) == pytest.approx(EPISODE_NET_PNL, rel=1e-9)
     assert float(gold.total_fees) == pytest.approx(EPISODE_FEES, rel=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# A24.T1–A24.T11: V8B späterer/moderaterer BE/Trail (A24.002)
+# ---------------------------------------------------------------------------
+# V8B verwendet die vorhandene BE/Trail-Infrastruktur mit späteren bzw.
+# moderateren Schwellen: ``be_trigger_progress=0.65``,
+# ``be_fee_cover_usd=15.0``, ``trail_atr=1.5`` und ``lev_gate=False``.
+V8B_TRIGGER_PROGRESS = 0.65
+V8B_FEE_COVER_USD = 15.0
+V8B_TRAIL_ATR = 1.5
+
+
+def _v8b_env(**kwargs) -> KOTradingEnv:
+    """V6-Ziel-Env mit den V8B-Schwellen (später/moderater, ohne Gate)."""
+    kwargs.setdefault("be_trail", True)
+    kwargs.setdefault("be_trigger_progress", V8B_TRIGGER_PROGRESS)
+    kwargs.setdefault("be_fee_cover_usd", V8B_FEE_COVER_USD)
+    kwargs.setdefault("trail_atr", V8B_TRAIL_ATR)
+    kwargs.setdefault("lev_gate", False)
+    return _be_env(**kwargs)
+
+
+def test_a24_t1_v8b_defaults_neutral():
+    """A24.T1: Defaults neutral, BE/Trail-Flags ändern die Obs nicht."""
+    env = _be_env()
+    assert env.be_trail is False
+    assert env.be_trigger_progress == 0.5
+    assert env.be_fee_cover_usd == 20.0
+    assert env.trail_atr == 1.0
+    assert env.lev_gate is False
+    assert env.be_active is False and env.be_stop == 0.0
+    assert (env.be_armed_count, env.be_stop_count, env.trail_updates) == (0, 0, 0)
+
+    legacy = _env()
+    assert legacy.obs_dim == 60
+    assert legacy._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (3, False, False)
+
+    v8b = _v8b_env()
+    assert v8b.be_trail is True
+    assert v8b.be_trigger_progress == V8B_TRIGGER_PROGRESS
+    assert v8b.be_fee_cover_usd == V8B_FEE_COVER_USD
+    assert v8b.trail_atr == V8B_TRAIL_ATR
+    assert v8b.lev_gate is False
+    # Nur der V6-Zielblock (8 Werte) wächst; BE/Trail selbst bleibt obs-neutral.
+    assert v8b.obs_dim == 68
+    assert v8b.obs_dim == _be_env(be_trail=False).obs_dim
+    assert v8b._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (3, False, False)
+
+
+def test_a24_t2_v8b_later_arming():
+    """A24.T2: Bei 50 % kein Arming, ab 65 % Fortschritt wird armiert."""
+    env = _v8b_env(levels={60: 101.5, 61: 102.0, 62: 102.1})
+    _enter(env)
+    assert env._mid_progress(101.5) == pytest.approx(0.5)
+    assert env._mid_progress(102.0) >= env.be_trigger_progress
+
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is False and env.be_armed_count == 0
+    assert env.be_stop == 0.0
+
+    env.idx = 61
+    env.step(0)
+    assert env.position == 1 and env.trade_log == []
+    assert env.be_active is True
+    assert env.be_armed_count == 1
+    assert env.trail_updates == 0          # Arming-Level liegt über dem Trail
+    assert env.be_stop == pytest.approx(_be_level(env))
+    assert env.entry_price < env.be_stop <= float(env.series.close[61])
+
+
+def test_a24_t3_v8b_no_arming_below_threshold():
+    """A24.T3: Fortschritt unter 0.65 armiert nicht (auch knapp darunter)."""
+    env = _v8b_env(levels={60: 101.4, 61: 101.92, 62: 101.0})
+    _enter(env)
+    for j, price in ((60, 101.4), (61, 101.92)):
+        assert env._mid_progress(price) < env.be_trigger_progress
+        env.idx = j
+        env.step(0)
+        assert env.be_active is False
+        assert env.be_armed_count == 0
+        assert env.be_stop == 0.0
+
+    assert env.position == 1 and env.trade_log == []
+    assert env.be_stop_count == 0 and env.trail_updates == 0
+
+
+def test_a24_t4_v8b_moderate_cover():
+    """A24.T4: 15 $ Cover ergibt einen kleineren BE-Puffer als 20/30 $."""
+    stops = {}
+    for cover in (V8B_FEE_COVER_USD, 20.0, 30.0):
+        env = _v8b_env(levels={60: 102.0, 61: 102.0}, trail_atr=0.0,
+                       be_fee_cover_usd=cover)
+        _enter(env)
+        env.idx = 60
+        env.step(0)
+        assert env.be_active is True and env.be_armed_count == 1
+        stops[cover] = env.be_stop
+        # Der Clamp greift nicht: Stopp ist exakt das Rechenniveau.
+        assert env.be_stop == pytest.approx(_be_level(env))
+        assert env.be_stop > env.entry_price
+
+    assert stops[V8B_FEE_COVER_USD] < stops[20.0] < stops[30.0]
+    assert (stops[V8B_FEE_COVER_USD] - 100.0) < (stops[20.0] - 100.0)
+    # Direkte Rechnung bestätigt das monotone Puffer-Verhalten.
+    direkt = [be_stop_price(100.0, 22.0, 200.0, 20.0, 1, cover)
+              for cover in (15.0, 20.0, 30.0)]
+    assert direkt[0] < direkt[1] < direkt[2]
+
+
+def test_a24_t5_v8b_wider_trail():
+    """A24.T5: 1.5 ATR trailen weiter als 1.0 ATR; ``trail_updates`` zählt."""
+    levels = {60: 107.0, 61: 107.5, 62: 108.0, 63: 108.2}
+    stops = {}
+    for trail in (V8B_TRAIL_ATR, 1.0):
+        env = _v8b_env(levels=levels, mid_frac=0.10, trail_atr=trail)
+        _enter(env)
+        env.idx = 60
+        env.step(0)
+        assert env.be_active is True and env.be_armed_count == 1
+        assert env.trail_updates == 1      # Arming zieht sofort nach
+
+        s = [env.be_stop]
+        for j in (61, 62):
+            env.idx = j
+            env.step(0)
+            s.append(env.be_stop)
+            assert env.be_stop <= float(env.series.close[j])
+
+        stops[trail] = s
+        assert env.position == 1 and env.trade_log == []
+        assert all(b >= a for a, b in zip(s, s[1:]))
+        assert s[-1] > s[0]
+        # Arming plus jeder echte Anstieg zählt genau eine Aktualisierung.
+        assert env.trail_updates == 1 + sum(1 for a, b in zip(s, s[1:]) if b > a)
+
+    assert all(w < n for w, n in zip(stops[V8B_TRAIL_ATR], stops[1.0]))
+
+
+def test_a24_t6_v8b_monotonic_trail():
+    """A24.T6: Long steigt nur, Short fällt nur; ``trail_atr=0`` friert ein."""
+    long_levels = {60: 106.6, 61: 107.5, 62: 107.2, 63: 108.0, 64: 108.2}
+    env = _v8b_env(levels=long_levels, mid_frac=0.10)
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    long_stops = [env.be_stop]
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        long_stops.append(env.be_stop)
+        assert env.be_stop <= float(env.series.close[j])
+    assert all(b >= a for a, b in zip(long_stops, long_stops[1:]))
+    assert long_stops[-1] > long_stops[0]
+    assert env.trail_updates == 1 + sum(
+        1 for a, b in zip(long_stops, long_stops[1:]) if b > a)
+    assert env.position == 1
+
+    short_levels = {60: 93.4, 61: 92.8, 62: 93.0, 63: 92.5, 64: 92.3}
+    env = _v8b_env(levels=short_levels, mid_frac=0.10)
+    _enter(env, direction=-1)
+    env.idx = 60
+    env.step(0)
+    short_stops = [env.be_stop]
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        short_stops.append(env.be_stop)
+        assert env.be_stop >= float(env.series.close[j])
+    assert all(b <= a for a, b in zip(short_stops, short_stops[1:]))
+    assert short_stops[-1] < short_stops[0]
+    assert env.trail_updates == 1 + sum(
+        1 for a, b in zip(short_stops, short_stops[1:]) if b < a)
+    assert env.position == -1
+
+    # ``trail_atr=0.0`` schaltet das Nachziehen ab: Stopp bleibt auf BE-Level.
+    flat = _v8b_env(levels={60: 106.6, 61: 107.5, 62: 108.0, 63: 108.2},
+                    mid_frac=0.10, trail_atr=0.0)
+    _enter(flat)
+    flat.idx = 60
+    flat.step(0)
+    level = flat.be_stop
+    assert level == pytest.approx(_be_level(flat))
+    for j in (61, 62):
+        flat.idx = j
+        flat.step(0)
+        assert flat.be_stop == pytest.approx(level)
+    assert flat.trail_updates == 0
+    assert flat.be_active is True and flat.position == 1
+
+
+def test_a24_t7_v8b_ko_precedence():
+    """A24.T7: KO und BE-Stopp derselben Bar -> KO gewinnt, kein BE-Zähler."""
+    env = _v8b_env(levels={60: 102.0, 61: 102.1},
+                   lows={61: 101.9, 62: 90.0})
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True and env.be_armed_count == 1
+
+    env.idx = 61
+    info = env.step(0)[4]
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "knockout"
+    assert trade["knockout"] is True
+    assert trade["be_stop_hit"] is False
+    assert trade["be_armed"] is True       # Stopp war armiert, KO gewinnt
+    assert env.ko_count == 1
+    assert env.be_stop_count == 0
+    assert info["knockout_count"] == 1
+    assert info["be_stop_count"] == 0
+    assert info["be_armed_count"] == 1
+
+
+def test_a24_t8_v8b_mid_target_precedence():
+    """A24.T8: Mid-Target-Exit derselben Bar verhindert das Arming."""
+    env = _v8b_env(levels={60: 103.0})
+    _enter(env)
+    assert env._mid_progress(103.0) >= env.be_trigger_progress
+
+    env.idx = 60
+    env.step(0)
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "mid_target"
+    assert trade["mid_exit"] is True
+    assert trade["be_armed"] is False
+    assert trade["be_stop_price"] == 0.0
+    assert trade["be_stop_hit"] is False
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.be_active is False and env.be_stop == 0.0
+
+
+def test_a24_t9_v8b_reset_clears():
+    """A24.T9: ``reset()`` setzt BE-Zähler und -Zustand zurück."""
+    env = _v8b_env(levels={60: 102.0, 61: 102.0})
+    _enter(env)
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True
+    assert env.be_stop > 0.0 and env.be_armed_count == 1
+
+    env.be_stop_count = 2
+    env.trail_updates = 3
+    env.reset(seed=0)
+    assert (env.be_armed_count, env.be_stop_count, env.trail_updates) == (0, 0, 0)
+    assert env.be_active is False and env.be_stop == 0.0
+
+    info = env.step(0)[4]
+    assert info["be_armed_count"] == 0
+    assert info["be_stop_count"] == 0
+    assert info["trail_updates"] == 0
+
+
+def test_a24_t10_v8b_legacy_bit_identity():
+    """A24.T10: ``be_trail=False`` (trotz V8B-Schwellen) reproduziert P0."""
+    gold = KOTradingEnv(series_pool=_pool(), profiles=("ml4t",),
+                        episode_len=200, random_start=False, seed=0,
+                        lev_gate=False, be_trail=False,
+                        be_trigger_progress=V8B_TRIGGER_PROGRESS,
+                        be_fee_cover_usd=V8B_FEE_COVER_USD,
+                        trail_atr=V8B_TRAIL_ATR)
+    obs, _ = gold.reset(seed=0)
+    rng = np.random.default_rng(42)
+    done = False
+    while not done:
+        obs, _reward, done, _truncated, _info = gold.step(
+            int(rng.integers(gold.n_actions)))
+
+    zeilen = []
+    for trade in gold.trade_log:
+        zeilen.append("|".join([
+            str(trade["entry_idx"]),
+            str(trade["exit_idx"]),
+            str(trade["direction"]),
+            str(trade["cert_idx"]),
+            str(trade["size_idx"]),
+            trade["exit_reason"],
+            f'{trade["net_pnl_usd"]:.6f}',
+            f'{trade["gross_pnl_usd"]:.6f}',
+            f'{trade["entry_price"]:.6f}',
+            f'{trade["exit_price"]:.6f}',
+        ]))
+    signatur = hashlib.sha1("\n".join(zeilen).encode("utf-8")).hexdigest()
+
+    assert signatur == EPISODE_SIGNATUR
+    assert len(gold.trade_log) == EPISODE_TRADES
+    assert float(gold.equity) == pytest.approx(EPISODE_EQUITY, rel=1e-9)
+    assert float(gold.net_pnl) == pytest.approx(EPISODE_NET_PNL, rel=1e-9)
+    assert float(gold.total_fees) == pytest.approx(EPISODE_FEES, rel=1e-9)
+    assert gold.be_armed_count == 0 and gold.be_stop_count == 0
+    assert gold.trail_updates == 0
+    assert all(t["be_armed"] is False for t in gold.trade_log)
+    assert all(t["be_stop_price"] == 0.0 for t in gold.trade_log)
+    assert all(t["be_stop_hit"] is False for t in gold.trade_log)
+    assert obs.shape == (60,)
+
+
+def test_a24_t11_v8b_no_gate_counters():
+    """A24.T11: ``lev_gate=False`` zählt nicht und loggt keine Gate-Effekte."""
+    for direction in (1, -1):
+        env = _env(lev_gate=False)
+        assert env._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (3, False, False)
+
+        env.idx = ENTRY_IDX
+        info = env.step(
+            env.action_for_direction(direction, cert_idx=3, size_idx=0))[4]
+        assert env.position == direction
+        assert env.cert_idx == 3 and env.leverage == 80.0
+        assert env.lev_gated == 0 and env.lev_blocked == 0
+        assert info["lev_gated"] == 0 and info["lev_blocked"] == 0
+
+        env.step(1)
+        trade = env.trade_log[-1]
+        assert trade["leverage"] == 80.0
+        assert trade["cert_idx"] == trade["requested_cert_idx"] == 3
+        assert trade["lev_gated"] is False
+        # Keine zusätzlichen Gate-Spalten im Trade-Log.
+        assert not [k for k in trade if k.startswith("gate_")]

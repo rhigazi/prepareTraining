@@ -84,6 +84,8 @@ def test_t72_variant_presets_setzen_das_passende_buendel(monkeypatch):
         "v8a": {"lev_gate": True, "risk_cycle": True,
                 "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
                 "be_trail": False},
+        "v8b": {"be_trail": True, "be_trigger_progress": 0.65,
+                "be_fee_cover_usd": 15.0, "trail_atr": 1.5},
     }
 
     erwartet = {
@@ -249,3 +251,100 @@ def test_a18_t12_combined_run_overwrite_guard(tmp_path):
     assert "nicht überschrieben" in meldung
     assert "allow-run-overwrite" in meldung
     assert (run_dir / "checkpoint.pt").read_bytes() == b"alter-checkpoint"
+
+
+# ---------------------------------------------------------------------------
+# V8B-Wiring (A24.T12–A24.T15): späterer/moderaterer BE/Trail-Schutz
+# ---------------------------------------------------------------------------
+def test_a24_t12_v8b_preset_present():
+    """A24.T12: ``VARIANT_PRESETS["v8b"]`` bündelt den späteren BE/Trail-Schutz."""
+    assert train_rl.VARIANT_PRESETS["v8b"] == {
+        "be_trail": True,
+        "be_trigger_progress": 0.65,
+        "be_fee_cover_usd": 15.0,
+        "trail_atr": 1.5,
+    }
+    # Kein Hebel-Gate im Preset -> ``lev_gate`` bleibt auf dem Default ``False``.
+    assert "lev_gate" not in train_rl.VARIANT_PRESETS["v8b"]
+    assert "risk_cycle" not in train_rl.VARIANT_PRESETS["v8b"]
+
+    # Die bestehenden Presets bleiben unverändert.
+    assert train_rl.VARIANT_PRESETS["v7a"] == {"lev_gate": True}
+    assert train_rl.VARIANT_PRESETS["v7b"] == {"be_trail": True}
+    assert train_rl.VARIANT_PRESETS["v7c"] == {"lev_gate": True, "be_trail": True}
+    assert train_rl.VARIANT_PRESETS["v8a"]["be_trail"] is False
+
+
+def test_a24_t13_v8b_smoke_schreibt_artefakte_und_flags(monkeypatch, tmp_path):
+    """A24.T13: Smoke ``--variant v8b`` schreibt Artefakte und V8B-Schwellen."""
+    _run_main(monkeypatch, tmp_path, _smoke_argv("v8b_smoke", ["--variant", "v8b"]))
+
+    run_dir = tmp_path / "runs" / "v8b_smoke"
+    for name in ("checkpoint.pt", "train_meta.json", "learning_curve.csv",
+                 "learning_curve.png", "training_run.log"):
+        assert (run_dir / name).is_file(), f"{name} fehlt"
+
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+    log_text = (run_dir / "training_run.log").read_text()
+    assert "V8B: later_be_trail=on" in log_text
+
+    for cfg in (checkpoint["config"], meta["config"]):
+        assert cfg["variant"] == "v8b"
+        assert cfg["lev_gate"] is False
+        assert cfg["be_trail"] is True
+        assert cfg["be_trigger_progress"] == pytest.approx(0.65)
+        assert cfg["be_fee_cover_usd"] == pytest.approx(15.0)
+        assert cfg["trail_atr"] == pytest.approx(1.5)
+        # V6-Basis und neutrale Gate-Schwellen bleiben unberührt.
+        assert cfg["mid_mode"] == "v6"
+        assert cfg["gate_min_ko_atr"] == pytest.approx(1.0)
+        assert cfg["risk_cycle"] is False
+
+
+def test_a24_t14_v8b_cli_override_gewinnt_gegen_preset(monkeypatch, tmp_path):
+    """A24.T14: Explizite BE-Flags überschreiben das v8b-Preset."""
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v8b",
+        "--be-trigger-progress", "0.75", "--be-fee-cover-usd", "18",
+        "--trail-atr", "1.2", "--lev-gate",
+    ])
+    args = train_rl.parse_args()
+    train_rl.resolve_v7_flags(args)
+    assert args.be_trail is True                      # aus Preset
+    assert args.be_trigger_progress == pytest.approx(0.75)   # explizit
+    assert args.be_fee_cover_usd == pytest.approx(18.0)      # explizit
+    assert args.trail_atr == pytest.approx(1.2)              # explizit
+    assert args.lev_gate is True                      # explizit ergänzt
+
+    # Die Overrides landen auch in Config/Meta des Runs.
+    _run_main(monkeypatch, tmp_path, _smoke_argv("v8b_override", [
+        "--variant", "v8b",
+        "--be-trigger-progress", "0.75", "--be-fee-cover-usd", "18",
+        "--trail-atr", "1.2", "--lev-gate",
+    ]))
+
+    run_dir = tmp_path / "runs" / "v8b_override"
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+    for cfg in (checkpoint["config"], meta["config"]):
+        assert cfg["variant"] == "v8b"
+        assert cfg["be_trail"] is True
+        assert cfg["lev_gate"] is True
+        assert cfg["be_trigger_progress"] == pytest.approx(0.75)
+        assert cfg["be_fee_cover_usd"] == pytest.approx(18.0)
+        assert cfg["trail_atr"] == pytest.approx(1.2)
+
+
+@pytest.mark.parametrize("extra", [
+    ["--variant", "v8b"],
+    ["--be-trail"],
+    ["--be-trigger-progress", "0.65"],
+    ["--be-fee-cover-usd", "15"],
+    ["--trail-atr", "1.5"],
+])
+def test_a24_t15_v8b_requires_ko_env(monkeypatch, extra):
+    """A24.T15: ``--variant v8b`` bzw. BE-Flags verlangen ``--env ko``."""
+    monkeypatch.setattr("sys.argv", ["train_rl.py", "--env", "classic", *extra])
+    with pytest.raises(ValueError, match="--env ko"):
+        train_rl.main()

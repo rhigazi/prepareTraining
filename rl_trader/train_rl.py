@@ -547,6 +547,9 @@ VARIANT_PRESETS: Dict[str, Dict[str, object]] = {
     "v8a": {"lev_gate": True, "risk_cycle": True,
             "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
             "be_trail": False},
+    # V8B (A24): späterer/moderaterer BE/Trail-Schutz ohne Hebel-Gate.
+    "v8b": {"be_trail": True, "be_trigger_progress": 0.65,
+            "be_fee_cover_usd": 15.0, "trail_atr": 1.5},
 }
 
 V7_FLAG_NAMES = ("lev_gate", "gate_high_lev", "gate_min_ko_atr",
@@ -616,15 +619,24 @@ def unused_v7_flags(env_cls) -> List[str]:
 
 def main():
     args = parse_args()
+    # Sentinel vor der Preset-Auflösung: explizite BE-Schwellen brauchen --env ko.
+    explicit_be_flags = [
+        name for name in ("be_trigger_progress", "be_fee_cover_usd", "trail_atr")
+        if getattr(args, name) is not None
+    ]
     resolve_v7_flags(args)
     if args.env != "ko" and args.mid_mode != "legacy":
         raise ValueError(
             f"--mid-mode {args.mid_mode!r} erfordert --env ko: die V6-Mitte "
             "(mid_targets) lebt in KOTradingEnv.")
-    if args.env != "ko" and (args.variant or args.lev_gate or args.be_trail):
+    if args.env != "ko" and (args.variant or args.lev_gate or args.be_trail
+                             or explicit_be_flags):
+        hinweis = (", ".join(explicit_be_flags) if explicit_be_flags else
+                   "--be-trigger-progress, --be-fee-cover-usd, --trail-atr")
         raise ValueError(
-            f"--variant {args.variant!r} bzw. --lev-gate/--be-trail erfordern "
-            "--env ko: die V7-Varianten leben in KOTradingEnv.")
+            f"--variant {args.variant!r} bzw. --lev-gate/--be-trail und die "
+            f"BE-Schwellen ({hinweis}) erfordern --env ko: die V7-Varianten "
+            "leben in KOTradingEnv.")
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.set_num_threads(max(1, min(8, os.cpu_count() or 1)))
@@ -727,6 +739,10 @@ def main():
             f"fallback={args.gate_fallback_certs}) "
             f"be(trigger={args.be_trigger_progress},cover=${args.be_fee_cover_usd},"
             f"trail_atr={args.trail_atr})")
+        if args.variant == "v8b":
+            log(f"V8B: later_be_trail=on lev_gate={args.lev_gate} "
+                f"trigger={args.be_trigger_progress} "
+                f"cover=${args.be_fee_cover_usd} trail_atr={args.trail_atr}")
     else:
         EnvClass = TradingEnv
         env_kwargs = dict(

@@ -75,6 +75,31 @@ def latest_run() -> str:
     return os.path.dirname(runs[-1])
 
 
+EVAL_ARTIFACTS = ("eval_metrics.json", "eval_report.md", "eval_run.log")
+
+
+def ensure_eval_dir(out_dir: str, allow_overwrite: bool = False) -> str:
+    """Legt ``out_dir`` an und schützt bestehende Eval-Artefakte.
+
+    Der ``checkpoint.pt`` im Run-Verzeichnis ist die Eingabe der Evaluierung
+    und bleibt unberührt; geschützt werden die Eval-Ausgaben
+    (:data:`EVAL_ARTIFACTS`). Existiert dort bereits ein Artefakt, bricht der
+    Aufruf ohne ``allow_overwrite`` mit ``FileExistsError`` ab, bevor
+    Logdateien geöffnet oder Ergebnisse überschrieben werden.
+    """
+    vorhanden = [name for name in EVAL_ARTIFACTS
+                 if os.path.exists(os.path.join(out_dir, name))]
+    if vorhanden and not allow_overwrite:
+        raise FileExistsError(
+            f"Eval-Verzeichnis {out_dir!r} enthält bereits "
+            f"{', '.join(vorhanden)}; bestehende Eval-Ergebnisse werden nicht "
+            "überschrieben. Wähle ein anderes --out-dir oder setze "
+            "--allow-run-overwrite."
+        )
+    os.makedirs(out_dir, exist_ok=True)
+    return out_dir
+
+
 # ---------------------------------------------------------------------------
 # Episode execution
 # ---------------------------------------------------------------------------
@@ -1002,6 +1027,37 @@ def v7_report_block(split: str, aggs: Dict[str, dict], lev_gate: bool,
     return ["```", format_ko_v7_table(split, aggs), "```", ""]
 
 
+def format_ko_v8b_table(split: str, aggs: Dict[str, dict],
+                        be_trigger_progress: float,
+                        be_fee_cover_usd: float, trail_atr: float) -> str:
+    """V8B-Block: später/moderater BE/Trail mit den geladenen Schwellen."""
+    lines = [f"\n--- {split.upper()} V8B BE/Trail (KO) ---",
+             f"trigger={be_trigger_progress:.2f} "
+             f"cover=${be_fee_cover_usd:.0f} trail={trail_atr:.2f} ATR"]
+    header = (f"{'method':<16} {'beArmed':>8} {'beStop':>7} {'stop%':>6}")
+    lines.append(header)
+    for method, a in aggs.items():
+        lines.append(
+            f"{method:<16} {a.get('be_armed_count', 0):>8d} "
+            f"{a.get('be_stop_count', 0):>7d} "
+            f"{a.get('be_stop_rate', 0.0)*100:>5.1f}%"
+        )
+    return "\n".join(lines)
+
+
+def v8b_report_block(split: str, aggs: Dict[str, dict], be_trail: bool,
+                     be_trigger_progress: float, be_fee_cover_usd: float,
+                     trail_atr: float) -> List[str]:
+    """Markdown-Zeilen des V8B-Blocks; ohne ``be_trail`` leer."""
+    if not be_trail:
+        return []
+    return ["V8B späterer/moderater BE/Trail (V8B):",
+            "```",
+            format_ko_v8b_table(split, aggs, be_trigger_progress,
+                                be_fee_cover_usd, trail_atr),
+            "```", ""]
+
+
 def format_ko_risk_table(split: str, aggs: Dict[str, dict]) -> str:
     lines = [f"\n--- {split.upper()} V8A Risiko/Zyklus (KO) ---"]
     header = (f"{'method':<16} {'lossStreak':>11} {'koStreak':>9} "
@@ -1212,6 +1268,10 @@ def parse_args():
     p.add_argument("--min-conf", type=float, default=0.0)
     p.add_argument("--device", default="cpu")
     p.add_argument("--out-dir", default=None)
+    p.add_argument("--allow-run-overwrite", action="store_true",
+                   help="Erlaubt das Überschreiben bestehender Eval-Artefakte "
+                        "(eval_metrics.json/eval_report.md/eval_run.log) im "
+                        "Zielverzeichnis.")
     return p.parse_args()
 
 
@@ -1236,7 +1296,7 @@ def main():
     if not os.path.isfile(os.path.join(run_dir, "checkpoint.pt")):
         raise FileNotFoundError(f"No checkpoint in {run_dir}")
     out_dir = args.out_dir or os.path.join(run_dir, "eval")
-    os.makedirs(out_dir, exist_ok=True)
+    ensure_eval_dir(out_dir, allow_overwrite=args.allow_run_overwrite)
     log_path = os.path.join(out_dir, "eval_run.log")
     log_file = open(log_path, "w")
 
@@ -1360,6 +1420,10 @@ def main():
                 f"fallback={list(gate_fallback_certs) if gate_fallback_certs else None} "
                 f"be_trail={be_trail} trigger={be_trigger_progress:.2f} "
                 f"cover=${be_fee_cover_usd:.0f} trail_atr={trail_atr:.2f}")
+        if be_trail:
+            log(f"V8B: be_trigger_progress={be_trigger_progress:.2f} "
+                f"be_fee_cover_usd=${be_fee_cover_usd:.0f} "
+                f"trail_atr={trail_atr:.2f} lev_gate={lev_gate}")
     else:
         log(f"costs={cost_bps}bps + {slippage_bps}bps slippage")
 
@@ -1632,6 +1696,11 @@ def main():
                       f"Trigger {be_trigger_progress:.2f}, "
                       f"Fee-Cover ${be_fee_cover_usd:.0f}, "
                       f"Trail {trail_atr:.2f} ATR")
+        if be_trail:
+            md.append(f"- V8B late break-even: be_trail {be_trail}, "
+                      f"trigger {be_trigger_progress:.2f}, "
+                      f"fee-cover ${be_fee_cover_usd:.0f}, "
+                      f"trail {trail_atr:.2f} ATR, lev_gate {lev_gate}")
     else:
         md.append(f"- Costs: {cost_bps:.1f} bps + {slippage_bps:.1f} bps slippage")
     md.append(f"- High-confidence threshold: {args.high_conf:.2f}")
@@ -1663,6 +1732,9 @@ def main():
             md.append("")
             md.extend(v6_report_block(split, aggs, mid_mode))
             md.extend(v7_report_block(split, aggs, lev_gate, be_trail))
+            md.extend(v8b_report_block(split, aggs, be_trail,
+                                       be_trigger_progress,
+                                       be_fee_cover_usd, trail_atr))
             md.extend(risk_report_block(split, aggs, risk_cycle))
         md.append(f"![equity](equity_{split}.png)")
         md.append(f"![drawdown](drawdown_{split}.png)")
