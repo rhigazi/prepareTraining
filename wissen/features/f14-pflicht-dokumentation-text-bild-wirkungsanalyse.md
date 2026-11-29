@@ -2,7 +2,7 @@
 type: Feature
 title: Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente
 description: Jedes Experiment im Abschlussbericht enthält Text und ein passendes Diagramm mit Wirkungsanalyse (Ausgangslage & Eingriff, Wirkungs-Text, Bild, Bild-Erklärung).
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 
@@ -25,4 +25,4 @@ Jedes Experiment im Abschlussbericht (inkl. künftiger Läufe und Nachdokumentat
 
 # Stand
 
-Noch nicht gestartet. User Story: [US-1](/projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md).
+Umgesetzt (A21). Generator `rl_trader/generate_experiment_charts.py` (21 Figuren), Abschlussbericht `rl_trader/reports/abschlussbericht.md`, Tests 127 passed. User Story: [US-1](/projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md).

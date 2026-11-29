@@ -18,8 +18,7 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente](features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — umgesetzt · Priorität **hoch** · [A21](aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md)
-* [Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](features/f15-experiment-v8-mr-ko-gate-late-be-trail.md) — umgesetzt · Priorität **hoch** · [A22](aufgaben/a22-v8-mr-ko-gate-late-be-trail.md)
+*Noch keine.*
 
 # Umgesetzte Features
 
@@ -36,3 +35,5 @@ tags: [features, steuerung]
 * [RL V6 — Neue Mean-Reversion-Mitte & Varianten](features/f11-rl-v6-neue-mitte.md) — umgesetzt · Priorität **hoch** · [A13](aufgaben/a13-rl-v6-neue-mitte.md)
 * [RL V6 — KO-/Hebel-Disziplin & Testsplit-Diagnose](features/f12-rl-v6-ko-disziplin.md) — umgesetzt · Priorität **hoch** · [A14](aufgaben/a14-rl-v6-ko-disziplin.md)
 * [RL V7 — Drei Varianten (ATR-Gate, BE/Trail, Kombination)](features/f13-rl-v7-varianten.md) — umgesetzt · Priorität **hoch** · [A15](aufgaben/a15-rl-v7-varianten.md)
+* [Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente](features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — umgesetzt · Priorität **hoch** · [A21](aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md)
+* [Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](features/f15-experiment-v8-mr-ko-gate-late-be-trail.md) — umgesetzt · Priorität **hoch** · [A22](aufgaben/a22-v8-mr-ko-gate-late-be-trail.md)
