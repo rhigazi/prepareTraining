@@ -31,7 +31,14 @@ import pytest
 import eval_rl
 from env import KOTradingEnv
 from helpers import make_series
-from test_env_v7 import BE_ENTRY_IDX, _be_env, _enter
+from test_env_v7 import (
+    BE_ENTRY_IDX,
+    V8C_BLOCK_MID,
+    _be_env,
+    _enter,
+    _v8c_enter,
+    _v8c_env,
+)
 
 # Einstiegsbar mit filt-Signal +1; Default-Schwellen stufen 80x auf 60x zurück.
 GATE_ENTRY_IDX = 54
@@ -631,3 +638,198 @@ def test_a24_t19_v8b_eval_overwrite_guard(monkeypatch, tmp_path):
     # Der Checkpoint der Eval-Eingabe bleibt byte-gleich.
     checkpoint = tmp_path / "runs" / "v7_run_1h" / "checkpoint.pt"
     assert checkpoint.read_bytes() == b"checkpoint"
+
+
+# ---------------------------------------------------------------------------
+# A25.T16–T19 — V8C: Kombination V8A-Gate + V8B-BE/Trail im Eval
+# ---------------------------------------------------------------------------
+V8C_CONFIG = {
+    "variant": "v8c",
+    "mid_mode": "v6",
+    "trade_fee": 10.0,
+    "position_size": 200.0,
+    "initial_cash": 10_000.0,
+    "cert_leverages": [22.0, 30.0, 60.0, 80.0],
+    "size_fractions": [1.0, 0.5],
+    "lev_gate": True,
+    "gate_high_lev": 80.0,
+    "gate_min_ko_atr": 1.0,
+    "gate_max_atr_pct": 0.8,
+    "gate_max_dist_atr": 3.0,
+    "gate_fallback_certs": ["60.0", "30.0"],
+    "gate_max_mr_ratio": 2.0,
+    "gate_block_mr_ratio": 2.67,
+    "risk_cycle": True,
+    "be_trail": True,
+    "be_trigger_progress": 0.65,
+    "be_fee_cover_usd": 15.0,
+    "trail_atr": 1.5,
+}
+
+# 80x -> 60x (MR-Ratio im Downgrade-Bereich); der Kurs läuft über 65 % des
+# Wegs zur V6-Mitte, der Trail-Stopp wird bei 60x getroffen.
+V8C_GATE_LEVELS = {60: 102.0, 61: 102.8, 62: 102.8}
+V8C_GATE_LOWS = {62: 100.4, 63: 100.2, 64: 100.0}
+
+
+def _v8c_gated_be_stop_episode() -> KOTradingEnv:
+    """Gegateter Trade (80x -> 60x), der nach spätem Arming am BE-Stopp endet."""
+    env = _v8c_env(levels=V8C_GATE_LEVELS, lows=V8C_GATE_LOWS,
+                   gate_min_ko_atr=0.0, gate_max_atr_pct=1.0,
+                   gate_max_dist_atr=99.0)
+    _v8c_enter(env)
+    for i in (60, 61, 62):
+        env.idx = i
+        env.step(0)
+    assert env.lev_gated == 1 and env.lev_blocked == 0
+    assert env.be_stop_count == 1
+    assert env.trade_log[-1]["exit_reason"] == "be_stop"
+    return env
+
+
+def _v8c_blocked_episode() -> KOTradingEnv:
+    """80x wird durch die V8C-Blockschwelle abgewiesen (kein Trade)."""
+    env = _v8c_env(mid_frac=V8C_BLOCK_MID)
+    _v8c_enter(env)
+    assert env.lev_blocked == 1 and env.lev_gated == 0
+    assert env.trade_log == []
+    return env
+
+
+def test_a25_t16_v8c_eval_loads_thresholds(monkeypatch, tmp_path):
+    """A25.T16: Eval lädt alle V8C-Schwellen und weist sie in Log/Report aus."""
+    captured = []
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V8C_CONFIG),
+                                out_name="v8c", captured=captured)
+
+    assert captured, "keine Umgebung konstruiert"
+    for kwargs in captured:
+        assert kwargs["lev_gate"] is True
+        assert kwargs["be_trail"] is True
+        assert kwargs["risk_cycle"] is True
+        assert kwargs["gate_max_mr_ratio"] == pytest.approx(2.0)
+        assert kwargs["gate_block_mr_ratio"] == pytest.approx(2.67)
+        assert kwargs["gate_min_ko_atr"] == pytest.approx(1.0)
+        assert kwargs["gate_max_atr_pct"] == pytest.approx(0.8)
+        assert kwargs["gate_max_dist_atr"] == pytest.approx(3.0)
+        assert kwargs["gate_fallback_certs"] == (60.0, 30.0)
+        assert kwargs["be_trigger_progress"] == pytest.approx(0.65)
+        assert kwargs["be_fee_cover_usd"] == pytest.approx(15.0)
+        assert kwargs["trail_atr"] == pytest.approx(1.5)
+
+    assert report["gate_max_mr_ratio"] == pytest.approx(2.0)
+    assert report["gate_block_mr_ratio"] == pytest.approx(2.67)
+    assert report["gate_min_ko_atr"] == pytest.approx(1.0)
+    assert report["gate_max_atr_pct"] == pytest.approx(0.8)
+    assert report["gate_max_dist_atr"] == pytest.approx(3.0)
+    assert report["risk_cycle"] is True
+    assert report["be_trigger_progress"] == pytest.approx(0.65)
+    assert report["be_fee_cover_usd"] == pytest.approx(15.0)
+    assert report["trail_atr"] == pytest.approx(1.5)
+
+    log_text = (out_dir / "eval_run.log").read_text()
+    assert "V8C:" in log_text
+    assert "mr_ratio=2.00/2.67" in log_text
+    assert "gate=1.00/0.80/3.00" in log_text
+    assert "risk_cycle=True" in log_text
+    assert "trigger=0.65" in log_text
+    assert "cover=$15" in log_text
+    assert "trail_atr=1.50" in log_text
+    # V8C ist nicht V8B: kein zweiter, irreführender Variantenblock.
+    assert "V8B:" not in log_text
+
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "V8C Kombination Gate+BE/Trail" in bericht
+    assert "MR-Gate 2.00/block 2.67" in bericht
+    assert "KO/ATR 1.00" in bericht
+    assert "ATR-Perzentil 0.80" in bericht
+    assert "|dist80|/ATR 3.00" in bericht
+    assert "risk_cycle True" in bericht
+    assert "trigger 0.65" in bericht
+    assert "fee-cover $15" in bericht
+    assert "trail 1.50 ATR" in bericht
+    assert "V8B" not in bericht
+
+    # Gegenprobe: ein V7-Lauf bleibt ohne V8C-Block.
+    _v7, v7_dir = _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG),
+                            out_name="v7_ohne_v8c")
+    assert "V8C" not in (v7_dir / "eval_report.md").read_text()
+    assert "V8C:" not in (v7_dir / "eval_run.log").read_text()
+
+
+def test_a25_t17_v8c_eval_combined_counters():
+    """A25.T17: Gate- und BE-Zähler stehen gleichzeitig in allen Aggregaten."""
+    results = [eval_rl.ko_env_result(_v8c_gated_be_stop_episode()),
+               eval_rl.ko_env_result(_v8c_blocked_episode())]
+    agg = eval_rl.ko_aggregate(results)
+
+    assert agg["trade_count"] == 1              # Blockierter Einstieg handelt nicht.
+    assert agg["lev_gated"] == 1
+    assert agg["lev_blocked"] == 1
+    assert agg["be_armed_count"] == 1
+    assert agg["be_stop_count"] == 1
+    assert agg["lev_gated_rate"] == pytest.approx(1.0)
+    assert agg["be_stop_rate"] == pytest.approx(1.0)
+
+    for feld in ("lev_gated", "lev_blocked", "be_armed_count", "be_stop_count"):
+        by_tk = eval_rl.ko_aggregate_by_ticker(results)["SYN"]
+        by_tf = eval_rl.ko_aggregate_by_timeframe(results)["1Hour"]
+        assert by_tk[feld] == agg[feld], feld
+        assert by_tf[feld] == agg[feld], feld
+
+
+def test_a25_t18_v8c_eval_risk_cycle(monkeypatch, tmp_path):
+    """A25.T18: V8A-Risiko-/Zyklus-Diagnose erscheint in Aggregat, Log und Report."""
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V8C_CONFIG),
+                                out_name="v8c_risk")
+
+    assert report["risk_cycle"] is True
+    gesamt = report["splits"]["test"]["aggregate"]
+    for method, a in gesamt.items():
+        for feld in ("consec_loss_streak", "consec_ko_streak", "bars_since_peak",
+                     "max_loss_streak", "max_ko_streak", "max_bars_since_peak",
+                     "current_drawdown", "closed_trade_count", "open_at_end_count"):
+            assert feld in a, (method, feld)
+
+    log_text = (out_dir / "eval_run.log").read_text()
+    assert "V8A Risiko/Zyklus (KO)" in log_text
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "V8A Risiko-/Zyklus-Diagnose" in bericht
+    assert "V8A Risiko/Zyklus (KO)" in bericht
+    assert "lossStreak" in bericht and "barsPeak" in bericht
+
+    # Ohne V8A-Flag bleibt die Diagnose aus (Abgrenzung, keine Tautologie).
+    ohne, ohne_dir = _run_eval(monkeypatch, tmp_path,
+                               {**V8C_CONFIG, "risk_cycle": False},
+                               out_name="v8c_ohne_risk")
+    assert ohne["risk_cycle"] is False
+    assert "V8A Risiko/Zyklus" not in (ohne_dir / "eval_report.md").read_text()
+
+
+def test_a25_t19_v8c_report_be_stop_column(monkeypatch, tmp_path):
+    """A25.T19: Die ``beStop``-Spalte erscheint bei V8C-Treffern mit Zähler."""
+    # Deterministischer Treffer: gegateter Trade endet am 60x-BE-Stopp.
+    res = eval_rl.ko_env_result(_v8c_gated_be_stop_episode())
+    agg = eval_rl.ko_aggregate([res])
+    tabelle = eval_rl.format_ko_exit_table("test", {"rl_agent": agg})
+
+    assert "beStop" in tabelle
+    kopf = [ln for ln in tabelle.splitlines() if ln.strip().startswith("method")][0]
+    spalten = kopf.split()
+    assert len(spalten) == 11
+    idx = spalten.index("beStop")
+    zeile = [ln for ln in tabelle.splitlines() if ln.startswith("rl_agent")][0]
+    assert int(zeile.split()[idx]) == agg["be_stop_count"] == 1
+
+    ohne = eval_rl.format_ko_exit_table("test", {"rl_agent": _agg()})
+    assert "beStop" not in ohne
+
+    # Auch der geschriebene V8C-Report führt die Spalte, sobald eine Methode trifft.
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V8C_CONFIG),
+                                out_name="v8c_stop")
+    gesamt = report["splits"]["test"]["aggregate"]
+    treffer = [a for a in gesamt.values() if a.get("be_stop_count", 0) > 0]
+    assert treffer, f"kein BE-Treffer im V8C-Report: {list(gesamt)}"
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "beStop" in bericht
+

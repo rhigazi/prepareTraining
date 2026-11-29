@@ -1064,6 +1064,28 @@ def v8b_report_block(split: str, is_v8b: bool,
             f"trail {trail_atr:.2f} ATR", ""]
 
 
+def v8c_report_block(split: str, is_v8c: bool, params: Dict[str, object]) -> List[str]:
+    """Kurzer V8C-Schwellen-Block; nur bei geladener Variante ``v8c``.
+
+    Die Zähler stehen bereits in der V7-Tabelle, die Risiko-/Zyklus-Werte im
+    V8A-Block; hier werden die kombinierten Gate- und BE/Trail-Schwellen
+    ausgewiesen, mit denen die Episode tatsächlich lief.
+    """
+    if not is_v8c:
+        return []
+    return [f"V8C Kombination Gate+BE/Trail ({split.upper()}): "
+            f"lev_gate {params['lev_gate']}, "
+            f"MR-Gate {params['gate_max_mr_ratio']:.2f}/"
+            f"block {params['gate_block_mr_ratio']:.2f}, "
+            f"KO/ATR {params['gate_min_ko_atr']:.2f}, "
+            f"ATR-Perzentil {params['gate_max_atr_pct']:.2f}, "
+            f"|dist80|/ATR {params['gate_max_dist_atr']:.2f}, "
+            f"risk_cycle {params['risk_cycle']}, "
+            f"trigger {params['be_trigger_progress']:.2f}, "
+            f"fee-cover ${params['be_fee_cover_usd']:.0f}, "
+            f"trail {params['trail_atr']:.2f} ATR", ""]
+
+
 def format_ko_risk_table(split: str, aggs: Dict[str, dict]) -> str:
     lines = [f"\n--- {split.upper()} V8A Risiko/Zyklus (KO) ---"]
     header = (f"{'method':<16} {'lossStreak':>11} {'koStreak':>9} "
@@ -1396,6 +1418,7 @@ def main():
     be_trail = bool(cfg.get("be_trail", False))
     variant = str(cfg.get("variant") or "")
     is_v8b = variant == "v8b"
+    is_v8c = variant == "v8c"
     risk_cycle = bool(cfg.get("risk_cycle", False))
     be_trigger_progress = float(cfg.get("be_trigger_progress", 0.5))
     be_fee_cover_usd = float(cfg.get("be_fee_cover_usd", 20.0))
@@ -1432,6 +1455,13 @@ def main():
             log(f"V8B: be_trigger_progress={be_trigger_progress:.2f} "
                 f"be_fee_cover_usd=${be_fee_cover_usd:.0f} "
                 f"trail_atr={trail_atr:.2f} lev_gate={lev_gate}")
+        if is_v8c:
+            log(f"V8C: lev_gate={lev_gate} "
+                f"mr_ratio={gate_max_mr_ratio:.2f}/{gate_block_mr_ratio:.2f} "
+                f"gate={gate_min_ko_atr:.2f}/{gate_max_atr_pct:.2f}/"
+                f"{gate_max_dist_atr:.2f} risk_cycle={risk_cycle} "
+                f"trigger={be_trigger_progress:.2f} "
+                f"cover=${be_fee_cover_usd:.0f} trail_atr={trail_atr:.2f}")
     else:
         log(f"costs={cost_bps}bps + {slippage_bps}bps slippage")
 
@@ -1626,6 +1656,9 @@ def main():
                 "gate_max_dist_atr": gate_max_dist_atr,
                 "gate_fallback_certs": (list(gate_fallback_certs)
                                         if gate_fallback_certs else None),
+                "gate_max_mr_ratio": gate_max_mr_ratio,
+                "gate_block_mr_ratio": gate_block_mr_ratio,
+                "risk_cycle": risk_cycle,
                 "be_trail": be_trail,
                 "be_trigger_progress": be_trigger_progress,
                 "be_fee_cover_usd": be_fee_cover_usd,
@@ -1678,6 +1711,8 @@ def main():
                 log(format_ko_mid_table(split, aggs))
             if lev_gate or be_trail:
                 log(format_ko_v7_table(split, aggs))
+            if risk_cycle:
+                log(format_ko_risk_table(split, aggs))
         plot_split(out_dir, split, split_results)
         all_split_results[split] = split_results
 
@@ -1743,6 +1778,18 @@ def main():
             md.extend(v8b_report_block(split, is_v8b,
                                        be_trigger_progress,
                                        be_fee_cover_usd, trail_atr))
+            md.extend(v8c_report_block(split, is_v8c, {
+                "lev_gate": lev_gate,
+                "gate_max_mr_ratio": gate_max_mr_ratio,
+                "gate_block_mr_ratio": gate_block_mr_ratio,
+                "gate_min_ko_atr": gate_min_ko_atr,
+                "gate_max_atr_pct": gate_max_atr_pct,
+                "gate_max_dist_atr": gate_max_dist_atr,
+                "risk_cycle": risk_cycle,
+                "be_trigger_progress": be_trigger_progress,
+                "be_fee_cover_usd": be_fee_cover_usd,
+                "trail_atr": trail_atr,
+            }))
             md.extend(risk_report_block(split, aggs, risk_cycle))
         md.append(f"![equity](equity_{split}.png)")
         md.append(f"![drawdown](drawdown_{split}.png)")
