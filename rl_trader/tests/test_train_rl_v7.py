@@ -77,6 +77,10 @@ def test_t72_variant_presets_setzen_das_passende_buendel(monkeypatch):
         "v7a": {"lev_gate": True},
         "v7b": {"be_trail": True},
         "v7c": {"lev_gate": True, "be_trail": True},
+        "v8": {"lev_gate": True, "be_trail": True,
+               "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+               "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
+               "trail_atr": 1.5},
     }
 
     erwartet = {
