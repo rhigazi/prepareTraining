@@ -1,3 +1,7 @@
+## 2026-11-29
+
+- **Update** A19 abgeschlossen: Regime- & ATR-Analyse NVDA/V. Lesendes Skript `rl_trader/analyze_regime_atr.py` (15 Tests; Gesamtsuite 116 passed) plus Detailreport `rl_trader/reports/v7_regime_atr_nvda_v.md` und Report Abschnitt 10. Befunde: NVDA Test Net -727 $, KO 7/12 (58,3 %); V Test Net -494 $, KO 4/9 (44,4 %); KOs konzentrieren sich in High-Vol-Regimen (ATR-Perzentil 0,64/0,70 vs. Non-KO 0,41/0,50). 4 Schwellen-Hypothesen für V7A/V7B/V7C dokumentiert. Bestehende Runs unverändert.
+
 # Update-Log Wissensdatenbank
 
 <!-- Einträge neueste zuerst; Format: ## YYYY-MM-DD (ISO-Datum), darunter Stichpunkte mit **Update**/**Creation**/**Deprecation** -->

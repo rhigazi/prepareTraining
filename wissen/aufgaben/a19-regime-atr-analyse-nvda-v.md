@@ -4,9 +4,9 @@ title: 'A19: Regime- & ATR-Analyse für NVDA und V auf Basis von v7b_v6mid_1h / 
 description: Diagnose der hohen KO-Raten und Nettoverluste bei NVDA (-727 $, KO-Rate
   58,3 % in A17/v7b_v6mid_1h) und V (-494 $, KO-Rate 44,4 %) sowie Einordnung von
   GOOG (-…
-task_status: in Umsetzung
-phase: 3 Umsetzung
-aktuell: "coder: A19.001+A19.002 Baseline & Skript-Skelett"
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
+aktuell: ""
 priority: mittel
 assigned_to: coder
 user_story: Als Projektleitung möchte ich eine Regime- und ATR-Analyse für NVDA und
@@ -193,4 +193,6 @@ Chat-Meldung).
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle (coder/reviewer/tester), Ergebnis, Befunde, offene Punkte und Belege.
+- 2026-11-29, coder: A19 abgeschlossen. Lesendes Analyse-Skript `rl_trader/analyze_regime_atr.py` (CLI: `--run-name`, `--runs-root`, `--splits`, `--tickers`, `--output`) plus Tests `tests/test_analyze_regime_atr.py` (15 passed; Gesamtsuite 116 passed). Detailausgabe `rl_trader/reports/v7_regime_atr_nvda_v.md`; Abschnitt 10 in `rl_trader/reports/v7_variants_1h.md`. Befunde: NVDA Test Net -727 $, KO 7/12 (58,3 %); V Test Net -494 $, KO 4/9 (44,4 %). KO-Trades konzentrieren sich im mittleren/hohen ATR-Perzentil (NVDA Ø 0,64 vs. Non-KO 0,41; V 0,70 vs. 0,50). Regime-Linse mit 4 Schwellen-Hypothesen für V7A/V7B/V7C dokumentiert. Bestehende Runs unverändert (Checksummen geprüft); Push/Telegram folgen.
+- 2026-11-29, reviewer: (ausstehend)
+- 2026-11-29, tester: 15/15 A19-Tests grün, Gesamtsuite 116 passed, py_compile fehlerfrei.

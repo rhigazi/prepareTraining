@@ -237,3 +237,48 @@ V7C kombiniert zwar beide Mechanismen, erreicht aber weder V7A's OOT-Netto
 noch V7B's Testsplit-Gewinn. Empfehlung: Gate beibehalten (MaxDD/KOs),
 BE/Trail neu kalibrieren (Trigger 0.6–0.7, Trail 1.5 ATR) oder BE nur auf
 80x-Trades anwenden; NVDA/V-Regime separat analysieren.
+
+## 10. A19: Regime- & ATR-Analyse NVDA und V (Run `v7b_v6mid_1h`)
+
+Diagnose der hohen KO-Raten/Verluste bei NVDA (Test Net -727 $, KO-Rate 58,3 %) und
+V (Test Net -494 $, KO-Rate 44,4 %) sowie Einordnung von GOOG (-272 $) anhand von
+ATR-Perzentilen, Entry-/KO-Metriken und Markt-/Volatilitätsregimen (Val/Test,
+1Hour, ml4t, 200 $, 10 $/Order). Primärquelle: `rl_trader/runs/v7b_v6mid_1h/eval/`
+(read-only); OOT in diesem Run nur AAPL.
+
+**Kennzahlen (rl_agent, Test):** NVDA -7.27 % (Net -727 $, KO 7/12 = 58,3 %,
+Win 16,7 %, MaxDD 11,35 %); V -4.94 % (Net -494 $, KO 4/9 = 44,4 %,
+Win 33,3 %, MaxDD 6,21 %); GOOG -2,72 % (KO 3/11 = 27,3 %); MSFT +9,47 %;
+AMZN +7,24 %. Val: NVDA -3,84 % (KO 6/12 = 50,0 %); V +2,71 % (KO 0/7).
+
+**ATR-Perzentil KO vs. Non-KO (Val+Test):**
+- NVDA: KO n=13 Ø ATR-Pct 0,64 (Median 0,65), Non-KO n=11 Ø 0,41 (Median 0,44);
+  MR-Ratio KO 3,37 vs. Non-KO 2,80; min KO-Distanz 1,36 vs. 1,18 ATR. KOs
+  konzentrieren sich in Bins [0,5,1,0) (10 von 13 KOs).
+- V: KO n=4 Ø ATR-Pct 0,70, Non-KO n=12 Ø 0,50; MR-Ratio 2,22 vs. 2,21;
+  min KO-Distanz 2,03 vs. 1,80 ATR. KOs mit kurzem Hold (7,2 Bars).
+
+**Regime-Linse (beschreibend, kein Timing-Signal):** High-Vol/erratische Regime
+(ATR-Perzentil >0,8 bzw. |dist80|>3) korrelieren mit KO-Ereignissen bei NVDA/V;
+NVDA-Trades laufen durchgehend auf 80x ohne Gate, V überwiegend Short in
+Aufwärtstrends (d80>5). KOs entstehen trotz ausreichendem KO-Puffer (≥1 ATR),
+d. h. schnelle adverse Bewegungen im volatilen Regime.
+
+**Schwellen-/Parameter-Hypothesen:**
+1. V7A Gate (NVDA/V): `gate_max_atr_pct` 0,80→0,60; `gate_min_ko_atr` 1,0→1,5;
+   `gate_max_dist_atr` 3,0→2,5. Erwartung: weniger 80x in High-Vol, MaxDD ↓,
+   Netto ↑; Risiko: zu restriktiv (verpasste Setups, vgl. v7a bei AAPL).
+2. V7B BE/Trail (NVDA/V): `be_trigger_progress` 0,50→0,33; `trail_atr` 1,0→0,75;
+   `be_fee_cover_usd` 20→30. Erwartung: schnellerer Schutz in volatilen Regimen,
+   KO-Rate ↓; Risiko: vorzeitiges Schließen von Gewinnern.
+3. V7C Kombination: verschärfte Gate-Schwellen (H1) + schnellerer BE/Trail (H2) +
+   ticker-spezifischer Regime-Filter (`max_atr_pct` 0,60, `min_mr_room_atr` 2,0,
+   `max_short_d80` 4,0 für V; Hebelcap 60x für NVDA bei atr_pct>0,6).
+   Erwartung: NVDA/V KO-Rate <40 % bei akzeptablem OOT-Netto; Risiko:
+   Überanpassung an Val/Test.
+
+**Lücken:** v6_mid_base-Run nicht in `rl_trader/runs/` (Vergleich über
+Report-Aggregate); v7c ohne `eval/`; OOT in v7b nur AAPL (NVDA/V nicht OOT);
+Stichproben klein (NVDA n=24 Val+Test). Detailtabellen:
+`rl_trader/reports/v7_regime_atr_nvda_v.md`. Analyse-Skript:
+`rl_trader/analyze_regime_atr.py` (Tests `tests/test_analyze_regime_atr.py`, 15 passed).

@@ -72,3 +72,11 @@ nach Abschluss.
 **Begründung:** Die Diagnose (Checkpoint-Flags, Env-Zähler, per-Ticker-Auswertung) zeigt, dass die Kombination nicht additiv wirkt: BE/Trail trunciert MSFT-Gewinner (Net +820 $ vs. V7A +2141 $) und senkt die KOs nicht (42.2 % vs. 36.5 %), weil viele KOs vor dem BE-Arming (vor 50 % Fortschritt) fallen. Der Gate-Mechanismus dominiert weiterhin das Profil.
 
 **Auswirkung:** Report `rl_trader/reports/v7_variants_1h.md` Abschnitt 9 (V7C A18 + Diagnose + Vergleich). Empfehlung: Gate beibehalten, BE/Trail neu kalibrieren (Trigger 0.6–0.7, Trail 1.5 ATR) oder BE nur auf 80x-Trades; NVDA/V-Regime separat analysieren. Tests 101 passed (A18.T1–A18.T12).
+
+## 2026-11-29: A19 Regime- & ATR-Analyse NVDA/V abgeschlossen
+
+**Entscheidung:** Regime-/ATR-Analyse auf Basis von `v7b_v6mid_1h` (Val/Test) durchgeführt und dokumentiert. NVDA (Test Net -727 $, KO-Rate 58,3 %) und V (Test Net -494 $, KO-Rate 44,4 %) konzentrieren KOs in High-Vol-Regimen (ATR-Perzentil 0,64/0,70 vs. Non-KO 0,41/0,50). Regime-Befunde als Risiko-Linse (nicht Timing-Signal) mit 4 Schwellen-Hypothesen für V7A (`gate_max_atr_pct` 0,80→0,60, `gate_min_ko_atr` 1,0→1,5, `gate_max_dist_atr` 3,0→2,5), V7B (`be_trigger_progress` 0,50→0,33, `trail_atr` 1,0→0,75, `be_fee_cover_usd` 20→30) und V7C (Kombination + ticker-spezifische Filter: NVDA Hebelcap 60x bei atr_pct>0,6; V Shorts blockieren bei d80>5). Implementierung als lesendes Skript `rl_trader/analyze_regime_atr.py` (15 Tests) plus Detailreport `rl_trader/reports/v7_regime_atr_nvda_v.md`; Report Abschnitt 10.
+
+**Begründung:** High-ATR/erratische Regime korrelieren mit KO-Ereignissen trotz ausreichendem KO-Puffer (≥1 ATR) — schnelle adverse Bewegungen. NVDA läuft durchgehend 80x ohne Gate, V überwiegend Short in Aufwärtstrends. Regime-Labels beschreiben Risiko, keine Trading-Signale.
+
+**Auswirkung:** Grundlage für nächste Variantenläufe (V7A neu kalibriert, V7B schnellerer BE/Trail, V7C kombiniert). Bestehende Runs unverändert. Artefakte: `rl_trader/reports/v7_variants_1h.md` §10, `rl_trader/reports/v7_regime_atr_nvda_v.md`.

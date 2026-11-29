@@ -25,6 +25,8 @@ Drei Varianten (V7A, V7B, V7C) auf Basis von v6_mid_base definieren, trainieren 
 - [A16: Test V7A: Hebel- & Regime-Gate](/aufgaben/a16-v7a-hebel-regime-gate.md)
 - [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte](/aufgaben/a17-v7b-break-even-trailing-schutz-richtung-mitte.md)
 - [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing](/aufgaben/a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md)
+- [A19: Regime- & ATR-Analyse für NVDA und V](/aufgaben/a19-regime-atr-analyse-nvda-v.md)
+- [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing](/aufgaben/a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md)
 
 # Stand
 
@@ -42,6 +44,12 @@ Isoliertes Ergebnis V7B: Test +0.16 % (Net +127 $), OOT-AAPL +25.59 %
 (Net +2559 $, MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %), BE-Arming 16/33.
 NVDA/V bleiben schwach (Test Net -727 $ / -494 $). Report:
 `rl_trader/reports/v7_variants_1h.md` Abschnitt 8.
+
+A19 (abgeschlossen): Regime-/ATR-Analyse NVDA/V dokumentiert in Report
+Abschnitt 10 und `rl_trader/reports/v7_regime_atr_nvda_v.md`; Analyse-Skript
+`rl_trader/analyze_regime_atr.py` (15 Tests). Befunde: NVDA/V KOs konzentrieren
+sich in High-Vol-Regimen (ATR-Perzentil 0,64/0,70 vs. 0,41/0,50); 4
+Schwellen-Hypothesen für V7A/V7B/V7C.
 
 V7C-Run (A18): `rl_trader/runs/v7c_v6mid_1h` (Train + Eval, 100 Iter, Seed 42,
 `--oot-tickers AAPL,NVDA,MSFT`). Beide Flags aktiv (`lev_gate=True`,
