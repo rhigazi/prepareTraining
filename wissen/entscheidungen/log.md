@@ -88,3 +88,11 @@ nach Abschluss.
 **Begründung:** High-ATR/erratische Regime korrelieren mit KO-Ereignissen trotz ausreichendem KO-Puffer (≥1 ATR) — schnelle adverse Bewegungen. NVDA läuft durchgehend 80x ohne Gate, V überwiegend Short in Aufwärtstrends. Regime-Labels beschreiben Risiko, keine Trading-Signale.
 
 **Auswirkung:** Grundlage für nächste Variantenläufe (V7A neu kalibriert, V7B schnellerer BE/Trail, V7C kombiniert). Bestehende Runs unverändert. Artefakte: `rl_trader/reports/v7_variants_1h.md` §10, `rl_trader/reports/v7_regime_atr_nvda_v.md`.
+
+## 2026-11-29: A23 V8A MR-/KO-Gate + Risiko-/Zyklus-Diagnose abgeschlossen
+
+**Entscheidung:** V8A isoliert auf Basis von v6_mid_base mit `lev_gate=True`, `risk_cycle=True`, `gate_max_mr_ratio=2.0`, `gate_block_mr_ratio=2.67`, `be_trail=False` ausgeführt (Run `v8a_v6mid_1h`, 100 Iter, Seed 42). Neue Risiko-/Zyklus-Diagnose (`consec_loss_streak`, `consec_ko_streak`, `bars_since_peak`, `max_*`, `current_drawdown`, `closed_trade_count`/`open_at_end_count`, Entry-Snapshot) in `env.py` ergänzt; Env-Parameter `risk_cycle` (Default False) steuert nur Diagnose, keine Obs-/Reward-/Aktions-Änderung (Legacy-Bit-Identität gewahrt). Eval-Aggregate und Report-Block erweitert. Ergebnis: Val Return +1.85 % / Net 1478 $, Test -1.97 % / Net -1577 $, OOT (AAPL) +3.76 % / Net 375 $.
+
+**Begründung:** Diagnose soll KO-/Verlustserien und Drawdown-Zyklen sichtbar machen, ohne die Policy zu verändern (keine starre Halt-Blockade). V8A isoliert Gate + Diagnose, BE/Trail bleibt für V8B/V8C.
+
+**Auswirkung:** Report `rl_trader/reports/v8a_v6mid_1h.md`, KB `wissen/features/f16-...md` auf umgesetzt, A23 abgeschlossen.

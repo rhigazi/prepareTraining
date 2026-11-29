@@ -81,6 +81,9 @@ def test_t72_variant_presets_setzen_das_passende_buendel(monkeypatch):
                "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
                "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
                "trail_atr": 1.5},
+        "v8a": {"lev_gate": True, "risk_cycle": True,
+                "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+                "be_trail": False},
     }
 
     erwartet = {

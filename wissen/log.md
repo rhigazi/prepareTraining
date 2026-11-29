@@ -1,3 +1,7 @@
+## 2026-11-29: A23 V8A abgeschlossen
+
+- Implementierung `risk_cycle` in `rl_trader/env.py`, Train-/Eval-Wiring, Run `v8a_v6mid_1h` (Training + Eval), Report `rl_trader/reports/v8a_v6mid_1h.md`, KB aktualisiert.
+
 ## 2026-11-29
 
 - **Update** A21.008 abgeschlossen: Doku/KB/Push & Telegram. Feature `f14` Stand aktualisiert (Abschlussbericht Vier Bausteine + Generator + `validate_report` 0 Fehler + 127 Tests). Entscheidungslog: neuer Eintrag A21. Aufgaben-Ergebnisse ergänzt. Push nach GitHub durchgeführt. Telegram-Meldung nicht möglich (`config.json` fehlt) → im Chat dokumentiert.

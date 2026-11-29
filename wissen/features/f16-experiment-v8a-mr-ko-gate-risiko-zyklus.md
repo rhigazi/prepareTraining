@@ -2,7 +2,7 @@
 type: Feature
 title: Experiment V8A — Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose
 description: V8A als isolierter Lauf auf Basis von v6_mid_base mit gezieltem MR-/KO-Gate und zustandsbehafteter Risiko-/Zyklus-Diagnose, um KO-Raten bei NVDA/GOOG/V zu senken.
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 
@@ -24,4 +24,4 @@ Implementieren, testen und evaluieren von Experiment V8A auf Basis von v6_mid_ba
 
 # Stand
 
-Noch nicht gestartet. User Story: [US-2](/projekt/user-stories/us-2-experiment-v8a-mr-ko-gate-risiko-zyklus.md). Vorgänger: A13–A22.
+Umgesetzt (A23). Run `rl_trader/runs/v8a_v6mid_1h` (Training + Eval abgeschlossen). Report `rl_trader/reports/v8a_v6mid_1h.md`. Risiko-/Zyklus-Zähler und geschlossene/offene Positionen in Eval-Aggregaten. User Story: [US-2](/projekt/user-stories/us-2-experiment-v8a-mr-ko-gate-risiko-zyklus.md). Vorgänger: A13–A22.

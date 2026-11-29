@@ -4,7 +4,6 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **in Umsetzung** (A23.001)
 * [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **geplant** (Freigabe ausstehend)
 * [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **geplant** (Freigabe ausstehend)
 
@@ -15,6 +14,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Abgeschlossene Aufgaben
 
+* [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **abgeschlossen** (Run v8a_v6mid_1h, Report v8a_v6mid_1h.md)
 * [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **abgeschlossen** (Generator 11 Tests grün, 21 Figuren, Abschlussbericht)
 * [A19: Regime- & ATR-Analyse für NVDA und V auf Basis von v7b_v6mid_1h / v6_mid_base (1Hour)](a19-regime-atr-analyse-nvda-v.md) — **abgeschlossen** (Skript + 15 Tests, Report §10, Detailreport v7_regime_atr_nvda_v.md)
 * [A1: Datenpipeline (Feature-Engineering)](a1-datenpipeline.md) — **abgeschlossen** (prepareTraining.py, prepare_sma5_data.py, ml4t_features.py, fib_features.py)
