@@ -2,15 +2,15 @@
 type: Task
 title: 'A24: V8B: Späterer BE/Trail-Schutz (v8b_later_be_trail) auf Basis von v6_mid_base (1Hour)'
 description: Implementieren, testen und evaluieren von Experiment V8B auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v8b_v6mid_1h, ohne bestehende Runs zu überschreiben.
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-3-experiment-v8b-spaeterer-be-trail.md
 feature: /features/f17-experiment-v8b-spaeterer-be-trail.md
 owner: ai
-freigabe: false
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
+freigabe: true
+aktuell: "coder: A24.001 Baseline-Freeze"
 ---
 
 # Ziel

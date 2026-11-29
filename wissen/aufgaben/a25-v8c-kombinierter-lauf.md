@@ -9,7 +9,7 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-4-experiment-v8c-kombinierter-lauf.md
 feature: /features/f18-experiment-v8c-kombinierter-lauf.md
 owner: ai
-freigabe: false
+freigabe: true
 aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
 ---
 
