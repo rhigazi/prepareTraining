@@ -550,6 +550,14 @@ VARIANT_PRESETS: Dict[str, Dict[str, object]] = {
     # V8B (A24): späterer/moderaterer BE/Trail-Schutz ohne Hebel-Gate.
     "v8b": {"be_trail": True, "be_trigger_progress": 0.65,
             "be_fee_cover_usd": 15.0, "trail_atr": 1.5},
+    # V8C (A25): Kombination aus gezieltem V8A-Gate (inkl. Risiko-/Zyklus-
+    # Diagnose) und dem späteren/moderateren V8B-BE/Trail-Schutz.
+    "v8c": {"lev_gate": True, "be_trail": True, "risk_cycle": True,
+            "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+            "gate_min_ko_atr": 1.0, "gate_max_atr_pct": 0.8,
+            "gate_max_dist_atr": 3.0, "gate_fallback_certs": (60.0, 30.0),
+            "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
+            "trail_atr": 1.5},
 }
 
 V7_FLAG_NAMES = ("lev_gate", "gate_high_lev", "gate_min_ko_atr",
@@ -745,6 +753,16 @@ def main():
             log(f"V8B: later_be_trail=on lev_gate={args.lev_gate} "
                 f"trigger={args.be_trigger_progress} "
                 f"cover=${args.be_fee_cover_usd} trail_atr={args.trail_atr}")
+        elif args.variant == "v8c":
+            log(f"V8C: combined_gate_be=on lev_gate={args.lev_gate} "
+                f"risk_cycle={args.risk_cycle} "
+                f"gate(max_mr={args.gate_max_mr_ratio},"
+                f"block_mr={args.gate_block_mr_ratio},"
+                f"min_ko_atr={args.gate_min_ko_atr},"
+                f"max_atr_pct={args.gate_max_atr_pct},"
+                f"max_dist_atr={args.gate_max_dist_atr}) "
+                f"be(trigger={args.be_trigger_progress},"
+                f"cover=${args.be_fee_cover_usd},trail_atr={args.trail_atr})")
     else:
         EnvClass = TradingEnv
         env_kwargs = dict(

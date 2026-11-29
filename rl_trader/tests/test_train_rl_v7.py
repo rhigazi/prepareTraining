@@ -86,6 +86,13 @@ def test_t72_variant_presets_setzen_das_passende_buendel(monkeypatch):
                 "be_trail": False},
         "v8b": {"be_trail": True, "be_trigger_progress": 0.65,
                 "be_fee_cover_usd": 15.0, "trail_atr": 1.5},
+        "v8c": {"lev_gate": True, "be_trail": True, "risk_cycle": True,
+                "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+                "gate_min_ko_atr": 1.0, "gate_max_atr_pct": 0.8,
+                "gate_max_dist_atr": 3.0,
+                "gate_fallback_certs": (60.0, 30.0),
+                "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
+                "trail_atr": 1.5},
     }
 
     erwartet = {
@@ -348,3 +355,112 @@ def test_a24_t15_v8b_requires_ko_env(monkeypatch, extra):
     monkeypatch.setattr("sys.argv", ["train_rl.py", "--env", "classic", *extra])
     with pytest.raises(ValueError, match="--env ko"):
         train_rl.main()
+
+
+# ---------------------------------------------------------------------------
+# V8C-Wiring (A25.T13–A25.T15): Kombination V8A-Gate + V8B-BE/Trail
+# ---------------------------------------------------------------------------
+def test_a25_t13_v8c_smoke_schreibt_artefakte_und_flags(monkeypatch, tmp_path):
+    """A25.T13: Smoke ``--variant v8c`` schreibt Artefakte und V8C-Schwellen."""
+    _run_main(monkeypatch, tmp_path, _smoke_argv("v8c_smoke", ["--variant", "v8c"]))
+
+    run_dir = tmp_path / "runs" / "v8c_smoke"
+    for name in ("checkpoint.pt", "train_meta.json", "learning_curve.csv",
+                 "learning_curve.png", "training_run.log"):
+        assert (run_dir / name).is_file(), f"{name} fehlt"
+
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+    log_text = (run_dir / "training_run.log").read_text()
+    assert "V8C: combined_gate_be=on" in log_text
+
+    for cfg in (checkpoint["config"], meta["config"]):
+        assert cfg["variant"] == "v8c"
+        assert cfg["lev_gate"] is True
+        assert cfg["be_trail"] is True
+        assert cfg["risk_cycle"] is True
+        # V8A-Gate-Schwellen (gezieltes MR-/KO-Gate).
+        assert cfg["gate_max_mr_ratio"] == pytest.approx(2.0)
+        assert cfg["gate_block_mr_ratio"] == pytest.approx(2.67)
+        assert cfg["gate_min_ko_atr"] == pytest.approx(1.0)
+        assert cfg["gate_max_atr_pct"] == pytest.approx(0.8)
+        assert cfg["gate_max_dist_atr"] == pytest.approx(3.0)
+        assert list(cfg["gate_fallback_certs"]) == [60.0, 30.0]
+        # V8B-Später-BE/Trail.
+        assert cfg["be_trigger_progress"] == pytest.approx(0.65)
+        assert cfg["be_fee_cover_usd"] == pytest.approx(15.0)
+        assert cfg["trail_atr"] == pytest.approx(1.5)
+        # V6-Basis bleibt unberührt.
+        assert cfg["mid_mode"] == "v6"
+
+
+def test_a25_t14_v8c_cli_flags_werden_aufgeloest(monkeypatch):
+    """A25.T14: V8C-CLI-Flags landen in ``args`` und den Env-Kwargs."""
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v8c",
+        "--gate-max-mr-ratio", "2.1", "--gate-block-mr-ratio", "2.8",
+        "--be-trigger-progress", "0.7", "--be-fee-cover-usd", "17",
+        "--trail-atr", "1.3",
+    ])
+    args = train_rl.parse_args()
+    resolved = train_rl.resolve_v7_flags(args)
+
+    assert args.gate_max_mr_ratio == pytest.approx(2.1)
+    assert args.gate_block_mr_ratio == pytest.approx(2.8)
+    assert args.be_trigger_progress == pytest.approx(0.7)
+    assert args.be_fee_cover_usd == pytest.approx(17.0)
+    assert args.trail_atr == pytest.approx(1.3)
+    assert resolved["gate_max_mr_ratio"] == pytest.approx(2.1)
+    assert resolved["be_trigger_progress"] == pytest.approx(0.7)
+
+    kw = train_rl.v7_env_kwargs(args, train_rl.KOTradingEnv)
+    assert set(kw) == set(train_rl.V7_FLAG_NAMES)
+    assert kw["lev_gate"] is True
+    assert kw["be_trail"] is True
+    assert kw["risk_cycle"] is True
+    assert kw["gate_max_mr_ratio"] == pytest.approx(2.1)
+    assert kw["gate_block_mr_ratio"] == pytest.approx(2.8)
+    assert kw["be_trigger_progress"] == pytest.approx(0.7)
+    assert kw["be_fee_cover_usd"] == pytest.approx(17.0)
+    assert kw["trail_atr"] == pytest.approx(1.3)
+
+
+def test_a25_t15_v8c_flag_override_gewinnt_gegen_preset(monkeypatch, tmp_path):
+    """A25.T15: Explizite Flags überschreiben das v8c-Preset."""
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v8c",
+        "--gate-max-mr-ratio", "1.8", "--gate-block-mr-ratio", "2.5",
+        "--be-trigger-progress", "0.8", "--be-fee-cover-usd", "12",
+        "--trail-atr", "1.9",
+    ])
+    args = train_rl.parse_args()
+    train_rl.resolve_v7_flags(args)
+    assert args.lev_gate is True                              # aus Preset
+    assert args.be_trail is True                              # aus Preset
+    assert args.risk_cycle is True                            # aus Preset
+    assert args.gate_max_mr_ratio == pytest.approx(1.8)       # explizit
+    assert args.gate_block_mr_ratio == pytest.approx(2.5)     # explizit
+    assert args.be_trigger_progress == pytest.approx(0.8)     # explizit
+    assert args.be_fee_cover_usd == pytest.approx(12.0)       # explizit
+    assert args.trail_atr == pytest.approx(1.9)               # explizit
+
+    # Die Overrides landen auch in Config/Meta des Runs.
+    _run_main(monkeypatch, tmp_path, _smoke_argv("v8c_override", [
+        "--variant", "v8c",
+        "--gate-max-mr-ratio", "1.8", "--gate-block-mr-ratio", "2.5",
+        "--be-trigger-progress", "0.8", "--be-fee-cover-usd", "12",
+        "--trail-atr", "1.9",
+    ]))
+
+    run_dir = tmp_path / "runs" / "v8c_override"
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+    for cfg in (checkpoint["config"], meta["config"]):
+        assert cfg["variant"] == "v8c"
+        assert cfg["lev_gate"] is True
+        assert cfg["be_trail"] is True
+        assert cfg["gate_max_mr_ratio"] == pytest.approx(1.8)
+        assert cfg["gate_block_mr_ratio"] == pytest.approx(2.5)
+        assert cfg["be_trigger_progress"] == pytest.approx(0.8)
+        assert cfg["be_fee_cover_usd"] == pytest.approx(12.0)
+        assert cfg["trail_atr"] == pytest.approx(1.9)
