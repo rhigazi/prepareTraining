@@ -200,14 +200,16 @@ Granulare TDD-Planung für A23 (Experiment V8A). V8A baut auf der V8-Codebasis (
 
 **Commit:** `149916e` — „A23-Nachtests: V8A-Log/Eval-Kennungen, openAtEnd-Spalte, Streak-Aggregate (192 passed, 0 failed)" (bereits gepusht).
 
-**Behobene Befunde:**
-- **T16** — V8A-Train-Log: Varianten-/Risiko-Kennungen werden im Trainingslauf korrekt ausgewiesen.
-- **T19** — Eval: Metrics/Log/Report führen die V8A-Parameter (`risk_cycle`, Gate-Schwellen) korrekt mit.
-- **T20** — Aggregation der `max_*`-Zähler: **Maximum statt Summe** über Serien/Ticker/Timeframes.
-- **T21** — `openAtEnd`-Spalte erscheint in der Exit-Diagnose **nur bei Treffern** (bedingt).
+**Behobene Befunde (4 zuvor rote Tests, durch Produktänderungen geschlossen):**
+- **T16** — `train_rl.py`: V8A-Log-Zeile weist `risk_cycle`, `gate_max_mr_ratio` und `gate_block_mr_ratio` aus.
+- **T19** — Eval: `eval_metrics.json`, `eval_run.log` und `eval_report.md` führen die V8A-Felder mit.
+- **T20** — Aggregation der Streak-Maxima: `max_loss_streak`, `max_ko_streak` und `max_bars_since_peak` werden **je Serie maximiert statt summiert**.
+- **T21** — `format_ko_exit_table`: `openAtEnd`-Spalte erscheint in der Exit-Diagnose **nur bei Treffern**.
 
 **Befund Obs-Layout:** Der V8A-Run nutzt wegen `mid_mode=v6` **68** Observations, das Neutral-/Legacy-Layout **60**. Beide Layouts sind in den Nachtests getrennt geprüft; die Abweichung ist erwartet und kein Fehler.
 
-**Runs:** Es wurden **keine Runs überschrieben**; `rl_trader/runs/v8a_v6mid_1h` und alle bestehenden Läufe bleiben unverändert.
+**OOT-Netto-Rundung:** exakt **375.6863246157904 USD** (375,69 $). Report `rl_trader/reports/v8a_v6mid_1h.md` und `eval/eval_summary.txt` nennen einheitlich **376 $**; im Report wurde nur diese eine Netto-Stelle angepasst.
+
+**Eval-Artefakte:** Der gespeicherte Run `rl_trader/runs/v8a_v6mid_1h` wurde **nicht überschrieben** (Eval-Stand weiterhin ohne die neuen V8A-Felder); eine Re-Eval-Probe nach `/tmp/opencode/v8a_verify` bestätigt die Felder korrekt. Alle bestehenden Läufe bleiben unverändert.
 
 **Offene Punkte:** keine.
