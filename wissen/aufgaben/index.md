@@ -5,6 +5,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 # Offene Aufgaben
 
 * [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be)](a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
+* [A19: Regime- & ATR-Analyse für NVDA und V](a19-regime-atr-analyse-nvda-v.md) — **offen** (Diagnose KO-Raten/Verluste NVDA/V, freigegeben)
 
 # Laufende Aufgaben
 

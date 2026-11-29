@@ -1,7 +1,6 @@
 ---
 type: Task
-title: Regime- & ATR-Analyse für NVDA und V auf Basis von v7b_v6mid_1h / v6_mid_base
-  (1Hour)
+title: 'A19: Regime- & ATR-Analyse für NVDA und V auf Basis von v7b_v6mid_1h / v6_mid_base (1Hour)'
 description: Diagnose der hohen KO-Raten und Nettoverluste bei NVDA (-727 $, KO-Rate
   58,3 % in A17/v7b_v6mid_1h) und V (-494 $, KO-Rate 44,4 %) sowie Einordnung von
   GOOG (-…
