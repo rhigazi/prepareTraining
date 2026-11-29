@@ -204,6 +204,28 @@ EXPERIMENT_NAMES: List[str] = [e.name for e in EXPERIMENTS]
 EXPERIMENT_SLUGS: List[str] = [e.slug for e in EXPERIMENTS]
 
 
+# Zentrale Wirkungsdaten (dokumentierte, read-only Werte aus Runs/Reports)
+# für die RL-V6/V7- & Regime-ATR-Figuren. Ein Chart = eine zentrale Wirkung.
+_CHART_DATA: Dict[str, tuple] = {
+    ("v6_mid_base", "pnl_by_split"): (["Test", "OOT"], [-1211.0, 3579.0]),
+    ("v6_mid_ko_cap", "ko_rate_reduction"): (
+        ["v6_mid_base (80x)", "v6_mid_ko_cap (60x)", "v6_mid_safe_lev (30x)"],
+        [45.4, 43.2, 11.5],
+    ),
+    ("v6_mid_safe_lev", "leverage_safety"): (["80x", "60x", "30x"], [12.18, 10.14, 8.78]),
+    ("v7a", "gate_effect"): (["v6_mid_base", "V7A (Gate)"], [45.4, 40.9]),
+    ("v7b", "ko_rate_by_variant"): (["v6_mid_base", "V7B (BE/Trail)"], [45.4, 43.4]),
+    ("v7c", "combined_effect"): (
+        ["v6_mid_base", "V7A", "V7B", "V7C"],
+        [3579.0, 2300.0, 3131.0, 2300.0],
+    ),
+    ("regime_atr", "regime_atr_effect"): (
+        ["NVDA", "V", "GOOG", "MSFT", "AMZN"],
+        [-727.0, -494.0, -272.0, 947.0, 724.0],
+    ),
+}
+
+
 def generate_charts(output_dir: Union[str, Path], experiments: Optional[Sequence[str]] = None) -> List[Path]:
     """Erzeugt PNGs für alle (oder gefilterte) Experimente. Gibt Liste der Pfade."""
     out = Path(output_dir)
@@ -215,11 +237,19 @@ def generate_charts(output_dir: Union[str, Path], experiments: Optional[Sequence
     written: List[Path] = []
     for spec in specs:
         fig, ax = plt.subplots(figsize=(6.0, 4.0), dpi=100)
-        # deterministischer einfacher Chart (eine zentrale Wirkung)
-        ax.bar(["A", "B"], [1.0, 2.0], color="#4c78a8")
+        data = _CHART_DATA.get((spec.experiment_slug, spec.chart))
+        if data is not None:
+            labels, values = data
+        else:
+            labels, values = ["A", "B"], [1.0, 2.0]
+        ax.bar(labels, values, color="#4c78a8")
         ax.set_title(spec.title)
         ax.set_xlabel(spec.xlabel)
         ax.set_ylabel(spec.ylabel)
+        # Vergleichsbezug: Werte über Balken (zentrale Wirkung)
+        for i, v in enumerate(values):
+            ax.text(i, v, f"{v:g}", ha="center", va="bottom" if v >= 0 else "top", fontsize=8)
+        fig.autofmt_xdate(rotation=30)
         fig.tight_layout()
         target = out / spec.filename
         fig.savefig(target, dpi=100, format="png")
