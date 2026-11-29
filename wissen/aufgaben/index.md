@@ -5,6 +5,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 # Offene Aufgaben
 
 * [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte (v7b_mid_breakeven_trail)](a17-v7b-break-even-trailing-schutz-richtung-mitte.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
+* [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be)](a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
 
 # Laufende Aufgaben
 
