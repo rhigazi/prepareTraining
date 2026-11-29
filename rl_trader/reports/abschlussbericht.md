@@ -15,7 +15,7 @@
 - F11: reports/figures/f11_experiment_overview.png
 - F12: reports/figures/f12_experiment_overview.png
 - F13: reports/figures/f13_experiment_overview.png
-- F15: reports/figures/f15_experiment_overview.png
+- F15: reports/figures/f15_v8_ko_rate.png
 - V6_mid_base: reports/figures/v6_mid_base_pnl_by_split.png
 - V6_mid_ko_cap: reports/figures/v6_mid_ko_cap_ko_rate_reduction.png
 - V6_mid_safe_lev: reports/figures/v6_mid_safe_lev_leverage_safety.png
@@ -241,7 +241,7 @@ Ausgangslage für F15; Eingriff gemäß Experimentdefinition.
 Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
 
 ### (3) Bild
-![F15](reports/figures/f15_experiment_overview.png)
+![F15](reports/figures/f15_v8_ko_rate.png)
 
 *Run: f15_run; Split: OOT; Skript: generate_experiment_charts.py*
 
