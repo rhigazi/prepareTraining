@@ -26,7 +26,6 @@ Drei Varianten (V7A, V7B, V7C) auf Basis von v6_mid_base definieren, trainieren 
 - [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte](/aufgaben/a17-v7b-break-even-trailing-schutz-richtung-mitte.md)
 - [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing](/aufgaben/a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md)
 - [A19: Regime- & ATR-Analyse für NVDA und V](/aufgaben/a19-regime-atr-analyse-nvda-v.md)
-- [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing](/aufgaben/a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md)
 
 # Stand
 
@@ -59,5 +58,5 @@ Ergebnis: Test -0.99 % (Net -596 $), OOT (3 Ticker) +6.03 %
 Lev-Gated 114/147 (77.6 %), BE-Arming 53/147. NVDA bleibt schwächster OOT-Ticker
 (Net -350 $, KO-Rate 57.4 %); V Test Net -610 $. Diagnose: BE/Trail trunciert
 MSFT-Gewinner (Net +820 $ vs. V7A +2141 $), KOs sinken nicht (vor BE-Arming).
-Report: `rl_trader/reports/v7_variants_1h.md` Abschnitt 9. Tests: 101 passed
+Report: `rl_trader/reports/v7_variants_1h.md` Abschnitt 9. Tests: 116 passed
 (A18.T1–A18.T12 grün).

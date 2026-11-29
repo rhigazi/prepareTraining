@@ -4,8 +4,8 @@ title: 'A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combine
   auf Basis von v6_mid_base (1Hour)'
 description: Vorbereitung, Testung und Evaluierung von V7C (Kombination aus Hebel-/Regime-Gate
   V7A und Break-Even-/Trailing-Schutz V7B) auf Basis von v6_mid_base (1Hour, ml…
-task_status: geplant
-phase: 2 Planung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: mittel
 assigned_to: coder
 user_story: Als Projektleitung möchte ich Test V7C als isolierte Aufgabe vorbereiten
@@ -13,7 +13,7 @@ user_story: Als Projektleitung möchte ich Test V7C als isolierte Aufgabe vorber
   zu prüfen und gegen V7A, V7B und v6_mid_base zu vergleichen.
 owner: ai
 freigabe: true
-aktuell: "coder: Verifikation abgeschlossen, Übergabe an reviewer/tester"
+aktuell: ""
 ---
 
 # Ziel
@@ -187,10 +187,19 @@ nicht empirisch validiert — in A20 keine neuen Schwellen, nur Verifikation.
 - A20.003 Eval-Artefakte + Konsistenz: `eval/` vollständig (`eval_metrics.json`, `eval_report.md`, by_ticker/by_timeframe/trades/per_series *_val/test/oot). Report §9 stimmt mit `eval_metrics.json` überein (±1e-2): Val +0.86 %/514 $/7 KOs/13 BE-Stops/32 Lev-Gated/MaxDD 3.05 %/Win 53.3 %; Test -0.99 %/-596 $/9 KOs/20 BE-Stops/48 Lev-Gated/MaxDD 4.91 %/Win 50.9 %; OOT +6.03 %/+1809 $/62 KOs/32 BE-Stops/114 Lev-Gated/MaxDD 8.32 %/Win 42.2 %.
 - A20.004 Overwrite-Guard: `python train_rl.py --run-name v7c_v6mid_1h --iterations 1` bricht mit `FileExistsError` (checkpoint.pt vorhanden) vor Training; Run unverändert.
 - A20.005 Report/KB: `wissen/features/f13-rl-v7-varianten.md` V7C-Stand (Net +1809 $, +6.03 %, 62 KOs, 42.2 %, 32 BE-Stops) stimmt mit Report §9 überein; Logs (entscheidungen/log.md, log.md) A18/A19-Einträge vorhanden.
-- A20.007 Wiring: kombinierte Zähler `lev_gated>0` und `be_stop_count>0` gleichzeitig in Gesamt- und je Ticker/Timeframe-Aggregat; `be_stop_hit`-Spalte in Trades-CSV bei Treffern (33 in OOT rl_agent).
+- A20.007 Wiring: kombinierte Zähler `lev_gated>0` und `be_stop_count>0` gleichzeitig in Gesamt- und je Ticker/Timeframe-Aggregat; `be_stop_hit`-Spalte in Trades-CSV bei Treffern (32 in OOT rl_agent).
 - A20.T6 Push/Telegram: siehe Commit/Push unten.
 
 **Offene Punkte:** Status-/Abschluss (task_status, phase) sowie evtl. Telegram durch documenter/PM; keine Prod-Code-Änderung.
+
+## 2026-11-29 coder/reviewer/tester — A20 abgeschlossen
+
+- **Tests:** 116 passed. `py_compile env.py train_rl.py eval_rl.py analyze_regime_atr.py` fehlerfrei. P0-Golden unverändert (`EPISODE_SIGNATUR`, 170 Trades, Equity 6393.77, Net −3606.23, Fees 3400.0). Legacy bit-identisch (`lev_gate=False, be_trail=False`).
+- **Artefakte:** Train-/Eval-Artefakte ok (`checkpoint.pt`, `train_meta.json`, `learning_curve.csv/.png`, `training_run.log`; `eval/` mit `eval_metrics.json`, `eval_report.md`, `by_ticker_*`, `by_timeframe_*`, `trades_*_rl_agent.csv`, `per_series_*`). Checkpoint-/Meta-Config bestätigt `variant="v7c"`, `lev_gate=True`, `be_trail=True`, Gate 1.0/0.8/3.0, Fallback [60,30], BE Cover 20 $, Trigger 0.5, Trail 1.0 ATR.
+- **Guard:** Run-Overwrite-Guard ok (`FileExistsError` ohne `--allow-run-overwrite`; Run `rl_trader/runs/v7c_v6mid_1h` unverändert, Checksummen vor/nach identisch).
+- **Report/KB:** konsistent mit Report §9 (Val +0.86 %/514 $/7 KOs/13 BE-Stops/32 Lev-Gated/MaxDD 3.05 %/Win 53.3 %; Test -0.99 %/-596 $/9 KOs/20 BE-Stops/48 Lev-Gated/MaxDD 4.91 %/Win 50.9 %; OOT +6.03 %/+1809 $/62 KOs/32 BE-Stops/114 Lev-Gated/MaxDD 8.32 %/Win 42.2 %). `wissen/features/f13-rl-v7-varianten.md` V7C-Stand (Net +1809 $, +6.03 %, 62 KOs, 42.2 %, 32 BE-Stops) stimmt überein; Logs aktualisiert.
+- **Push:** a259785 (GitHub).
+- **Telegram:** Abschlussmeldung gesendet via `tools/telegram_send.py --config /content/config.json`.
 
 # Nachträge
 
