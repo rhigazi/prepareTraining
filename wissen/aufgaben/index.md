@@ -4,8 +4,6 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be)](a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
-* [A19: Regime- & ATR-Analyse für NVDA und V](a19-regime-atr-analyse-nvda-v.md) — **abgeschlossen** (Report Abschnitt 10, v7_regime_atr_nvda_v.md, analyze_regime_atr.py)
 * [A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be) auf Basis von v6_mid_base (1Hour)](a20-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (neu, Freigabe ausstehend)
 
 # Laufende Aufgaben
@@ -31,4 +29,4 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A15: RL V7 — Drei Varianten definieren & durchtesten](a15-rl-v7-varianten.md) — **abgeschlossen** (rl_trader/reports/v7_variants_1h.md)
 * [A16: Test V7A: Hebel- & Regime-Gate (v7a_atr_regime_gate)](a16-v7a-hebel-regime-gate.md) — **abgeschlossen** (rl_trader/runs/v7a_v6mid_1h, rl_trader/reports/v7_variants_1h.md §9)
 * [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte (v7b_mid_breakeven_trail)](a17-v7b-break-even-trailing-schutz-richtung-mitte.md) — **abgeschlossen** (rl_trader/runs/v7b_v6mid_1h, Report Abschnitt 8)
-* [A19: Regime- & ATR-Analyse für NVDA und V](a19-regime-atr-analyse-nvda-v.md) — **abgeschlossen** (Report Abschnitt 10, v7_regime_atr_nvda_v.md, analyze_regime_atr.py)
+* [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be)](a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **abgeschlossen** (rl_trader/runs/v7c_v6mid_1h, Report §9, Tests 101 passed)
