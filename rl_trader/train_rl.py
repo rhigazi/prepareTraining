@@ -631,7 +631,9 @@ def main():
             "(mid_targets) lebt in KOTradingEnv.")
     if args.env != "ko" and (args.variant or args.lev_gate or args.be_trail
                              or explicit_be_flags):
-        hinweis = (", ".join(explicit_be_flags) if explicit_be_flags else
+        hinweis = (", ".join(f"--{name.replace('_', '-')}"
+                             for name in explicit_be_flags)
+                   if explicit_be_flags else
                    "--be-trigger-progress, --be-fee-cover-usd, --trail-atr")
         raise ValueError(
             f"--variant {args.variant!r} bzw. --lev-gate/--be-trail und die "

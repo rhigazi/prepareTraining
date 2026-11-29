@@ -94,7 +94,8 @@ def _run_eval(monkeypatch, tmp_path, config, out_name="out", splits="test",
     (run_dir / "checkpoint.pt").write_bytes(b"checkpoint")
 
     basis = make_series(n_bars=120, profiles=("ml4t",))
-    serien = {(tk, "1Hour"): replace(basis, ticker=tk) for tk in ("META", "AAPL")}
+    serien = {(tk, "1Hour"): replace(basis, ticker=tk)
+              for tk in ("META", "NVDA", "AAPL")}
 
     monkeypatch.setattr(eval_rl, "build_series", lambda *a, **k: dict(serien))
 
@@ -146,6 +147,7 @@ def _run_eval(monkeypatch, tmp_path, config, out_name="out", splits="test",
 
 
 V7_CONFIG = {
+    "variant": "v7b",
     "mid_mode": "v6",
     "trade_fee": 10.0,
     "position_size": 200.0,
@@ -444,6 +446,7 @@ def test_a18_t11_combined_aggregate_both_counters():
 # A24.T16–T19 — V8B: späterer/moderaterer BE/Trail im Eval
 # ---------------------------------------------------------------------------
 V8B_CONFIG = {
+    "variant": "v8b",
     "mid_mode": "v6",
     "trade_fee": 10.0,
     "position_size": 200.0,
@@ -514,14 +517,29 @@ def test_a24_t17_v8b_eval_aggregates(monkeypatch, tmp_path):
     assert gesamt[methode]["lev_gated"] == 0
     assert gesamt[methode]["lev_blocked"] == 0
 
-    for gruppe in (split["by_ticker"], split["by_timeframe"]):
-        werte = gruppe[methode]
-        assert werte, f"leeres Aggregat für {methode}"
-        for key, agg in werte.items():
-            assert agg["be_armed_count"] > 0, key
-            assert agg["be_stop_count"] > 0, key
-            assert agg["lev_gated"] == 0, key
-            assert agg["lev_blocked"] == 0, key
+    # Mindestens zwei Nicht-OOT-Ticker (META, NVDA) im Test-Split, damit
+    # „je Ticker" nicht nur eine einzelne Gruppe prüft.
+    assert split["series_count"] >= 2
+    ticker = split["by_ticker"][methode]
+    assert {"META", "NVDA"} <= set(ticker), ticker
+    for key, agg in ticker.items():
+        assert agg["be_armed_count"] > 0, key
+        assert agg["be_stop_count"] > 0, key
+        assert agg["lev_gated"] == 0, key
+        assert agg["lev_blocked"] == 0, key
+    # Keine Fehlzuordnung auf die erste Gruppe: die Gruppenzähler summieren
+    # exakt auf den Gesamtwert.
+    assert (sum(a["be_armed_count"] for a in ticker.values())
+            == gesamt[methode]["be_armed_count"])
+    assert (sum(a["be_stop_count"] for a in ticker.values())
+            == gesamt[methode]["be_stop_count"])
+
+    timeframe = split["by_timeframe"][methode]
+    assert "1Hour" in timeframe, timeframe
+    assert (sum(a["be_armed_count"] for a in timeframe.values())
+            == gesamt[methode]["be_armed_count"])
+    assert (sum(a["be_stop_count"] for a in timeframe.values())
+            == gesamt[methode]["be_stop_count"])
 
     # Auch die Methoden ohne Treffer führen die Felder neutral.
     for method, a in gesamt.items():
@@ -553,6 +571,31 @@ def test_a24_t18_v8b_eval_be_stop_column(monkeypatch, tmp_path):
     assert "beStop" not in ohne
 
 
+def test_a24_t20_v7_run_ohne_v8b_block(monkeypatch, tmp_path):
+    """Gegenprobe zu T16: ein V7-Lauf (``variant=v7b``) bleibt ohne V8B-Block.
+
+    ``be_trail`` allein darf nicht als V8B gelten: Log und Report zeigen
+    ausschließlich die V7-Schwellen (0.40/25/1.5) und keine V8B-Zeile.
+    """
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG),
+                                out_name="v7b_gegenprobe")
+
+    assert report["be_trigger_progress"] == pytest.approx(0.4)
+    assert report["be_fee_cover_usd"] == pytest.approx(25.0)
+    assert report["trail_atr"] == pytest.approx(1.5)
+
+    log_text = (out_dir / "eval_run.log").read_text()
+    assert "V8B" not in log_text
+    assert "trigger=0.40" in log_text
+
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "V8B" not in bericht
+    assert "V7 Gate/BE" in bericht
+    assert "Trigger 0.40" in bericht
+    assert "Fee-Cover $25" in bericht
+    assert "Trail 1.50 ATR" in bericht
+
+
 def test_a24_t19_v8b_eval_overwrite_guard(monkeypatch, tmp_path):
     """A24.T19: vorhandene Eval-Artefakte brechen ohne Flag mit ``FileExistsError`` ab.
 
@@ -565,14 +608,20 @@ def test_a24_t19_v8b_eval_overwrite_guard(monkeypatch, tmp_path):
     metrics = out_dir / "eval_metrics.json"
     assert metrics.is_file()
     vorher = metrics.read_bytes()
+    log_datei = out_dir / "eval_run.log"
+    assert log_datei.is_file()
+    log_vorher = log_datei.read_bytes()
 
     with pytest.raises(FileExistsError) as fehler:
         _run_eval(monkeypatch, tmp_path, dict(V8B_CONFIG), out_name="v8b_guard")
     meldung = str(fehler.value)
     assert "eval_metrics.json" in meldung
+    assert "eval_run.log" in meldung
     assert "nicht überschrieben" in meldung
     assert "allow-run-overwrite" in meldung
     assert metrics.read_bytes() == vorher
+    # Der Guard greift vor dem Öffnen/Truncaten des Logs.
+    assert log_datei.read_bytes() == log_vorher
 
     # Explizites Überschreiben: CLI-Flag und Helfer erlauben den zweiten Lauf.
     monkeypatch.setattr(sys, "argv", ["eval_rl.py", "--allow-run-overwrite"])

@@ -1384,5 +1384,6 @@ def test_a24_t11_v8b_no_gate_counters():
         assert trade["leverage"] == 80.0
         assert trade["cert_idx"] == trade["requested_cert_idx"] == 3
         assert trade["lev_gated"] is False
-        # Keine zusätzlichen Gate-Spalten im Trade-Log.
-        assert not [k for k in trade if k.startswith("gate_")]
+        # Ohne Gate bleiben die Gate-Werte neutral (keine Umstufung).
+        assert trade["requested_leverage"] == pytest.approx(80.0)
+        assert env.lev_gated == 0 and env.lev_blocked == 0

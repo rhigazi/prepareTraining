@@ -75,20 +75,41 @@ def latest_run() -> str:
     return os.path.dirname(runs[-1])
 
 
-EVAL_ARTIFACTS = ("eval_metrics.json", "eval_report.md", "eval_run.log")
+# Glob-Muster der Eval-Ausgaben. Nur diese Muster blockieren einen zweiten
+# Lauf; fremde Dateien im Zielverzeichnis bleiben unangetastet.
+EVAL_ARTIFACTS = (
+    "eval_*",
+    "by_ticker_*",
+    "by_timeframe_*",
+    "trades_*",
+    "per_series_*",
+    "*.png",
+)
+
+
+def _existing_eval_artifacts(out_dir: str) -> List[str]:
+    """Dateinamen im Eval-Verzeichnis, die zu :data:`EVAL_ARTIFACTS` passen."""
+    vorhanden: List[str] = []
+    for muster in EVAL_ARTIFACTS:
+        for pfad in sorted(glob.glob(os.path.join(out_dir, muster))):
+            name = os.path.basename(pfad)
+            if name not in vorhanden:
+                vorhanden.append(name)
+    return vorhanden
 
 
 def ensure_eval_dir(out_dir: str, allow_overwrite: bool = False) -> str:
     """Legt ``out_dir`` an und schützt bestehende Eval-Artefakte.
 
     Der ``checkpoint.pt`` im Run-Verzeichnis ist die Eingabe der Evaluierung
-    und bleibt unberührt; geschützt werden die Eval-Ausgaben
-    (:data:`EVAL_ARTIFACTS`). Existiert dort bereits ein Artefakt, bricht der
-    Aufruf ohne ``allow_overwrite`` mit ``FileExistsError`` ab, bevor
-    Logdateien geöffnet oder Ergebnisse überschrieben werden.
+    und bleibt unberührt; geschützt werden alle Eval-Ausgaben
+    (:data:`EVAL_ARTIFACTS`: ``eval_*``, ``by_ticker_*``, ``by_timeframe_*``,
+    ``trades_*``, ``per_series_*``, ``*.png``). Existiert dort bereits ein
+    Artefakt, bricht der Aufruf ohne ``allow_overwrite`` mit
+    ``FileExistsError`` ab, bevor Logdateien geöffnet oder Ergebnisse
+    überschrieben werden.
     """
-    vorhanden = [name for name in EVAL_ARTIFACTS
-                 if os.path.exists(os.path.join(out_dir, name))]
+    vorhanden = _existing_eval_artifacts(out_dir)
     if vorhanden and not allow_overwrite:
         raise FileExistsError(
             f"Eval-Verzeichnis {out_dir!r} enthält bereits "
@@ -1027,35 +1048,20 @@ def v7_report_block(split: str, aggs: Dict[str, dict], lev_gate: bool,
     return ["```", format_ko_v7_table(split, aggs), "```", ""]
 
 
-def format_ko_v8b_table(split: str, aggs: Dict[str, dict],
-                        be_trigger_progress: float,
-                        be_fee_cover_usd: float, trail_atr: float) -> str:
-    """V8B-Block: später/moderater BE/Trail mit den geladenen Schwellen."""
-    lines = [f"\n--- {split.upper()} V8B BE/Trail (KO) ---",
-             f"trigger={be_trigger_progress:.2f} "
-             f"cover=${be_fee_cover_usd:.0f} trail={trail_atr:.2f} ATR"]
-    header = (f"{'method':<16} {'beArmed':>8} {'beStop':>7} {'stop%':>6}")
-    lines.append(header)
-    for method, a in aggs.items():
-        lines.append(
-            f"{method:<16} {a.get('be_armed_count', 0):>8d} "
-            f"{a.get('be_stop_count', 0):>7d} "
-            f"{a.get('be_stop_rate', 0.0)*100:>5.1f}%"
-        )
-    return "\n".join(lines)
-
-
-def v8b_report_block(split: str, aggs: Dict[str, dict], be_trail: bool,
+def v8b_report_block(split: str, is_v8b: bool,
                      be_trigger_progress: float, be_fee_cover_usd: float,
                      trail_atr: float) -> List[str]:
-    """Markdown-Zeilen des V8B-Blocks; ohne ``be_trail`` leer."""
-    if not be_trail:
+    """Kurzer V8B-Schwellen-Block; nur bei geladener Variante ``v8b``.
+
+    Die Zähler ``beArmed``/``beStop``/``stop%`` stehen bereits in der
+    V7-Tabelle, daher genügt hier eine Zeile mit den geladenen Schwellen.
+    """
+    if not is_v8b:
         return []
-    return ["V8B späterer/moderater BE/Trail (V8B):",
-            "```",
-            format_ko_v8b_table(split, aggs, be_trigger_progress,
-                                be_fee_cover_usd, trail_atr),
-            "```", ""]
+    return [f"V8B späterer/moderater BE/Trail ({split.upper()}): "
+            f"trigger {be_trigger_progress:.2f}, "
+            f"fee-cover ${be_fee_cover_usd:.0f}, "
+            f"trail {trail_atr:.2f} ATR", ""]
 
 
 def format_ko_risk_table(split: str, aggs: Dict[str, dict]) -> str:
@@ -1270,8 +1276,8 @@ def parse_args():
     p.add_argument("--out-dir", default=None)
     p.add_argument("--allow-run-overwrite", action="store_true",
                    help="Erlaubt das Überschreiben bestehender Eval-Artefakte "
-                        "(eval_metrics.json/eval_report.md/eval_run.log) im "
-                        "Zielverzeichnis.")
+                        "(eval_*, by_ticker_*, by_timeframe_*, trades_*, "
+                        "per_series_*, *.png) im Zielverzeichnis.")
     return p.parse_args()
 
 
@@ -1388,6 +1394,8 @@ def main():
     gate_max_mr_ratio = float(cfg.get("gate_max_mr_ratio", 99.0))
     gate_block_mr_ratio = float(cfg.get("gate_block_mr_ratio", 99.0))
     be_trail = bool(cfg.get("be_trail", False))
+    variant = str(cfg.get("variant") or "")
+    is_v8b = variant == "v8b"
     risk_cycle = bool(cfg.get("risk_cycle", False))
     be_trigger_progress = float(cfg.get("be_trigger_progress", 0.5))
     be_fee_cover_usd = float(cfg.get("be_fee_cover_usd", 20.0))
@@ -1420,7 +1428,7 @@ def main():
                 f"fallback={list(gate_fallback_certs) if gate_fallback_certs else None} "
                 f"be_trail={be_trail} trigger={be_trigger_progress:.2f} "
                 f"cover=${be_fee_cover_usd:.0f} trail_atr={trail_atr:.2f}")
-        if be_trail:
+        if is_v8b:
             log(f"V8B: be_trigger_progress={be_trigger_progress:.2f} "
                 f"be_fee_cover_usd=${be_fee_cover_usd:.0f} "
                 f"trail_atr={trail_atr:.2f} lev_gate={lev_gate}")
@@ -1696,7 +1704,7 @@ def main():
                       f"Trigger {be_trigger_progress:.2f}, "
                       f"Fee-Cover ${be_fee_cover_usd:.0f}, "
                       f"Trail {trail_atr:.2f} ATR")
-        if be_trail:
+        if is_v8b:
             md.append(f"- V8B late break-even: be_trail {be_trail}, "
                       f"trigger {be_trigger_progress:.2f}, "
                       f"fee-cover ${be_fee_cover_usd:.0f}, "
@@ -1732,7 +1740,7 @@ def main():
             md.append("")
             md.extend(v6_report_block(split, aggs, mid_mode))
             md.extend(v7_report_block(split, aggs, lev_gate, be_trail))
-            md.extend(v8b_report_block(split, aggs, be_trail,
+            md.extend(v8b_report_block(split, is_v8b,
                                        be_trigger_progress,
                                        be_fee_cover_usd, trail_atr))
             md.extend(risk_report_block(split, aggs, risk_cycle))
