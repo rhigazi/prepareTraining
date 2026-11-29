@@ -749,7 +749,15 @@ def main():
             f"fallback={args.gate_fallback_certs}) "
             f"be(trigger={args.be_trigger_progress},cover=${args.be_fee_cover_usd},"
             f"trail_atr={args.trail_atr})")
-        if args.variant == "v8b":
+        if args.variant == "v8a":
+            log(f"V8A: risk_cycle={args.risk_cycle} lev_gate={args.lev_gate} "
+                f"gate_max_mr_ratio={args.gate_max_mr_ratio} "
+                f"gate_block_mr_ratio={args.gate_block_mr_ratio} "
+                f"min_ko_atr={args.gate_min_ko_atr} "
+                f"max_atr_pct={args.gate_max_atr_pct} "
+                f"max_dist_atr={args.gate_max_dist_atr} "
+                f"be_trail={args.be_trail}")
+        elif args.variant == "v8b":
             log(f"V8B: later_be_trail=on lev_gate={args.lev_gate} "
                 f"trigger={args.be_trigger_progress} "
                 f"cover=${args.be_fee_cover_usd} trail_atr={args.trail_atr}")

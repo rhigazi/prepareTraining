@@ -477,9 +477,10 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
     consec_loss_streak = int(sum(r.get("consec_loss_streak", 0) for r in results))
     consec_ko_streak = int(sum(r.get("consec_ko_streak", 0) for r in results))
     bars_since_peak = int(sum(r.get("bars_since_peak", 0) for r in results))
-    max_loss_streak = int(sum(r.get("max_loss_streak", 0) for r in results))
-    max_ko_streak = int(sum(r.get("max_ko_streak", 0) for r in results))
-    max_bars_since_peak = int(sum(r.get("max_bars_since_peak", 0) for r in results))
+    max_loss_streak = int(max((r.get("max_loss_streak", 0) for r in results), default=0))
+    max_ko_streak = int(max((r.get("max_ko_streak", 0) for r in results), default=0))
+    max_bars_since_peak = int(max((r.get("max_bars_since_peak", 0) for r in results),
+                                  default=0))
     current_drawdown = float(sum(r.get("current_drawdown", 0.0) for r in results))
     closed_trade_count = int(sum(r.get("closed_trade_count", 0) for r in results))
     open_at_end_count = int(sum(r.get("open_at_end_count", 0) for r in results))
@@ -973,14 +974,16 @@ def format_ko_timeframe_table(split: str, by_tf: Dict[str, Dict[str, dict]],
 
 
 def format_ko_exit_table(split: str, aggs: Dict[str, dict]) -> str:
-    """Exit-Diagnose; die V7-Spalte ``beStop`` erscheint nur bei echten Treffern."""
+    """Exit-Diagnose; ``beStop``/``openAtEnd`` nur bei echten Treffern."""
     show_be = any(int(a.get("be_stop_count", 0)) > 0 for a in aggs.values())
+    show_open = any(int(a.get("open_at_end_count", 0)) > 0 for a in aggs.values())
     lines = [f"\n--- {split.upper()} exit diagnostics (KO) ---"]
     basis = f"{'method':<16} {'close':>7} {'eod':>5} {'KO':>5} "
     be_kopf = f"{'beStop':>7} " if show_be else ""
     rest = (f"{'smaX':>6} {'meanRev':>7} {'maxHold':>7} {'holdClose':>9} "
             f"{'holdKO':>7} {'holdTarget':>10}")
-    lines.append(basis + be_kopf + rest)
+    open_kopf = f" {'openAtEnd':>9}" if show_open else ""
+    lines.append(basis + be_kopf + rest + open_kopf)
     for method, a in aggs.items():
         zeile = (f"{method:<16} {a.get('close_count', 0):>7d} {a.get('eod_count', 0):>5d} "
                  f"{a.get('ko_count', 0):>5d} ")
@@ -991,6 +994,8 @@ def format_ko_exit_table(split: str, aggs: Dict[str, dict]) -> str:
                   f"{a.get('avg_holding_close', 0.0):>9.1f} "
                   f"{a.get('avg_holding_ko', 0.0):>7.1f} "
                   f"{a.get('avg_holding_target', 0.0):>10.1f}")
+        if show_open:
+            zeile += f" {a.get('open_at_end_count', 0):>9d}"
         lines.append(zeile)
     return "\n".join(lines)
 
@@ -1462,6 +1467,13 @@ def main():
                 f"{gate_max_dist_atr:.2f} risk_cycle={risk_cycle} "
                 f"trigger={be_trigger_progress:.2f} "
                 f"cover=${be_fee_cover_usd:.0f} trail_atr={trail_atr:.2f}")
+        if risk_cycle:
+            log(f"V8A: risk_cycle={risk_cycle} lev_gate={lev_gate} "
+                f"gate_max_mr_ratio={gate_max_mr_ratio:.2f} "
+                f"gate_block_mr_ratio={gate_block_mr_ratio:.2f} "
+                f"min_ko_atr={gate_min_ko_atr:.2f} "
+                f"max_atr_pct={gate_max_atr_pct:.2f} "
+                f"max_dist_atr={gate_max_dist_atr:.2f}")
     else:
         log(f"costs={cost_bps}bps + {slippage_bps}bps slippage")
 
@@ -1744,6 +1756,10 @@ def main():
                       f"trigger {be_trigger_progress:.2f}, "
                       f"fee-cover ${be_fee_cover_usd:.0f}, "
                       f"trail {trail_atr:.2f} ATR, lev_gate {lev_gate}")
+        if risk_cycle:
+            md.append(f"- V8A risk cycle: risk_cycle {risk_cycle}, "
+                      f"gate_max_mr_ratio {gate_max_mr_ratio:.2f}, "
+                      f"gate_block_mr_ratio {gate_block_mr_ratio:.2f}")
     else:
         md.append(f"- Costs: {cost_bps:.1f} bps + {slippage_bps:.1f} bps slippage")
     md.append(f"- High-confidence threshold: {args.high_conf:.2f}")
