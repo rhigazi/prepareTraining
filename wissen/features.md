@@ -37,3 +37,6 @@ tags: [features, steuerung]
 * [RL V7 — Drei Varianten (ATR-Gate, BE/Trail, Kombination)](features/f13-rl-v7-varianten.md) — umgesetzt · Priorität **hoch** · [A15](aufgaben/a15-rl-v7-varianten.md)
 * [Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente](features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — umgesetzt · Priorität **hoch** · [A21](aufgaben/a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md)
 * [Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](features/f15-experiment-v8-mr-ko-gate-late-be-trail.md) — umgesetzt · Priorität **hoch** · [A22](aufgaben/a22-v8-mr-ko-gate-late-be-trail.md)
+* [Experiment V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](features/f16-experiment-v8a-mr-ko-gate-risiko-zyklus.md) — offen · Priorität **hoch** · [A23](aufgaben/a23-v8a-mr-ko-gate-risiko-zyklus.md)
+* [Experiment V8B: Späterer/Moderaterer Break-Even- & Trailing-Schutz](features/f17-experiment-v8b-spaeterer-be-trail.md) — offen · Priorität **hoch** · [A24](aufgaben/a24-v8b-spaeterer-be-trail.md)
+* [Experiment V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](features/f18-experiment-v8c-kombinierter-lauf.md) — offen · Priorität **hoch** · [A25](aufgaben/a25-v8c-kombinierter-lauf.md)

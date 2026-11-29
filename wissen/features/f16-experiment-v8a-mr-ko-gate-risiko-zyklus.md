@@ -1,0 +1,27 @@
+---
+type: Feature
+title: Experiment V8A — Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose
+description: V8A als isolierter Lauf auf Basis von v6_mid_base mit gezieltem MR-/KO-Gate und zustandsbehafteter Risiko-/Zyklus-Diagnose, um KO-Raten bei NVDA/GOOG/V zu senken.
+status: offen
+priority: hoch
+---
+
+# Ziel
+
+Implementieren, testen und evaluieren von Experiment V8A auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in einem getrennten Run-Ordner `rl_trader/runs/v8a_v6mid_1h`, um KO-Raten und Verluste bei NVDA, GOOG und V zu senken, ohne den OOT-Netto-Ertrag unnötig abzuwürgen.
+
+# Umfang
+
+- MR-/KO-Gate: entry_mr_ratio (Schwelle aus V7-Befunden, z. B. >= 2.67) und ko_dist_atr statt breitem ATR-Downgrade.
+- Risiko-/Zyklus-Diagnose: laufende Verlust-/KO-Serie, Abstand zum Equity-Peak bzw. Bars seit Drawdown, getrennte Auswertung KO/Mid-Exit/BE-Stop/offene Positionen (Referenz: stefan-jansen stateful_strategies.ipynb).
+- Basis: 1Hour, ml4t, 200 $, 10 $/Order, --mid-mode v6 --mid-target-exit --mr-only, BC 20k/8 Epochen + Anchor 0.5, 100 Iter, Seed 42.
+- Pflicht-Auswertung: Gesamt + je Ticker (AAPL, NVDA, MSFT, plus GOOG und V) mit allen Pflichtmetriken inkl. getrennter Zählung abgeschlossener vs. am Ende offener Positionen.
+- Pflicht-Dokumentation (F14/A21): Text + Bild + Wirkungsanalyse.
+
+# Aufgaben
+
+- [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](/aufgaben/a23-v8a-mr-ko-gate-risiko-zyklus.md)
+
+# Stand
+
+Noch nicht gestartet. User Story: [US-2](/projekt/user-stories/us-2-experiment-v8a-mr-ko-gate-risiko-zyklus.md). Vorgänger: A13–A22.
