@@ -106,3 +106,8 @@ _Folgt — der `planner` erstellt die granulare TDD-Planung (Pakete, Reihenfolge
 # Ergebnisse
 
 Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+
+# Nachträge
+
+> **Nachtrag (Mensch, 2026-11-29):** link
+> https://gemini.google.com/app/f7f1e4938ef43d16
