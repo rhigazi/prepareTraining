@@ -1387,3 +1387,478 @@ def test_a24_t11_v8b_no_gate_counters():
         # Ohne Gate bleiben die Gate-Werte neutral (keine Umstufung).
         assert trade["requested_leverage"] == pytest.approx(80.0)
         assert env.lev_gated == 0 and env.lev_blocked == 0
+
+
+# ---------------------------------------------------------------------------
+# A25.T1–A25.T12: V8C Kombination gezieltes Gate (V8A) + späterer BE/Trail (V8B)
+# ---------------------------------------------------------------------------
+# V8C vereinigt das gezielte MR-/KO-Gate aus V8A (``gate_max_mr_ratio=2.0``,
+# ``gate_block_mr_ratio=2.67``, V7-Gate 1.0/0.8/3.0, Fallback 60→30) mit dem
+# späteren/moderateren BE-/Trail-Schutz aus V8B
+# (``be_trigger_progress=0.65``, ``be_fee_cover_usd=15.0``, ``trail_atr=1.5``).
+V8C_GATE_MAX_MR_RATIO = 2.0
+V8C_GATE_BLOCK_MR_RATIO = 2.67
+V8C_TRIGGER_PROGRESS = 0.65
+V8C_FEE_COVER_USD = 15.0
+V8C_TRAIL_ATR = 1.5
+# Bei flacher Serie (Kurs 100, ``ko_buffer=0.005``) ist der 80x-``entry_mr_ratio``
+# ``mid_frac / 0.0175``: 0.04 -> 2.29 (Downgrade-Bereich), 0.05 -> 2.86 (Block).
+V8C_DOWNGRADE_MID = 0.04
+V8C_BLOCK_MID = 0.05
+
+
+def _v8c_env(mid_frac: float = V8C_DOWNGRADE_MID, **kwargs) -> KOTradingEnv:
+    """V6-Ziel-Env mit den V8C-Schwellen (Gate + späterer/moderater BE/Trail)."""
+    kwargs.setdefault("lev_gate", True)
+    kwargs.setdefault("gate_min_ko_atr", 1.0)
+    kwargs.setdefault("gate_max_atr_pct", 0.8)
+    kwargs.setdefault("gate_max_dist_atr", 3.0)
+    kwargs.setdefault("gate_fallback_certs", (60.0, 30.0))
+    kwargs.setdefault("gate_max_mr_ratio", V8C_GATE_MAX_MR_RATIO)
+    kwargs.setdefault("gate_block_mr_ratio", V8C_GATE_BLOCK_MR_RATIO)
+    kwargs.setdefault("risk_cycle", True)
+    kwargs.setdefault("be_trail", True)
+    kwargs.setdefault("be_trigger_progress", V8C_TRIGGER_PROGRESS)
+    kwargs.setdefault("be_fee_cover_usd", V8C_FEE_COVER_USD)
+    kwargs.setdefault("trail_atr", V8C_TRAIL_ATR)
+    return _be_env(mid_frac=mid_frac, **kwargs)
+
+
+def _v8c_enter(env: KOTradingEnv, direction: int = 1):
+    """Einstieg zum Close von ``BE_ENTRY_IDX`` mit angefragtem 80x (cert 3)."""
+    env.idx = BE_ENTRY_IDX
+    return env.step(env.action_for_direction(direction, cert_idx=3, size_idx=0))[4]
+
+
+def test_a25_t1_v8c_downgrade_arms_later_be():
+    """A25.T1: MR-Gate stuft 80x->60x; BE armiert erst ab 0.65, nicht bei 0.5."""
+    env = _v8c_env(levels={60: 102.0, 61: 102.8, 62: 102.8},
+                   gate_min_ko_atr=0.0, gate_max_atr_pct=1.0,
+                   gate_max_dist_atr=99.0)
+    ratio = env._entry_edge(BE_ENTRY_IDX, 3, 0, 1)[2]
+    assert env.gate_max_mr_ratio < ratio < env.gate_block_mr_ratio
+    # Nur das MR-Kriterium scheitert; die anderen V8A-Kriterien sind gelockert.
+    assert env._lev_gate_allows(BE_ENTRY_IDX, 3, 0, 1) is False
+    assert env._resolve_lev_gate(BE_ENTRY_IDX, 3, 0, 1) == (2, True, False)
+
+    info = _v8c_enter(env)
+    assert env.position == 1
+    assert env.cert_idx == 2 and env.leverage == 60.0
+    assert env.entry_requested_cert_idx == 3
+    assert env.entry_requested_leverage == 80.0
+    assert env.entry_lev_gated is True
+    assert env.lev_gated == 1 and env.lev_blocked == 0
+    assert info["lev_gated"] == 1 and info["lev_blocked"] == 0
+
+    env.idx = 60
+    env.step(0)
+    assert env._mid_progress(102.0) == pytest.approx(0.5)
+    assert env.be_active is False and env.be_armed_count == 0
+    assert env.be_stop == 0.0
+
+    env.idx = 61
+    env.step(0)
+    assert env._mid_progress(102.8) >= env.be_trigger_progress
+    assert env.be_active is True and env.be_armed_count == 1
+    assert env.be_stop > env.entry_price
+
+    env.idx = 62
+    env.step(1)
+    trade = env.trade_log[-1]
+    assert trade["requested_cert_idx"] == 3
+    assert trade["requested_leverage"] == 80.0
+    assert trade["cert_idx"] == 2
+    assert trade["leverage"] == 60.0
+    assert trade["lev_gated"] is True
+    assert trade["be_armed"] is True
+
+
+def test_a25_t2_v8c_blocked_entry_no_be():
+    """A25.T2: Blockschwelle verhindert den Trade; kein BE, keine Zähler."""
+    env = _v8c_env(mid_frac=V8C_BLOCK_MID, levels={60: 102.0, 61: 102.0})
+    ratio = env._entry_edge(BE_ENTRY_IDX, 3, 0, 1)[2]
+    assert ratio >= env.gate_block_mr_ratio
+    assert env.gate_fallback_certs == (60.0, 30.0)   # Fallback vorhanden
+    assert env._resolve_lev_gate(BE_ENTRY_IDX, 3, 0, 1) == (3, False, True)
+
+    vorher = (env.consec_loss_streak, env.consec_ko_streak,
+              env.bars_since_peak, env.current_drawdown)
+    info = _v8c_enter(env)
+    assert env.position == 0
+    assert env.lev_blocked == 1 and env.lev_gated == 0
+    assert info["lev_blocked"] == 1 and info["lev_gated"] == 0
+    assert env.trade_log == []
+    assert env.be_active is False and env.be_stop == 0.0
+    assert (env.be_armed_count, env.be_stop_count, env.trail_updates) == (0, 0, 0)
+    assert info["be_armed_count"] == 0 and info["be_stop_count"] == 0
+    assert (env.consec_loss_streak, env.consec_ko_streak,
+            env.bars_since_peak, env.current_drawdown) == vorher
+
+
+def test_a25_t3_v8c_later_arming_threshold():
+    """A25.T3: 0.65-Schwelle verschiebt das Arming; 15 $ Cover senkt das BE-Level."""
+    stops = {}
+    for cover in (V8C_FEE_COVER_USD, 20.0):
+        env = _v8c_env(levels={60: 102.0, 61: 102.8, 62: 102.8},
+                       be_fee_cover_usd=cover, trail_atr=0.0)
+        _v8c_enter(env)
+        env.idx = 60
+        env.step(0)
+        assert env._mid_progress(102.0) < env.be_trigger_progress
+        assert env.be_active is False and env.be_armed_count == 0
+
+        env.idx = 61
+        env.step(0)
+        assert env._mid_progress(102.8) >= env.be_trigger_progress
+        assert env.be_active is True and env.be_armed_count == 1
+        assert env.be_stop == pytest.approx(_be_level(env))
+        stops[cover] = env.be_stop
+
+    assert (stops[V8C_FEE_COVER_USD] - 100.0) < (stops[20.0] - 100.0)
+    # Direkte Rechnung bestätigt den kleineren 15 $-Puffer am 60x-Level.
+    direkt = [be_stop_price(100.0, 60.0, 200.0, 20.0, 1, cover)
+              for cover in (V8C_FEE_COVER_USD, 20.0)]
+    assert direkt[0] < direkt[1]
+    assert stops[V8C_FEE_COVER_USD] == pytest.approx(direkt[0])
+
+
+def test_a25_t4_v8c_less_aggressive_trail():
+    """A25.T4: 1.5-ATR-Trail zieht weiter als 1.0 ATR (herabgestufter 60x-Trade)."""
+    levels = {60: 102.8, 61: 103.1, 62: 103.5, 63: 103.5, 64: 103.5}
+    stops = {}
+    for trail in (V8C_TRAIL_ATR, 1.0):
+        env = _v8c_env(levels=levels, trail_atr=trail)
+        _v8c_enter(env)
+        assert env.cert_idx == 2 and env.leverage == 60.0
+        env.idx = 60
+        env.step(0)
+        assert env.be_active is True and env.be_armed_count == 1
+
+        s = [env.be_stop]
+        for j in (61, 62, 63):
+            env.idx = j
+            env.step(0)
+            assert env.position == 1 and env.trade_log == []
+            s.append(env.be_stop)
+            assert env.be_stop <= float(env.series.close[j])
+        assert all(b >= a for a, b in zip(s, s[1:]))
+        assert s[-1] > s[0]
+        assert env.trail_updates > 0
+        stops[trail] = s
+
+    # Weiterer Trail bleibt unter dem engeren 1.0-ATR-Stopp (weniger Treffer).
+    assert all(w <= n for w, n in zip(stops[V8C_TRAIL_ATR], stops[1.0]))
+    assert stops[V8C_TRAIL_ATR][-1] < stops[1.0][-1]
+
+
+def test_a25_t5_v8c_be_stop_uses_effective_leverage():
+    """A25.T5: BE-Stopp nutzt den effektiven 60x-Hebel, nicht das angefragte 80x."""
+    env = _v8c_env(levels={60: 102.8, 61: 102.8}, trail_atr=0.0)
+    _v8c_enter(env)
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True and env.be_armed_count == 1
+    assert env.leverage == 60.0 and env.entry_requested_leverage == 80.0
+
+    gebuehren = env.entry_fee + env.partial_fees + env.trade_fee
+    effektiv = be_stop_price(env.entry_price, 60.0, env.stake, gebuehren,
+                             env.position, env.be_fee_cover_usd)
+    angefragt = be_stop_price(env.entry_price, 80.0, env.stake, gebuehren,
+                              env.position, env.be_fee_cover_usd)
+    assert env.be_stop == pytest.approx(effektiv)
+    assert env.be_stop != pytest.approx(angefragt)
+    assert angefragt < effektiv          # 80x bräuchte weniger Kursabstand
+
+
+def test_a25_t6_v8c_mid_target_precedence():
+    """A25.T6: Mid-Target-Exit derselben Bar hat Vorrang, kein BE-Arming."""
+    env = _v8c_env(levels={60: 104.0})
+    _v8c_enter(env)
+    env.idx = 60
+    env.step(0)
+    assert env.position == 0
+    assert len(env.trade_log) == 1
+
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "mid_target"
+    assert trade["mid_exit"] is True
+    assert trade["be_armed"] is False
+    assert trade["be_stop_price"] == 0.0
+    assert trade["be_stop_hit"] is False
+    # Das Gate bleibt wirksam (Downgrade dokumentiert), das Arming aber nicht.
+    assert trade["lev_gated"] is True
+    assert env.lev_gated == 1
+    assert (env.be_armed_count, env.be_stop_count) == (0, 0)
+    assert env.be_active is False and env.be_stop == 0.0
+
+
+def test_a25_t7_v8c_ko_precedence():
+    """A25.T7: KO und BE-Stopp derselben Bar -> KO gewinnt."""
+    env = _v8c_env(levels={60: 102.8, 61: 102.9},
+                   lows={61: 102.4, 62: 90.0})
+    _v8c_enter(env)
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True and env.be_armed_count == 1
+    assert env.leverage == 60.0
+
+    env.idx = 61
+    info = env.step(0)[4]
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "knockout"
+    assert trade["knockout"] is True
+    assert trade["be_stop_hit"] is False
+    assert trade["be_armed"] is True       # Stopp war armiert, KO gewinnt
+    assert env.ko_count == 1
+    assert env.be_stop_count == 0
+    assert env.be_armed_count == 1
+    assert info["knockout_count"] == 1
+    assert info["be_stop_count"] == 0
+
+
+def test_a25_t8_v8c_trail_monotonicity():
+    """A25.T8: Trail steigt monoton, bleibt geklemmt, auf herabgestuftem 60x-Trade."""
+    env = _v8c_env(levels={60: 102.8, 61: 103.1, 62: 103.5, 63: 103.2, 64: 103.4})
+    _v8c_enter(env)
+    assert env.cert_idx == 2 and env.leverage == 60.0
+    assert env.entry_requested_leverage == 80.0
+
+    env.idx = 60
+    env.step(0)
+    assert env.be_active is True
+    stops = [env.be_stop]
+    for j in (61, 62, 63):
+        env.idx = j
+        env.step(0)
+        stops.append(env.be_stop)
+        assert env.be_stop <= float(env.series.close[j])
+    assert all(b >= a for a, b in zip(stops, stops[1:]))
+    assert stops[-1] > stops[0]
+    assert env.trail_updates > 0
+    assert env.be_armed_count == 1
+    assert env.position == 1
+    assert env.trade_log == []
+
+
+def test_a25_t9_v8c_reset_clears_all():
+    """A25.T9: reset() leert Gate-, BE- und Risiko-/Zyklus-Zähler."""
+    env = _v8c_env(levels={60: 102.0, 61: 102.8, 62: 102.8})
+    _v8c_enter(env)
+    env.idx = 60
+    env.step(0)
+    env.idx = 61
+    env.step(0)
+    assert env.lev_gated == 1 and env.be_active is True
+
+    env.lev_blocked = 2
+    env.be_stop_count = 3
+    env.trail_updates = 4
+    env.consec_loss_streak = 2
+    env.consec_ko_streak = 1
+    env.bars_since_peak = 7
+    env.max_loss_streak = 2
+    env.max_ko_streak = 1
+    env.max_bars_since_peak = 9
+    env.current_drawdown = 0.123
+
+    env.reset(seed=0)
+    assert env.lev_gated == 0 and env.lev_blocked == 0
+    assert env.be_armed_count == 0 and env.be_stop_count == 0
+    assert env.trail_updates == 0
+    assert env.entry_requested_cert_idx == 0
+    assert env.entry_requested_leverage == 0.0
+    assert env.entry_lev_gated is False
+    assert env.be_active is False and env.be_stop == 0.0
+    assert env.consec_loss_streak == 0 and env.consec_ko_streak == 0
+    assert env.bars_since_peak == 0
+    assert env.max_loss_streak == 0 and env.max_ko_streak == 0
+    assert env.max_bars_since_peak == 0
+    assert env.current_drawdown == 0.0
+
+    info = env.step(0)[4]
+    assert info["lev_gated"] == 0 and info["lev_blocked"] == 0
+    assert info["consec_loss_streak"] == 0 and info["bars_since_peak"] == 0
+
+
+def test_a25_t10_v8c_legacy_bit_identity():
+    """A25.T10: lev_gate=False, be_trail=False reproduziert P0-Golden."""
+    gold = KOTradingEnv(series_pool=_pool(), profiles=("ml4t",),
+                        episode_len=200, random_start=False, seed=0,
+                        lev_gate=False, be_trail=False,
+                        gate_max_mr_ratio=V8C_GATE_MAX_MR_RATIO,
+                        gate_block_mr_ratio=V8C_GATE_BLOCK_MR_RATIO,
+                        gate_min_ko_atr=1.0, gate_max_atr_pct=0.8,
+                        gate_max_dist_atr=3.0,
+                        be_trigger_progress=V8C_TRIGGER_PROGRESS,
+                        be_fee_cover_usd=V8C_FEE_COVER_USD,
+                        trail_atr=V8C_TRAIL_ATR)
+    obs, _ = gold.reset(seed=0)
+    rng = np.random.default_rng(42)
+    done = False
+    while not done:
+        obs, _reward, done, _truncated, _info = gold.step(
+            int(rng.integers(gold.n_actions)))
+
+    assert gold._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (3, False, False)
+    assert gold.lev_gated == 0 and gold.lev_blocked == 0
+    assert gold.be_armed_count == 0 and gold.be_stop_count == 0
+    assert gold.trail_updates == 0
+    assert all(t["be_armed"] is False for t in gold.trade_log)
+    assert all(t["be_stop_hit"] is False for t in gold.trade_log)
+    assert all(t["be_stop_price"] == 0.0 for t in gold.trade_log)
+    assert all(t["lev_gated"] is False for t in gold.trade_log)
+    assert all(t["requested_cert_idx"] == t["cert_idx"] for t in gold.trade_log)
+    assert obs.shape == (60,)
+
+    zeilen = []
+    for trade in gold.trade_log:
+        zeilen.append("|".join([
+            str(trade["entry_idx"]),
+            str(trade["exit_idx"]),
+            str(trade["direction"]),
+            str(trade["cert_idx"]),
+            str(trade["size_idx"]),
+            trade["exit_reason"],
+            f'{trade["net_pnl_usd"]:.6f}',
+            f'{trade["gross_pnl_usd"]:.6f}',
+            f'{trade["entry_price"]:.6f}',
+            f'{trade["exit_price"]:.6f}',
+        ]))
+    signatur = hashlib.sha1("\n".join(zeilen).encode("utf-8")).hexdigest()
+
+    assert signatur == EPISODE_SIGNATUR
+    assert len(gold.trade_log) == EPISODE_TRADES
+    assert float(gold.equity) == pytest.approx(EPISODE_EQUITY, rel=1e-9)
+    assert float(gold.net_pnl) == pytest.approx(EPISODE_NET_PNL, rel=1e-9)
+    assert float(gold.total_fees) == pytest.approx(EPISODE_FEES, rel=1e-9)
+
+
+def test_a25_t11_v8c_risk_cycle_causality():
+    """A25.T11: Gate und Risiko-/Zyklus-Diagnose nutzen keine Zukunftsdaten."""
+    basis = make_series()
+    aktionen = {30: ("entry", 1, 3), 38: ("close", 0, 0), 42: ("entry", 1, 3)}
+
+    def _bau(serie):
+        env = KOTradingEnv(
+            series_pool=[(serie, 0, len(serie) - 1)], profiles=("ml4t",),
+            mid_mode="v6", lev_gate=True, gate_min_ko_atr=1.0,
+            gate_max_atr_pct=0.8, gate_max_dist_atr=3.0,
+            gate_max_mr_ratio=V8C_GATE_MAX_MR_RATIO,
+            gate_block_mr_ratio=V8C_GATE_BLOCK_MR_RATIO,
+            risk_cycle=True, be_trail=True,
+            be_trigger_progress=V8C_TRIGGER_PROGRESS,
+            be_fee_cover_usd=V8C_FEE_COVER_USD, trail_atr=V8C_TRAIL_ATR,
+            seed=0, random_start=False)
+        env.reset(seed=0)
+        return env
+
+    def _fahren(env):
+        for j in range(30, ENTRY_IDX):
+            env.idx = j
+            eintrag = aktionen.get(j)
+            if eintrag is None:
+                aktion = 0
+            elif eintrag[0] == "close":
+                aktion = 1
+            else:
+                aktion = env.action_for_direction(
+                    eintrag[1], cert_idx=eintrag[2], size_idx=0)
+            env.step(aktion)
+        return env
+
+    basis_env = _fahren(_bau(basis))
+
+    markt = basis.market.copy()
+    markt[ENTRY_IDX + 1:] = np.array(
+        [9.0, -9.0, 9.0, 9.0, 9.0, -9.0, 9.0], dtype=np.float32)
+    zukunft = np.arange(len(basis)) > ENTRY_IDX
+    manipuliert = replace(
+        basis,
+        market=markt,
+        close=np.where(zukunft, basis.close * 3.0, basis.close),
+        high=np.where(zukunft, basis.high * 3.0, basis.high),
+        low=np.where(zukunft, basis.low * 3.0, basis.low),
+    )
+    zukunft_env = _fahren(_bau(manipuliert))
+
+    # Bis einschließlich ``ENTRY_IDX`` ist der Zustand identisch (kausal).
+    assert len(basis_env.trade_log) == len(zukunft_env.trade_log)
+    assert len(basis_env.trade_log) >= 1
+    assert any(t["lev_gated"] for t in basis_env.trade_log)
+    assert basis_env.entry_risk_snapshot is not None
+
+    assert (basis_env._entry_edge(ENTRY_IDX, 3, 0, 1)
+            == pytest.approx(zukunft_env._entry_edge(ENTRY_IDX, 3, 0, 1)))
+    assert (basis_env._lev_gate_allows(ENTRY_IDX, 3, 0, 1)
+            == zukunft_env._lev_gate_allows(ENTRY_IDX, 3, 0, 1))
+    assert (basis_env._resolve_lev_gate(ENTRY_IDX, 3, 0, 1)
+            == zukunft_env._resolve_lev_gate(ENTRY_IDX, 3, 0, 1))
+    assert basis_env.entry_risk_snapshot == zukunft_env.entry_risk_snapshot
+
+    for feld in ("consec_loss_streak", "consec_ko_streak", "bars_since_peak",
+                 "max_loss_streak", "max_ko_streak", "max_bars_since_peak",
+                 "lev_gated", "lev_blocked"):
+        assert getattr(basis_env, feld) == getattr(zukunft_env, feld)
+    assert basis_env.current_drawdown == pytest.approx(
+        zukunft_env.current_drawdown)
+
+
+def test_a25_t12_v8c_risk_cycle_counters():
+    """A25.T12: Verlust-/KO-Serien und Drawdown-Zähler laufen, reset() leert sie."""
+    env = _be_env(levels={60: 99.0, 61: 99.0, 62: 99.0, 63: 99.0,
+                          64: 99.0, 65: 99.0},
+                  lows={66: 90.0}, be_trail=False, risk_cycle=True)
+    _enter(env)
+    assert env.position == 1
+    assert env.entry_risk_snapshot == (0, 0, 0, 0.0)
+
+    # Verlusttrade 1: Einstieg 100, Ausstieg 99 (22x, 200 $).
+    env.idx = 60
+    env.step(0)
+    env.idx = 61
+    env.step(1)
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "close"
+    assert trade["net_pnl_usd"] < 0.0
+    assert trade["loss_streak_before"] == 0
+    assert env.consec_loss_streak == 1
+    assert env.max_loss_streak == 1
+    assert env.bars_since_peak > 0
+    assert env.current_drawdown > 0.0
+    assert env.consec_ko_streak == 0
+
+    # Verlusttrade 2: Verlustserie wächst.
+    env.idx = 62
+    env.step(env.action_for_direction(1, cert_idx=0, size_idx=0))
+    env.idx = 63
+    env.step(0)
+    env.idx = 64
+    env.step(1)
+    assert env.trade_log[-1]["net_pnl_usd"] <= 0.0
+    assert env.consec_loss_streak == 2
+    assert env.max_loss_streak == 2
+    assert env.trade_log[-1]["loss_streak_before"] == 1
+
+    # KO-Trade: KO-Serie steigt, Verlustserie läuft weiter, Drawdown wächst.
+    env.idx = 64
+    env.step(env.action_for_direction(1, cert_idx=0, size_idx=0))
+    assert env.position == 1
+    env.idx = 65
+    env.step(0)
+    trade = env.trade_log[-1]
+    assert trade["exit_reason"] == "knockout"
+    assert env.ko_count == 1
+    assert env.consec_ko_streak == 1
+    assert env.max_ko_streak == 1
+    assert env.consec_loss_streak == 3
+    assert env.max_bars_since_peak >= env.bars_since_peak > 0
+    assert trade["ko_streak_before"] == 0
+    assert trade["bars_since_peak_at_entry"] >= 0
+
+    env.reset(seed=0)
+    assert env.consec_loss_streak == 0 and env.consec_ko_streak == 0
+    assert env.bars_since_peak == 0
+    assert env.max_loss_streak == 0 and env.max_ko_streak == 0
+    assert env.max_bars_since_peak == 0
+    assert env.current_drawdown == 0.0
+    assert env.ko_count == 0
