@@ -4,11 +4,11 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A16: Test V7A: Hebel- & Regime-Gate (v7a_atr_regime_gate)](a16-v7a-hebel-regime-gate.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
+*Noch keine.*
 
 # Laufende Aufgaben
 
-*Noch keine.*
+* [A16: Test V7A: Hebel- & Regime-Gate (v7a_atr_regime_gate)](a16-v7a-hebel-regime-gate.md) — **in Umsetzung** (A16.001 Baseline-Regression)
 
 # Abgeschlossene Aufgaben
 
