@@ -9,7 +9,7 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-5-experiment-v9-ko-gebuehren-begrenzung.md
 feature: /features/f19-experiment-v9-ko-gebuehren-begrenzung.md
 owner: ai
-aktuell: "PM: Aufgabe angenommen, Planung läuft; Umsetzung erst nach Freigabe"
+aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
 ---
 
 # Ziel
@@ -94,14 +94,154 @@ Vorläufige Struktur vom PM — der `planner` schärft Reihenfolge, Fixtures und
 - `rl_trader/tests/test_eval_v7.py` — additiv V9.T16–T19.
 - `rl_trader/runs/v9_v6mid_1h` (neu, gitignored; Overwrite-Guard).
 - `rl_trader/reports/v9_v6mid_1h.md` bzw. `rl_trader/reports/v9_variants_1h.md` (neu).
-- `rl_trader/generate_experiment_charts.py`, `rl_trader/reports/abschlussbericht.md` (F20-Sektion).
+- `rl_trader/generate_experiment_charts.py`, `rl_trader/reports/abschlussbericht.md` (F19-Sektion).
 - `wissen/features/f19-experiment-v9-ko-gebuehren-begrenzung.md`, `wissen/features.md`.
 - `wissen/entscheidungen/log.md`, `wissen/log.md`, `wissen/aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md`.
 - `tools/telegram_send.py` (nur Aufruf).
 
-# Plan (planner)
+# Plan (planner, 2026-11-29)
 
-_Folgt — der `planner` erstellt die granulare TDD-Planung (Pakete, Reihenfolge, Parallelisierung, Fixtures)._
+**Freigabe:** Der Plan ist umsetzungsreif; die Umsetzung bleibt bis `freigabe: true` der Projektleitung gesperrt (fail-closed). Der Referenzlink unter `# Nachträge` ist ohne Login nicht abrufbar und wurde nicht als Anforderung ausgewertet.
+
+## 1. Datenlage (belegt)
+
+| Lauf | Test Return | Test Net $ | Test KOs | OOT Return | OOT Net $ | OOT KOs |
+|---|---:|---:|---:|---:|---:|---:|
+| v6_mid_base | −2.02 % | −1211 | 27/66 (40.9 %) | +11.93 % | 3579 | 83/183 (45.4 %) |
+| V8A | −1.97 % | −1577 | 17/50 (34.0 %) | +3.76 % | 376 | 8/30 (26.7 %) |
+| V8B | −0.29 % | −234.14 | 25/79 (31.6 %) | +21.04 % | 2103.90 | 11/39 (28.2 %) |
+| V8C | −1.85 % | −1483.45 | 12/53 (22.6 %) | +6.92 % | 691.52 | 7/32 (21.9 %) |
+
+V8B-Test je Ticker (Ø `entry_mr_ratio`): MSFT 1.66 / 0 KOs / +1110.54 $ · NVDA 3.15 / 6 KOs / −1185.44 $ · GOOG 2.64 / 6 KOs (54.5 %) / −535.87 $ · V 2.11 / 4 KOs / −464.34 $ · AMZN 1.84 / +821.54 $. NVDA-KOs liegen bei Ratio **3.70** (Nicht-KOs 2.78).
+
+**Gegenprobe auf realisierten V8B-Trades (read-only, Entry-KO-Puffer rekonstruiert; `min_ko_dist_atr` im Log ist Pfad-Minimum, nicht Entry):**
+
+| Regel | Test: n / KOs / Netto entfernt | OOT: n / KOs / Netto entfernt |
+|---|---:|---:|
+| `entry_mr_ratio >= 2.67` | 22 / 8 / **+1094 $** | 15 / 5 / **+985 $** |
+| `2.0 <= ratio < 2.67` | 11 / 5 / −553 $ | 6 / 2 / +145 $ |
+| `ratio >= 2.67` **und** `entry_ko_atr < 1.75` | 5 / 4 / **+1 $** | 0 / 0 / 0 |
+| `entry_ko_atr < 1.0` | 2 / 1 / +331 $ | 0 / 0 / 0 |
+| `entry_expected_net_usd < 20` | 1 / 0 / +62 $ | 0 / 0 / 0 |
+| `entry_expected_net_usd < 100` | 12 / 3 / **−191 $** | 3 / 0 / **−176 $** |
+
+**Kernbefund:** Der unbedingte 2,67-Block trifft nicht nur Verlierer. Die Konjunktion „extreme Ratio **und** dünner KO-Puffer (< 1,75 ATR)“ entfernt im Test 5 Trades/4 KOs bei praktisch 0 $ Netto (−1 $) und 0 OOT-Trades — datenseitig die sauberere Zielregel. Der KO-Puffer allein trennt KOs nicht (Entry-KO-ATR KO vs. Nicht-KO: 2.46 vs. 2.71 Test; 2.49 vs. 2.49 OOT). Der 20-$-Fee-Filter ist nahezu inert (Median-Edge 216 $ Test / 270 $ OOT): Das Fee-Problem ist realisiert, nicht am Entry-Edge.
+
+## 2. Design-Entscheidungen
+
+| ID | Entscheidung | Begründung |
+|---|---|---|
+| D1 | Ein Master-Flag `v9_filter` (Default `False`); additive Parameter/Zähler, **keine Obs-Änderung** (60 legacy / 68 mit `mid_mode=v6`). | Legacy-Bit-Identität. |
+| D2 | MR-Block ist **setup-level** gegen den höchsten Hebel (`max(cert_leverages)`), nicht gegen den angefragten Cert. | Sonst umgeht 60x den Block (`entry_mr_ratio ∝ 1/ko_dist`) = verstecktes V8A-Downgrade. |
+| D3 | Prüfreihenfolge: **Cap → MR → KO → Fee**; genau ein Grund wird gezählt. | Eindeutige, summierbare Zähler. |
+| D4 | KO-Gate per Cert, Schwelle **1.0 ATR**. | Sicherheitsnetz (2/79 Test, 0/39 OOT), keine Ertragsbremse. |
+| D5 | Fee-Gate per Cert auf `entry_expected_net_usd`, Block bei `<= 20 $`. | AC-konform (10 $ × 2 auf 200 $); Sicherheitsnetz. |
+| D6 | Trade-Cap implementieren, im Preset **aus** (`0`). | US-5: kein globales Trade-Limit; Mechanik bleibt testbar. |
+| D7 | Preset `v9` enthält **kein** `lev_gate`, keine `gate_*`-, `be_*`- oder `trail_atr`-Keys. | Abgrenzung zu V8A/V8B/V8C. |
+| D8 | `bc_action` respektiert V9 (`_v9_entry_block`, ggf. nächster Cert). | BC-Anker 0.5 darf nicht gegen den Filter lernen. |
+| D9 | Neue Trade-Log-Felder `entry_ko_dist_atr` (kausal), `v9_mr_ratio_ref`, `v9_filter`. | Pfad-Minimum ist für Entry-Kalibrierung unbrauchbar. |
+| D10 | Zwei minimale Bestandsanpassungen: `test_t72` (Preset-Map + `v9`), `EXPECTED_SCOPE` der Charts (+ `F19`). | Exakte Dict-/Scope-Vergleiche. |
+
+## 3. Pakete
+
+| Paket | Ziel | Schreibende Dateien | Abhängigkeit | Aufwand |
+|---|---|---|---|---|
+| **V9.000** | Baseline-Freeze & Regression-Gate (R1–R4) | keine (Doku/Log) | — | S |
+| **V9.001** | Env-Skelett: Parameter, Zähler, Reset, Info, Log-Felder; Filter no-op | `env.py`, `tests/test_env_v9.py` (neu) | V9.000 | M |
+| **V9.002** | MR-Block 2,67 setup-level; 2,0–2,67 bleibt 80x; BC | `env.py`, `test_env_v9.py` | V9.001 | S/M |
+| **V9.003** | KO-Puffer-Gate + Fee/Edge-Gate + Kausalität | `env.py`, `test_env_v9.py` | V9.002 | M |
+| **V9.004** | Optionaler Cap, closed/open, Mid-Target-Vorrang | `env.py`, `test_env_v9.py` | V9.003 | M |
+| **V9.005** | Train-Wiring: Preset `v9`, CLI, `--env ko`, Log, R5 | `train_rl.py`, `test_train_rl_v7.py` | V9.001 | M |
+| **V9.006** | Eval-Wiring: Schwellen, Zähler, Report-Block, Guard | `eval_rl.py`, `test_eval_v7.py` | V9.001 (T17: V9.004) | M |
+| **V9.007** | Smoke Training + Eval (T20/T21) | nur `runs/_smoke_v9*` | V9.004–006 | S |
+| **V9.008** | Voller Trainingslauf (T22) | `runs/v9_v6mid_1h/` (gitignored) | V9.007 | L |
+| **V9.009** | Evaluierung val/test/oot (T23) | `runs/v9_v6mid_1h/eval/` | V9.008 | M |
+| **V9.010** | Report, Chart F19, KB, Push/Telegram (T24/T25) | `reports/v9_v6mid_1h.md`, `generate_experiment_charts.py`, `abschlussbericht.md`, `wissen/*`, `test_generate_experiment_charts.py` | V9.009 | L |
+
+**Wellen:** W0 = V9.000 · W1 = V9.001 · W2 = V9.002 → V9.003 → V9.004 **seriell** (`env.py`), parallel V9.005/V9.006 · W3 = V9.006b (T17) · W4 = V9.007 · W5 = V9.008 · W6 = V9.009 · W7 = V9.010.
+
+**Kritischer Pfad:** V9.000 → 001 → 002 → 003 → 004 → 007 → 008 → 009 → 010.
+**Seriell zwingend:** alle `env.py`-Pakete; V9.008/V9.009 (gleicher Run-Ordner); V9.010 erst nach V9.009.
+
+## 4. Env-Schnittstelle (V9.001)
+
+```
+v9_filter: bool = False
+v9_block_mr_ratio: float = 2.67
+v9_min_ko_atr: float = 0.0
+v9_min_expected_net_usd: float = 0.0
+v9_max_trades_per_episode: int = 0
+```
+Zähler: `v9_entries_allowed`, `v9_mr_blocked`, `v9_ko_blocked`, `v9_fee_blocked`, `v9_cap_blocked`, `v9_entries_taken`; Info zusätzlich `v9_blocked_total`.
+Helfer: `_v9_mr_ratio_ref`, `_v9_expected_net_usd`, `_v9_entry_block(...) -> Optional[str]`, `_v9_reset_counters()`.
+Semantik: MR `ratio_ref >= threshold` (setup-level); KO `ko_atr < threshold` (per Cert); Fee `expected_usd <= threshold` (per Cert); Cap `cap > 0 and taken >= cap`.
+
+## 5. Testfälle (TDD)
+
+| ID | Paket | Erwartung (exakt) |
+|---|---|---|
+| V9.T1 `defaults_neutral` | 001 | `v9_filter False`; 2.67/0/0/0; Zähler 0; `obs_dim` 60/68; `n_actions` 18; kein Trade |
+| V9.T1b | 001 | Filter aus + extreme Schwellen → Trade findet statt; `v9_*` 0 |
+| V9.T9 `reset_clears` | 001 | `reset()` setzt alle `v9_*` und Entry-Snapshots auf 0/False, `trade_log` leer |
+| V9.T10 `legacy_bit_identity` | 001 | P0-Golden exakt (Signatur, 170 Trades, Equity 6393.77, Net −3606.23, Fees 3400.0); `v9_*` 0 |
+| V9.T2 `blocks_extreme_mr` | 002 | `ratio_ref ≈ 2.857`; kein Trade; `v9_mr_blocked 1`; Info gleich |
+| V9.T2-60x | 002 | gleiche Geometrie, cert 2 → ebenfalls blockiert (kein 60x-Schlupfloch) |
+| V9.T2-Gegenprobe | 002 | Schwelle 99 → Trade 80x; `v9_mr_blocked 0` |
+| V9.T2b `bc_respects_filter` | 002 | `bc_action` wählt kein geblocktes Setup (`==0`); Gegenprobe `>=2` |
+| V9.T3 `keeps_good_setups` | 002 | ratio 2.286 → 80x, `lev_gated/blocked 0`, kein BE/Trail |
+| V9.T3b Grenze | 002 | 2.6686 → Trade; 2.6743 → blockiert (`>=`) |
+| V9.T3c 60x-Band | 002 | 60x-Trade, `v9_mr_ratio_ref ≈ 2.286`, `entry_mr_ratio ≈ 1.846` |
+| V9.T4 `ko_dist_gate` | 003 | `ko_atr 1.947 < 2.0` → Block `ko`; Schwelle 1.9 → Trade |
+| V9.T5 `fee_aware_entry` | 003 | exp 12 $ → Block; 20 $ → Block (`<=`); 28 $ → Trade |
+| V9.T11 `causality` | 003 | Zukunfts-Mutation ändert Entscheidung nicht; Sensitivität an `idx` wechselt auf `mr` |
+| V9.T6 `overtrading_cap` | 004 | Cap 1 → zweiter Einstieg blockiert (`v9_cap_blocked 1`); Cap 0 → Trade |
+| V9.T7 `closed_open_counters` | 004 | `closed + open == len(trade_log)`; EOD → open 1; `reset()` → 0 |
+| V9.T8 `mid_target_precedence` | 004 | Mid-Target schließt, `mid_exit_count 1`, keine V9-Blocks, kein BE-Stop |
+| V9.T12 `preset_present` | 005 | `VARIANT_PRESETS["v9"]` exakt; keine Gate-/BE-Keys; V7/V8 unverändert |
+| V9.T13 `smoke` | 005 | Artefakte + Log `V9: filter=True`; Config `variant="v9"`, 2.67/1.0/20/0, `lev_gate False`, `be_trail False`, `mid_mode v6` |
+| V9.T14 `cli_override` | 005 | Overrides gewinnen; `unused_v9_flags` korrekt |
+| V9.T15 `requires_ko_env` | 005 | `--env classic` → `ValueError` mit `--env ko` (variant + alle Einzelflags) |
+| R5 `overwrite_guard` | 005 | `FileExistsError`, Meldung mit `checkpoint.pt`/`nicht überschrieben`/`allow-run-overwrite`; Bytes unverändert |
+| V9.T16 `eval_loads_thresholds` | 006 | Env-Kwargs + Reportfelder; Log/Report `V9`; **kein** V8B/V8C-Etikett |
+| V9.T17 `eval_counters` | 006 | `mr_blocked > 0`, `allowed == 0`, `blocked_total == attempts`; Summen je Ticker/Timeframe == Gesamt; `closed+open == trade_count` |
+| V9.T18 `eval_report_block` | 006 | V9-Report enthält Schwellen/Zähler; V7-Report enthält **kein** `V9` |
+| V9.T19 `eval_overwrite_guard` | 006 | zweiter Lauf `FileExistsError`; Dateien byte-gleich; `--allow-run-overwrite` erlaubt |
+| V9.T20 `smoke_train_1iter` | 007 | 1 Iteration, alle Artefakte, Log `V9:` |
+| V9.T21 `smoke_eval` | 007 | Eval-Artefakte vollständig, V9-Zähler vorhanden |
+| V9.T22 `full_train_v9` | 008 | `runs/v9_v6mid_1h` vollständig, 100 Iter, Seed 42, bestehende Runs unverändert |
+| V9.T23 `eval_v9` | 009 | val/test/oot vollständig; Zähler konsistent; `closed+open == trade_count` |
+| V9.T24 `report_kb_consistency` | 010 | Zahlen ±1e-2; Vergleich v6/V7A–C/V8A–C; NVDA/GOOG/V-Notiz; Chart mit Einheit/Quelle; F14/A21 |
+| V9.T25 `push_telegram` | 010 | Commit-Hash dokumentiert; Push; Telegram oder fehlende `config.json` dokumentiert |
+
+## 6. Parameter (Preset `v9`), Begründung, Gegenprobe
+
+| Parameter | Wert | Begründung | Gegenprobe |
+|---|---:|---|---|
+| `v9_filter` | `True` | Master-Schalter | `False` → P0-Golden (T10) |
+| `v9_block_mr_ratio` | **2.67** | NVDA/GOOG-Extreme über 2,67, MSFT 1,66 darunter; 2,0 würde V (2,11) treffen = V8A-Lehre | `99.0` → kein Block (T2) |
+| `v9_min_ko_atr` | **1.0** | Sicherheitsnetz; 1,5+ würde Gewinner löschen (+393/+471 $) | `0.0` → aus (T4) |
+| `v9_min_expected_net_usd` | **20.0** | AC (2 × 10 $ auf 200 $); Median-Edge 216/270 $ → inert | `0.0` → aus (T5) |
+| `v9_max_trades_per_episode` | **0 (aus)** | US-5: kein globales Limit | `1` → Cap greift (T6) |
+
+## 7. Abgrenzung (explizit getestet)
+
+Kein V8A-Downgrade (2,0–2,67 bleibt 80x; 60x-Band bleibt 60x) · kein 60x-Schlupfloch · kein BE/Trail (keine Arming-/Stop-Zähler, kein `be_stop`-Exit) · Preset ohne Gate-/BE-Keys · V8A/B/C unverändert · Legacy bit-identisch · bestehende Runs per SHA unverändert.
+
+## 8. Risiken & harte Stopps
+
+- **Zu strenge Filter:** 2,67-Block entfernt auf V8B 28 % Test-/38 % OOT-Trades (+1094/+985 $). Gegenmaßnahme: Abbruchkriterien, V9b nur nach Freigabe, kein Threshold-Sweep auf Test/OOT.
+- **Kleine Stichproben** (79 Test-Trades/8 Serien; OOT 39/1 Ticker) → keine Signifikanzbehauptung.
+- **Intrabar-Ambiguität** unverändert; **`env.py` exklusiv** → seriell; **Threshold-Overfit** → eine Vorab-Hypothese, ein Lauf.
+- **Harte Stopps:** P0-Golden/Signatur abweichend · `v9_*` > 0 bei `v9_filter=False` · `py_compile`/Suite rot · `obs_dim`-Mismatch · Guard greift nicht/Run verändert · `v9_block_*` im vollen Lauf komplett 0.
+- **Kalibrier-/Erfolgskriterien (vor Report):** `v9_attempts > 0`, Blockanteil Test 5–35 %, Test-Trades ≥ 50, OOT-Trades ≥ 25. Erfolg = (Test-Net > −234.14 $ **und** Test-KO-Rate < 31.6 %) oder Test-Net > 0; OOT-Net ≥ 1500 $ **und** OOT-KO-Rate ≤ 28.2 %; Test-Fee/Gross < 1.21; Ticker-Ziel 2 von 3 (NVDA/GOOG/V). Bei Verfehlung: negativ dokumentieren, keine iterative Optimierung.
+
+## 9. PM-Entscheidungen zu den planner-Fragen (2026-11-29)
+
+- **Q1 (Hauptlauf):** **V9a** wie von der Projektleitung definiert (unbedingter Block `entry_mr_ratio >= 2.67`) wird der Hauptlauf. **V9b** (Konjunktion `ratio >= 2.67` **und** `entry_ko_atr < 1.75`) wird nur als **vorab registrierte Fallback-Variante** dokumentiert und erst nach ausdrücklicher Freigabe der Projektleitung als eigene Aufgabe gestartet — kein stiller Wechsel, kein Threshold-Sweep.
+- **Q2 (OOT-Scope):** **AAPL-only** für die direkte V8-Vergleichbarkeit. Ein 3-Ticker-OOT (AAPL/NVDA/MSFT) wäre nur mit neuem Training sauber; falls gewünscht, als klar gekennzeichnete Nebenrechnung, nicht als Holdout-Behauptung.
+- **Q3 (Fee-Schwelle):** **20 $** im Hauptlauf (AC-konform); 100 $ nur als explizite Kalibriervariante nach Freigabe.
+- **Q4 (Cap):** **implementieren, im Preset aus** (`0`); T6 sichert die Mechanik ab.
+- **Q5 (Feature-ID):** durchgängig **F19** (Feature-/KB-ID); der Abschlussbericht führt „F19 (V9)“. Die frühere Formulierung „F20“ in dieser Datei war ein PM-Schreibfehler und ist korrigiert.
 
 # Ergebnisse
 

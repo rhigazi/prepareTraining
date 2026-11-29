@@ -2,6 +2,19 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A26 (V9) — Planung abgeschlossen, V9a Hauptlauf, V9b nur als Fallback
+
+**Entscheidung:** Der planner-Plan (10 Pakete V9.000–V9.010, 25 Testfälle, Datei-Konfliktmatrix, harte Stopps) ist übernommen. Die fünf planner-Fragen sind entschieden:
+- **Q1:** **V9a** (unbedingter Block `entry_mr_ratio >= 2.67`) ist der Hauptlauf gemäß Projektleitungs-Definition. **V9b** (Konjunktion `ratio >= 2.67` **und** `entry_ko_atr < 1.75`) wird nur als vorab registrierte Fallback-Variante dokumentiert und erst nach ausdrücklicher Freigabe als eigene Aufgabe gestartet.
+- **Q2:** OOT = **AAPL-only** (Vergleichbarkeit mit V8A/B/C). Ein 3-Ticker-OOT wäre nur mit neuem Training sauber.
+- **Q3:** Fee-Schwelle **20 $** im Hauptlauf (AC-konform); **100 $** nur als explizite Kalibriervariante nach Freigabe.
+- **Q4:** Trade-Cap **implementieren, im Preset aus** (`0`); T6 sichert die Mechanik.
+- **Q5:** Feature-ID durchgängig **F19** (die frühere „F20“-Nennung war ein PM-Schreibfehler).
+
+**Begründung (Q1):** Die Gegenprobe auf den realisierten V8B-Trades zeigt, dass der unbedingte 2,67-Block viele Gewinner entfernt (Test +1094 $, OOT +985 $), während die Konjunktion mit dünnem KO-Puffer im Test 5 Trades/4 KOs bei ≈0 $ Netto entfernt. Die Projektleitung hat V9a ausdrücklich definiert; deshalb wird die Hypothese wie beauftragt getestet, aber die Risikoschranke und die datenseitig sauberere Alternative offen dokumentiert — kein stiller Wechsel, kein Threshold-Sweep auf Test/OOT.
+
+**Auswirkung:** Plan steht in [A26](/aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md); `task_status: geplant`, `phase: 2 Planung`, `aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"`. **Keine Freigabe gesetzt** (fail-closed); Umsetzung und Test erfolgen erst nach Menschen-Freigabe durch die Projektleitung.
+
 ## 2026-11-29: A26 (V9) angenommen — Einstiegs-/Kostenfilter, noch keine Freigabe
 
 **Entscheidung:** Die Projektleitung hat V9 als Aufgabe A26 definiert; der PM hat sie angenommen (Kennung + Titel + Datei `a26-v9-gezielte-ko-gebuehren-begrenzung.md`, US-5, F19) und die vorläufige Teststruktur V9.T1–T25 festgehalten. V9 greift auf der **Einstiegsseite** an: extreme MR-Setups (`entry_mr_ratio >= 2,67`) und zu geringe KO-Puffer (`ko_dist_atr`) werden gezielt geblockt, Übertrading/Fee-Frass über einen kostenbewussten Edge-Filter begrenzt. **Kein** breites Hebel-Downgrade guter 2,0–2,67-Setups und **kein** BE/Trail.

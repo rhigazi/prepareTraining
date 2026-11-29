@@ -1,3 +1,10 @@
+## 2026-11-29: A26 V9 Planung abgeschlossen (Freigabe ausstehend)
+
+- **Update** Planner-Plan für A26/V9 übernommen: 10 Pakete (V9.000–V9.010), 25 Testfälle (V9.T1–T25), Datei-Konfliktmatrix, Wellen/ kritischer Pfad, harte Stopps und Erfolgskriterien. Seriell zwingend: alle `env.py`-Pakete; parallel möglich: Train-Wiring (V9.005) und Eval-Wiring (V9.006) ab V9.001.
+- **Befund (Risikoschranke)** Gegenprobe auf den realisierten V8B-Trades: Der unbedingte 2,67-Block hätte Test 22 Trades/8 KOs/**+1094 $** und OOT 15/5/**+985 $** Netto entfernt; die Konjunktion „ratio ≥ 2,67 **und** `entry_ko_atr < 1,75`“ entfernt Test 5/4 bei ≈0 $. Der 20-$-Fee-Filter ist nahezu inert (Median-Edge 216/270 $).
+- **PM-Entscheidungen** V9a (unbedingter 2,67-Block) bleibt Hauptlauf gemäß Projektleitungs-Definition; V9b nur als vorab registrierte Fallback-Variante nach Freigabe. OOT = AAPL-only; Fee-Schwelle 20 $; Cap implementiert, im Preset aus; Feature-ID F19.
+- **Status** `geplant`, Phase `2 Planung`, `aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"`. **Keine Freigabe gesetzt** — Umsetzung/Test erst nach Menschen-Freigabe.
+
 ## 2026-11-29: A26 V9 angenommen (Test später)
 
 - **Creation** A26 „V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V" auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) angelegt. Ansatz: extremes MR-Setup (`entry_mr_ratio >= 2,67`) und zu geringen KO-Puffer (`ko_dist_atr`) gezielt blocken, Übertrading/Fee-Frass über einen kostenbewussten Einstiegsfilter begrenzen — **kein** breites Downgrade guter 2,0–2,67-Setups (V8A-Lehre) und **kein** BE/Trail (V7C-Lehre). Run-Isolation `rl_trader/runs/v9_v6mid_1h`, bestehende Runs `v2_*` bis `v8c_*` bleiben unberührt.
