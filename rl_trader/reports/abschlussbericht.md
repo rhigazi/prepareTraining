@@ -10,352 +10,352 @@
 - F6: reports/figures/f6_retraining_effect.png
 - F7: reports/figures/f7_rl_prototype_pnl.png
 - F8: reports/figures/f8_experiment_overview.png
-- F9: reports/figures/f9_regime_filter_effect.png
+- F9: reports/figures/f9_regime_filter_effect.png (Detail: reports/v2_ml4t_1h_regime_filter.md)
 - F10: reports/figures/f10_eval_3ways_winner.png
 - F11: reports/figures/f11_experiment_overview.png
 - F12: reports/figures/f12_experiment_overview.png
 - F13: reports/figures/f13_experiment_overview.png
-- F15: reports/figures/f15_v8_ko_rate.png
-- V6_mid_base: reports/figures/v6_mid_base_pnl_by_split.png
-- V6_mid_ko_cap: reports/figures/v6_mid_ko_cap_ko_rate_reduction.png
-- V6_mid_safe_lev: reports/figures/v6_mid_safe_lev_leverage_safety.png
-- V7A: reports/figures/v7a_gate_effect.png
-- V7B: reports/figures/v7b_ko_rate_by_variant.png
-- V7C: reports/figures/v7c_combined_effect.png
-- Regime-ATR: reports/figures/regime_atr_regime_atr_effect.png
+- F15: reports/figures/f15_v8_ko_rate.png (Detail: reports/v8_mr_latebe_1h.md)
+- V6_mid_base: reports/figures/v6_mid_base_pnl_by_split.png (Detail: reports/v6_mid_1h.md)
+- V6_mid_ko_cap: reports/figures/v6_mid_ko_cap_ko_rate_reduction.png (Detail: reports/v6_mid_ko_1h.md)
+- V6_mid_safe_lev: reports/figures/v6_mid_safe_lev_leverage_safety.png (Detail: reports/v6_mid_ko_1h.md)
+- V7A: reports/figures/v7a_gate_effect.png (Detail: reports/v7_variants_1h.md)
+- V7B: reports/figures/v7b_ko_rate_by_variant.png (Detail: reports/v7_variants_1h.md)
+- V7C: reports/figures/v7c_combined_effect.png (Detail: reports/v7_variants_1h.md)
+- Regime-ATR: reports/figures/regime_atr_regime_atr_effect.png (Detail: reports/v7_regime_atr_nvda_v.md)
 
 ## Experiment: F1
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F1; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Datenpipeline: Rohdaten → Prepared-Datensatz, NaN/Inf-Prüfung. Eingriff: Standardisierte Vorbereitung und Qualitätsfilter (NaN/Inf-Entfernung).
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – Datensätze 2000 → 1915 (−4.25 %), NaN/Inf 0; keine PnL-/Trades-Wirkung.
 
 ### (3) Bild
 ![F1](reports/figures/f1_data_pipeline_overview.png)
 
-*Run: f1_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F1-Datenpipeline; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Vollständigkeits- und Konsistenzprüfung vor Modelltraining; fehlende/ungültige Zeilen werden entfernt. Grenze: nur Umfangs-Metrik, keine Modellwirkung; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F2
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F2; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Modelltraining (Turning-Point) auf Prepared-Daten. Eingriff: Training über 15 Epochen, Verlust-Tracking.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – Train Loss 1.0486 → 0.9548 (−8.9 %); PnL/Trades noch nicht gemessen.
 
 ### (3) Bild
 ![F2](reports/figures/f2_model_training_loss.png)
 
-*Run: f2_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F2-Modelltraining; Split: Train; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Gradientenbasierte Optimierung reduziert den Trainingsverlust monoton. Grenze: Trainingsverlust allein kein Generalisierungsmaß; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F3
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F3; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Hyperparameter-Suche über drei Stränge. Eingriff: Vergleich baseline_opt / sma_auto_opt / ml4t_opt.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – Score baseline_opt 49.47 vs. ml4t_opt 41.18; PnL/Trades nicht anwendbar.
 
 ### (3) Bild
 ![F3](reports/figures/f3_hyperparameter_search.png)
 
-*Run: f3_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F3-Hyperparam-Suche; Split: Val/Test; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Grid-/Suchraum über Modellparameter; Score als Auswahlkriterium. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: F4
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F4; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Annotation-Qualität der Event-Labels. Eingriff: Vergleich der Stränge nach Event-Präzision.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – Event-Präzision 9.30 % → 17.75 %; PnL/Trades nicht anwendbar.
 
 ### (3) Bild
 ![F4](reports/figures/f4_annotation_quality.png)
 
-*Run: f4_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F4-Annotation; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: ml4t-Feature-Set verbessert die Event-Erkennung gegenüber Baseline. Grenze: kleine Stichprobe; Annotation-Qualität ≠ Handelserfolg, kein Handelssignal.
 
 ## Experiment: F5
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F5; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Produktions-Bundles: Feature-Anzahl pro Profil. Eingriff: Vergleich baseline / sma_auto / ml4t.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – Features 16/11/18; PnL/Trades nicht anwendbar.
 
 ### (3) Bild
 ![F5](reports/figures/f5_production_bundles.png)
 
-*Run: f5_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F5-Produktions-Bundles; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Bündelung der Modell-/Feature-Artefakte für Produktion. Grenze: Feature-Anzahl allein keine Qualitätsaussage; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F6
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F6; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Re-Training: Val/Test/OOT-F1 und Hit-Raten. Eingriff: Re-Training mit ml4t-Features.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – Val-F1 13.7 %, Test-F1 11.3 %, OOT-F1 11.7 %; Fees 0 $ (kein Trading).
 
 ### (3) Bild
 ![F6](reports/figures/f6_retraining_effect.png)
 
-*Run: f6_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F6-Re-Training; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Re-Training aktualisiert Modellgewichte auf neuen Daten; F1 als Gütemaß. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: F7
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F7; Eingriff gemäß Experimentdefinition.
+Ausgangslage: RL-Prototyp (PnL). Eingriff: RL-Agent auf Val/Test/OOT.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – Net PnL Val 1758.58 $, Test 126.55 $, OOT 2559.39 $.
 
 ### (3) Bild
 ![F7](reports/figures/f7_rl_prototype_pnl.png)
 
-*Run: f7_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F7-RL-Prototyp; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Reinforcement-Learning-Policy optimiert PnL über Reward-Signal. Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.
 
 ## Experiment: F8
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F8; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Experiment-Übersicht (Platzhalter-Chart). Eingriff: Dokumentation des Experiments.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 
 ### (3) Bild
 ![F8](reports/figures/f8_experiment_overview.png)
 
-*Run: f8_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F8-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F9
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F9; Eingriff gemäß Experimentdefinition.
+Ausgangslage: RL-Regime-Filter (v2): OOT-Return. Eingriff: Regime-Filter vor Einstieg (ATR/MSFT-KO-Analyse).
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – OOT Return 6.80 % → 8.70 % (+1.90 pp).
 
 ### (3) Bild
 ![F9](reports/figures/f9_regime_filter_effect.png)
 
-*Run: f9_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v2_ml4t_final; Split: OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Blockiert Short-Einstiege bei überdehnten Uptrends (d80/ATR > 5) und fordert ml4t-Confidence ≥ 0.65. Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: F10
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F10; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Eval-3Ways: Gewinner-Strang nach Score. Eingriff: Vergleich baseline_opt / sma_auto_opt / ml4t_opt.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – Score 49.47/41.49/41.18; PnL/Trades nicht anwendbar.
 
 ### (3) Bild
 ![F10](reports/figures/f10_eval_3ways_winner.png)
 
-*Run: f10_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F10-Eval-3Ways; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Bewertung der Stränge über gemeinsamen Score. Grenze: kleine Stichprobe; Score ≠ Handelserfolg, kein Handelssignal.
 
 ## Experiment: F11
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F11; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Experiment-Übersicht (Platzhalter-Chart). Eingriff: Dokumentation des Experiments.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 
 ### (3) Bild
 ![F11](reports/figures/f11_experiment_overview.png)
 
-*Run: f11_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F11-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F12
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F12; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Experiment-Übersicht (Platzhalter-Chart). Eingriff: Dokumentation des Experiments.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 
 ### (3) Bild
 ![F12](reports/figures/f12_experiment_overview.png)
 
-*Run: f12_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F12-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F13
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F13; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Experiment-Übersicht (Platzhalter-Chart). Eingriff: Dokumentation des Experiments.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – PnL 0.0 $, Trades 1→2 (Übersicht).
 
 ### (3) Bild
 ![F13](reports/figures/f13_experiment_overview.png)
 
-*Run: f13_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: F13-Experiment; Split: Gesamt; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Zentrale Wirkung des Experiments als Übersichts-Chart. Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: F15
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für F15; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V8 MR-/KO-Gate + späterer BE/Trail-Schutz. Eingriff: Gezieltes Gate auf extreme MR-Spitzen (entry_mr_ratio), späterer BE/Trail.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – KO-Rate V8 21.9 % vs. v6_mid_base 45.4 % (−23.5 pp); V7A 40.9 %, V7B 43.4 %.
 
 ### (3) Bild
 ![F15](reports/figures/f15_v8_ko_rate.png)
 
-*Run: f15_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v8_mr_latebe_1h; Split: Val/Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: 80x nur bei ausreichendem KO-Puffer; Downgrade 80→60 bei entry_mr_ratio > 2.0; Block ≥ 2.67; BE/Trail später (0.65, 15 $, 1.5 ATR). Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.
 
 ## Experiment: V6_mid_base
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für V6_mid_base; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V6: Einstieg→Gegenextrem-Mitte (1h, ml4t), 80x-Hebel. Eingriff: Fixierte Mitte als Ziel (kein Ratio-Zwang).
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv OOT – Net PnL 3579 $, Return +11.93 %; Test −1211 $; KO-Rate 45.4 %, MaxDD 12.18 %.
 
 ### (3) Bild
 ![V6_mid_base](reports/figures/v6_mid_base_pnl_by_split.png)
 
-*Run: v6_mid_base_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v6_mid_base; Split: Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Rückwärts-Suche des Gegenextrems im Fenster der letzten zwei SMA-Schnittpunkte; Mitte fixiert beim Einstieg. Grenze: hohe KO-Rate/MaxDD, negativer Testsplit; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V6_mid_ko_cap
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für V6_mid_ko_cap; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V6-Basis mit 80x-Hebel (45.4 % KOs, MaxDD 12.18 %). Eingriff: Hebel-Deckelung auf 60x (kein 80x).
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – KO-Rate 45.4 % → 43.2 % (−2.2 pp); Test Net −1375 $ vs. −1211 $; MaxDD 6.04 %.
 
 ### (3) Bild
 ![V6_mid_ko_cap](reports/figures/v6_mid_ko_cap_ko_rate_reduction.png)
 
-*Run: v6_mid_ko_cap_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v6_mid_ko_cap; Split: Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Begrenzung des Hebels reduziert KO-Puffer-Abhängigkeit und MaxDD. Grenze: Netto sinkt im Test; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V6_mid_safe_lev
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für V6_mid_safe_lev; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V6-Basis mit 80x-Hebel. Eingriff: Konservativer Hebel (max 30x), sauberes Sizing.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – KO-Rate 45.4 % → 11.5 % (−33.9 pp); MaxDD 12.18 % → 8.78 %; Win-Rate 34.8 % → 52.1 %.
 
 ### (3) Bild
 ![V6_mid_safe_lev](reports/figures/v6_mid_safe_lev_leverage_safety.png)
 
-*Run: v6_mid_safe_lev_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v6_mid_safe_lev; Split: Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Niedrigerer Hebel vergrößert KO-Puffer und senkt MaxDD deutlich. Grenze: weniger Trades (48 vs. 66), Netto −1052 $; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V7A
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für V7A; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V6-Basis (OOT +11.93 %, 45.4 % KOs). Eingriff: ATR-/Regime-Gating (80x nur bei ausreichendem KO-Puffer).
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – KO-Rate 45.4 % → 40.9 %; Test Net −1211 $ → −104 $; Win-Rate 34.8 % → 54.1 %.
 
 ### (3) Bild
 ![V7A](reports/figures/v7a_gate_effect.png)
 
-*Run: v7a_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v7a_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Gate auf KO-Distanz/ATR ≥ 1.0 und atr_pct ≤ 0.8, |dist80| ≤ 3.0; sonst Downgrade. Grenze: OOT-Netto sinkt (3579 $ → 2300 $); kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V7B
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für V7B; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V6-Basis (OOT +11.93 %, 45.4 % KOs). Eingriff: Break-Even-/Trailing-Schutz Richtung Mitte.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: positiv – KO-Rate 45.4 % → 43.4 %; Test Net −1211 $ → +297 $ (positiv).
 
 ### (3) Bild
 ![V7B](reports/figures/v7b_ko_rate_by_variant.png)
 
-*Run: v7b_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v7b_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: BE/Trail ab 50 % Weg, Cover 20 $, Trail 1.0 ATR. Grenze: OOT-Netto 3131 $ < 3579 $; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: V7C
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für V7C; Eingriff gemäß Experimentdefinition.
+Ausgangslage: V6-Basis. Eingriff: Kombination V7A + V7B.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: neutral – KO-Rate 45.4 % → 40.9 %; Test Net −104 $; OOT-Netto 2300 $.
 
 ### (3) Bild
 ![V7C](reports/figures/v7c_combined_effect.png)
 
-*Run: v7c_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v7c_v6mid_1h; Split: Test/OOT; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Kombiniertes Gate + BE/Trail. Grenze: keine additive Verbesserung gegenüber V7A; kleine Stichprobe, kein Handelssignal.
 
 ## Experiment: Regime-ATR
 
 ### (1) Ausgangslage & Eingriff
-Ausgangslage für Regime-ATR; Eingriff gemäß Experimentdefinition.
+Ausgangslage: Regime-/ATR-Analyse auf v7b (test). Eingriff: ATR-Perzentil-/Regime-Auswertung je Ticker.
 
 ### (2) Wirkungs-Text
-Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.
+Wirkung: negativ – Net PnL NVDA −727 $, V −494 $, GOOG −272 $; positiv MSFT +947 $, AMZN +724 $.
 
 ### (3) Bild
 ![Regime-ATR](reports/figures/regime_atr_regime_atr_effect.png)
 
-*Run: regime_atr_run; Split: OOT; Skript: generate_experiment_charts.py*
+*Run: v7b_v6mid_1h; Split: Test; Skript: generate_experiment_charts.py*
 
 ### (4) Bild-Erklärung
-Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.
+Mechanismus: Ticker-/Regime-abhängige PnL-Verteilung; NVDA höchste KO-Rate (58.3 %). Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.

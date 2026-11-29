@@ -540,6 +540,43 @@ def validate_report(path: Union[str, Path]) -> List[str]:
     return out
 
 
+# Experiment-spezifische Baustein-Inhalte für den Abschlussbericht (A21.007).
+DETAIL_REPORTS: Dict[str, str] = {
+    "F9": "reports/v2_ml4t_1h_regime_filter.md",
+    "V6_mid_base": "reports/v6_mid_1h.md",
+    "V6_mid_ko_cap": "reports/v6_mid_ko_1h.md",
+    "V6_mid_safe_lev": "reports/v6_mid_ko_1h.md",
+    "V7A": "reports/v7_variants_1h.md",
+    "V7B": "reports/v7_variants_1h.md",
+    "V7C": "reports/v7_variants_1h.md",
+    "Regime-ATR": "reports/v7_regime_atr_nvda_v.md",
+    "F15": "reports/v8_mr_latebe_1h.md",
+}
+
+EXPERIMENT_INFO: Dict[str, Dict[str, str]] = {
+    "F1": {"ausgangslage": "Datenpipeline: Rohdaten → Prepared-Datensatz, NaN/Inf-Prüfung.", "eingriff": "Standardisierte Vorbereitung und Qualitätsfilter (NaN/Inf-Entfernung).", "wirkung": "neutral – Datensätze 2000 → 1915 (−4.25 %), NaN/Inf 0; keine PnL-/Trades-Wirkung.", "mechanismus": "Vollständigkeits- und Konsistenzprüfung vor Modelltraining; fehlende/ungültige Zeilen werden entfernt.", "grenze": "Grenze: nur Umfangs-Metrik, keine Modellwirkung; kleine Stichprobe, kein Handelssignal.", "run": "F1-Datenpipeline", "split": "Gesamt"},
+    "F2": {"ausgangslage": "Modelltraining (Turning-Point) auf Prepared-Daten.", "eingriff": "Training über 15 Epochen, Verlust-Tracking.", "wirkung": "positiv – Train Loss 1.0486 → 0.9548 (−8.9 %); PnL/Trades noch nicht gemessen.", "mechanismus": "Gradientenbasierte Optimierung reduziert den Trainingsverlust monoton.", "grenze": "Grenze: Trainingsverlust allein kein Generalisierungsmaß; kleine Stichprobe, kein Handelssignal.", "run": "F2-Modelltraining", "split": "Train"},
+    "F3": {"ausgangslage": "Hyperparameter-Suche über drei Stränge.", "eingriff": "Vergleich baseline_opt / sma_auto_opt / ml4t_opt.", "wirkung": "neutral – Score baseline_opt 49.47 vs. ml4t_opt 41.18; PnL/Trades nicht anwendbar.", "mechanismus": "Grid-/Suchraum über Modellparameter; Score als Auswahlkriterium.", "grenze": "Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.", "run": "F3-Hyperparam-Suche", "split": "Val/Test"},
+    "F4": {"ausgangslage": "Annotation-Qualität der Event-Labels.", "eingriff": "Vergleich der Stränge nach Event-Präzision.", "wirkung": "positiv – Event-Präzision 9.30 % → 17.75 %; PnL/Trades nicht anwendbar.", "mechanismus": "ml4t-Feature-Set verbessert die Event-Erkennung gegenüber Baseline.", "grenze": "Grenze: kleine Stichprobe; Annotation-Qualität ≠ Handelserfolg, kein Handelssignal.", "run": "F4-Annotation", "split": "Gesamt"},
+    "F5": {"ausgangslage": "Produktions-Bundles: Feature-Anzahl pro Profil.", "eingriff": "Vergleich baseline / sma_auto / ml4t.", "wirkung": "neutral – Features 16/11/18; PnL/Trades nicht anwendbar.", "mechanismus": "Bündelung der Modell-/Feature-Artefakte für Produktion.", "grenze": "Grenze: Feature-Anzahl allein keine Qualitätsaussage; kleine Stichprobe, kein Handelssignal.", "run": "F5-Produktions-Bundles", "split": "Gesamt"},
+    "F6": {"ausgangslage": "Re-Training: Val/Test/OOT-F1 und Hit-Raten.", "eingriff": "Re-Training mit ml4t-Features.", "wirkung": "neutral – Val-F1 13.7 %, Test-F1 11.3 %, OOT-F1 11.7 %; Fees 0 $ (kein Trading).", "mechanismus": "Re-Training aktualisiert Modellgewichte auf neuen Daten; F1 als Gütemaß.", "grenze": "Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.", "run": "F6-Re-Training", "split": "Val/Test/OOT"},
+    "F7": {"ausgangslage": "RL-Prototyp (PnL).", "eingriff": "RL-Agent auf Val/Test/OOT.", "wirkung": "positiv – Net PnL Val 1758.58 $, Test 126.55 $, OOT 2559.39 $.", "mechanismus": "Reinforcement-Learning-Policy optimiert PnL über Reward-Signal.", "grenze": "Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.", "run": "F7-RL-Prototyp", "split": "Val/Test/OOT"},
+    "F8": {"ausgangslage": "Experiment-Übersicht (Platzhalter-Chart).", "eingriff": "Dokumentation des Experiments.", "wirkung": "neutral – PnL 0.0 $, Trades 1→2 (Übersicht).", "mechanismus": "Zentrale Wirkung des Experiments als Übersichts-Chart.", "grenze": "Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.", "run": "F8-Experiment", "split": "Gesamt"},
+    "F9": {"ausgangslage": "RL-Regime-Filter (v2): OOT-Return.", "eingriff": "Regime-Filter vor Einstieg (ATR/MSFT-KO-Analyse).", "wirkung": "positiv – OOT Return 6.80 % → 8.70 % (+1.90 pp).", "mechanismus": "Blockiert Short-Einstiege bei überdehnten Uptrends (d80/ATR > 5) und fordert ml4t-Confidence ≥ 0.65.", "grenze": "Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.", "run": "v2_ml4t_final", "split": "OOT"},
+    "F10": {"ausgangslage": "Eval-3Ways: Gewinner-Strang nach Score.", "eingriff": "Vergleich baseline_opt / sma_auto_opt / ml4t_opt.", "wirkung": "neutral – Score 49.47/41.49/41.18; PnL/Trades nicht anwendbar.", "mechanismus": "Bewertung der Stränge über gemeinsamen Score.", "grenze": "Grenze: kleine Stichprobe; Score ≠ Handelserfolg, kein Handelssignal.", "run": "F10-Eval-3Ways", "split": "Val/Test/OOT"},
+    "F11": {"ausgangslage": "Experiment-Übersicht (Platzhalter-Chart).", "eingriff": "Dokumentation des Experiments.", "wirkung": "neutral – PnL 0.0 $, Trades 1→2 (Übersicht).", "mechanismus": "Zentrale Wirkung des Experiments als Übersichts-Chart.", "grenze": "Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.", "run": "F11-Experiment", "split": "Gesamt"},
+    "F12": {"ausgangslage": "Experiment-Übersicht (Platzhalter-Chart).", "eingriff": "Dokumentation des Experiments.", "wirkung": "neutral – PnL 0.0 $, Trades 1→2 (Übersicht).", "mechanismus": "Zentrale Wirkung des Experiments als Übersichts-Chart.", "grenze": "Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.", "run": "F12-Experiment", "split": "Gesamt"},
+    "F13": {"ausgangslage": "Experiment-Übersicht (Platzhalter-Chart).", "eingriff": "Dokumentation des Experiments.", "wirkung": "neutral – PnL 0.0 $, Trades 1→2 (Übersicht).", "mechanismus": "Zentrale Wirkung des Experiments als Übersichts-Chart.", "grenze": "Grenze: Platzhalter-Chart, keine echten Run-Daten; kleine Stichprobe, kein Handelssignal.", "run": "F13-Experiment", "split": "Gesamt"},
+    "F15": {"ausgangslage": "V8 MR-/KO-Gate + späterer BE/Trail-Schutz.", "eingriff": "Gezieltes Gate auf extreme MR-Spitzen (entry_mr_ratio), späterer BE/Trail.", "wirkung": "positiv – KO-Rate V8 21.9 % vs. v6_mid_base 45.4 % (−23.5 pp); V7A 40.9 %, V7B 43.4 %.", "mechanismus": "80x nur bei ausreichendem KO-Puffer; Downgrade 80→60 bei entry_mr_ratio > 2.0; Block ≥ 2.67; BE/Trail später (0.65, 15 $, 1.5 ATR).", "grenze": "Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.", "run": "v8_mr_latebe_1h", "split": "Val/Test/OOT"},
+    "V6_mid_base": {"ausgangslage": "V6: Einstieg→Gegenextrem-Mitte (1h, ml4t), 80x-Hebel.", "eingriff": "Fixierte Mitte als Ziel (kein Ratio-Zwang).", "wirkung": "positiv OOT – Net PnL 3579 $, Return +11.93 %; Test −1211 $; KO-Rate 45.4 %, MaxDD 12.18 %.", "mechanismus": "Rückwärts-Suche des Gegenextrems im Fenster der letzten zwei SMA-Schnittpunkte; Mitte fixiert beim Einstieg.", "grenze": "Grenze: hohe KO-Rate/MaxDD, negativer Testsplit; kleine Stichprobe, kein Handelssignal.", "run": "v6_mid_base", "split": "Test/OOT"},
+    "V6_mid_ko_cap": {"ausgangslage": "V6-Basis mit 80x-Hebel (45.4 % KOs, MaxDD 12.18 %).", "eingriff": "Hebel-Deckelung auf 60x (kein 80x).", "wirkung": "neutral – KO-Rate 45.4 % → 43.2 % (−2.2 pp); Test Net −1375 $ vs. −1211 $; MaxDD 6.04 %.", "mechanismus": "Begrenzung des Hebels reduziert KO-Puffer-Abhängigkeit und MaxDD.", "grenze": "Grenze: Netto sinkt im Test; kleine Stichprobe, kein Handelssignal.", "run": "v6_mid_ko_cap", "split": "Test/OOT"},
+    "V6_mid_safe_lev": {"ausgangslage": "V6-Basis mit 80x-Hebel.", "eingriff": "Konservativer Hebel (max 30x), sauberes Sizing.", "wirkung": "positiv – KO-Rate 45.4 % → 11.5 % (−33.9 pp); MaxDD 12.18 % → 8.78 %; Win-Rate 34.8 % → 52.1 %.", "mechanismus": "Niedrigerer Hebel vergrößert KO-Puffer und senkt MaxDD deutlich.", "grenze": "Grenze: weniger Trades (48 vs. 66), Netto −1052 $; kleine Stichprobe, kein Handelssignal.", "run": "v6_mid_safe_lev", "split": "Test/OOT"},
+    "V7A": {"ausgangslage": "V6-Basis (OOT +11.93 %, 45.4 % KOs).", "eingriff": "ATR-/Regime-Gating (80x nur bei ausreichendem KO-Puffer).", "wirkung": "positiv – KO-Rate 45.4 % → 40.9 %; Test Net −1211 $ → −104 $; Win-Rate 34.8 % → 54.1 %.", "mechanismus": "Gate auf KO-Distanz/ATR ≥ 1.0 und atr_pct ≤ 0.8, |dist80| ≤ 3.0; sonst Downgrade.", "grenze": "Grenze: OOT-Netto sinkt (3579 $ → 2300 $); kleine Stichprobe, kein Handelssignal.", "run": "v7a_v6mid_1h", "split": "Test/OOT"},
+    "V7B": {"ausgangslage": "V6-Basis (OOT +11.93 %, 45.4 % KOs).", "eingriff": "Break-Even-/Trailing-Schutz Richtung Mitte.", "wirkung": "positiv – KO-Rate 45.4 % → 43.4 %; Test Net −1211 $ → +297 $ (positiv).", "mechanismus": "BE/Trail ab 50 % Weg, Cover 20 $, Trail 1.0 ATR.", "grenze": "Grenze: OOT-Netto 3131 $ < 3579 $; kleine Stichprobe, kein Handelssignal.", "run": "v7b_v6mid_1h", "split": "Test/OOT"},
+    "V7C": {"ausgangslage": "V6-Basis.", "eingriff": "Kombination V7A + V7B.", "wirkung": "neutral – KO-Rate 45.4 % → 40.9 %; Test Net −104 $; OOT-Netto 2300 $.", "mechanismus": "Kombiniertes Gate + BE/Trail.", "grenze": "Grenze: keine additive Verbesserung gegenüber V7A; kleine Stichprobe, kein Handelssignal.", "run": "v7c_v6mid_1h", "split": "Test/OOT"},
+    "Regime-ATR": {"ausgangslage": "Regime-/ATR-Analyse auf v7b (test).", "eingriff": "ATR-Perzentil-/Regime-Auswertung je Ticker.", "wirkung": "negativ – Net PnL NVDA −727 $, V −494 $, GOOG −272 $; positiv MSFT +947 $, AMZN +724 $.", "mechanismus": "Ticker-/Regime-abhängige PnL-Verteilung; NVDA höchste KO-Rate (58.3 %).", "grenze": "Grenze: kleine Stichprobe, Pfad-Abhängigkeit; kein Handelssignal.", "run": "v7b_v6mid_1h", "split": "Test"},
+}
+
 def build_report_text(output_dir: Union[str, Path] = FIGURES_DIR) -> str:
     out = Path(output_dir)
     lines: List[str] = []
@@ -550,26 +587,38 @@ def build_report_text(output_dir: Union[str, Path] = FIGURES_DIR) -> str:
     for exp in EXPERIMENTS:
         spec = exp.chart_specs[0] if exp.chart_specs else None
         img = spec.path if spec else ""
-        lines.append(f"- {exp.name}: {img}")
+        detail = DETAIL_REPORTS.get(exp.name)
+        if detail:
+            lines.append(f"- {exp.name}: {img} (Detail: {detail})")
+        else:
+            lines.append(f"- {exp.name}: {img}")
     lines.append("")
     for exp in EXPERIMENTS:
         spec = exp.chart_specs[0] if exp.chart_specs else None
         img = spec.path if spec else ""
+        info = EXPERIMENT_INFO.get(exp.name, {})
+        aus = info.get("ausgangslage", f"Ausgangslage für {exp.name}.")
+        eing = info.get("eingriff", "Eingriff gemäß Experimentdefinition.")
+        wirk = info.get("wirkung", "Wirkung: neutral – PnL 0.0 $.")
+        mech = info.get("mechanismus", "zentrale Wirkung des Experiments.")
+        gren = info.get("grenze", "Grenze: kleine Stichprobe, kein Handelssignal.")
+        run = info.get("run", f"{exp.slug}_run")
+        split = info.get("split", "OOT")
         lines.append(f"## Experiment: {exp.name}")
         lines.append("")
         lines.append("### (1) Ausgangslage & Eingriff")
-        lines.append(f"Ausgangslage für {exp.name}; Eingriff gemäß Experimentdefinition.")
+        lines.append(f"Ausgangslage: {aus} Eingriff: {eing}")
         lines.append("")
         lines.append("### (2) Wirkungs-Text")
-        lines.append("Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.")
+        lines.append(f"Wirkung: {wirk}")
         lines.append("")
         lines.append("### (3) Bild")
         lines.append(f"![{exp.name}]({img})")
         lines.append("")
-        lines.append(f"*Run: {exp.slug}_run; Split: OOT; Skript: generate_experiment_charts.py*")
+        lines.append(f"*Run: {run}; Split: {split}; Skript: generate_experiment_charts.py; Datum: 2026-11-29*")
         lines.append("")
         lines.append("### (4) Bild-Erklärung")
-        lines.append("Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.")
+        lines.append(f"Zeigt: {spec.title if spec else exp.name}. Mechanismus: {mech} {gren}")
         lines.append("")
     return "\n".join(lines)
 
@@ -577,9 +626,9 @@ def build_report_text(output_dir: Union[str, Path] = FIGURES_DIR) -> str:
 def write_report(path: Union[str, Path], output_dir: Union[str, Path] = FIGURES_DIR) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    if not p.exists():
-        p.write_text(build_report_text(output_dir), encoding="utf-8")
+    p.write_text(build_report_text(output_dir), encoding="utf-8")
     return p
+
 
 
 def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
