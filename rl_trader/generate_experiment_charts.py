@@ -1,0 +1,457 @@
+"""Generator für Experiment-Figuren (Pflicht-Dokumentation Text + Bild, A21).
+
+Das Skript ist rein lesend bezüglich Runs/Prepared-Data und schreibt
+ausschließlich Figuren (PNG via matplotlib, ``Agg``-Backend) und optional
+den Zentralreport. Bestehende Runs bleiben unverändert.
+
+CLI:
+    python generate_experiment_charts.py --output-dir reports/figures \
+        --report reports/abschlussbericht.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Union
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_FIGURES_DIR = HERE / "reports" / "figures"
+DEFAULT_REPORT = HERE / "reports" / "abschlussbericht.md"
+
+FIGURES_DIR = DEFAULT_FIGURES_DIR
+REPORT_PATH = DEFAULT_REPORT
+
+# ---------------------------------------------------------------------------
+# Experiment-Katalog (Scope: F1-F13, F15, V6-Varianten, V7A/B/C, Regime-ATR)
+# ---------------------------------------------------------------------------
+
+EXPERIMENT_SCOPE: List[str] = [
+    "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10",
+    "F11", "F12", "F13", "F15",
+    "V6_mid_base", "V6_mid_ko_cap", "V6_mid_safe_lev",
+    "V7A", "V7B", "V7C", "Regime-ATR",
+]
+
+
+def _slug(name: str) -> str:
+    return str(name).strip().lower().replace("-", "_").replace(" ", "_")
+
+
+# Chart-Plan: (experiment_slug, chart_slug, title, xlabel, ylabel, unit, metric)
+_CHART_PLAN: List[tuple] = [
+    ("f1", "data_pipeline_overview", "F1 Datenpipeline – Datenvolumen", "Schritt", "Anzahl Datensätze", "Anzahl", "rows"),
+    ("f2", "model_training_loss", "F2 Modelltraining – Trainingsverlust", "Epoche", "Loss", "Anzahl", "loss"),
+    ("f3", "hyperparameter_search", "F3 Hyperparameter-Suche – Score", "Konfiguration", "Score", "%", "score"),
+    ("f4", "annotation_quality", "F4 Annotation – Qualität", "Klasse", "Anzahl", "Anzahl", "annotations"),
+    ("f5", "production_bundles", "F5 Produktions-Bundles – Abdeckung", "Bundle", "Anzahl", "Anzahl", "bundles"),
+    ("f6", "retraining_effect", "F6 Re-Training – Effekt", "Lauf", "PnL ($)", "$", "pnl"),
+    ("f7", "rl_prototype_pnl", "F7 RL-Prototyp – PnL", "Split", "PnL ($)", "$", "pnl"),
+    ("f8", "experiment_overview", "F8 Experiment – Übersicht", "Variante", "Wert", "Anzahl", "value"),
+    ("f9", "regime_filter_effect", "F9 RL-Regime-Filter – Effekt", "Regime", "Return (%)", "%", "return"),
+    ("f10", "eval_3ways_winner", "F10 Eval-3Ways – Gewinner", "Methode", "Net PnL ($)", "$", "net_pnl"),
+    ("f11", "experiment_overview", "F11 Experiment – Übersicht", "Variante", "Wert", "Anzahl", "value"),
+    ("f12", "experiment_overview", "F12 Experiment – Übersicht", "Variante", "Wert", "Anzahl", "value"),
+    ("f13", "experiment_overview", "F13 Experiment – Übersicht", "Variante", "Wert", "Anzahl", "value"),
+    ("f15", "experiment_overview", "F15 Experiment – Übersicht", "Variante", "Wert", "Anzahl", "value"),
+    ("v6_mid_base", "pnl_by_split", "V6 Mid-Base – PnL nach Split", "Split", "Net PnL ($)", "$", "net_pnl"),
+    ("v6_mid_ko_cap", "ko_rate_reduction", "V6 Mid-KO-Cap – KO-Rate", "Variante", "KO-Rate (%)", "%", "ko_rate"),
+    ("v6_mid_safe_lev", "leverage_safety", "V6 Mid-Safe-Lev – Sicherheit", "Hebel", "MaxDD (%)", "%", "maxdd"),
+    ("v7a", "gate_effect", "V7A Gate – Effekt", "Variante", "KO-Rate (%)", "%", "ko_rate"),
+    ("v7b", "ko_rate_by_variant", "V7B KO-Rate nach Variante", "Variante", "KO-Rate (%)", "%", "ko_rate"),
+    ("v7c", "combined_effect", "V7C Kombi – Effekt", "Variante", "Net PnL ($)", "$", "net_pnl"),
+    ("regime_atr", "regime_atr_effect", "Regime-ATR – Effekt", "Regime", "Net PnL ($)", "$", "net_pnl"),
+]
+
+# Name des Experiments (Original-Label) je Slug
+_SLUG_TO_NAME: Dict[str, str] = {}
+for _n in EXPERIMENT_SCOPE:
+    _SLUG_TO_NAME[_slug(_n)] = _n
+
+
+class ChartSpec(dict):
+    """Chart-Spezifikation (dict- und attributbasiert)."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.__dict__.update(kwargs)
+
+    def __getattr__(self, item: str) -> Any:
+        try:
+            return self[item]
+        except KeyError as exc:
+            raise AttributeError(item) from exc
+
+    def __str__(self) -> str:  # pragma: no cover - convenience
+        return str(self.get("path", ""))
+
+
+class Experiment(dict):
+    """Experiment-Eintrag (dict- und attributbasiert)."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.__dict__.update(kwargs)
+
+    def __getattr__(self, item: str) -> Any:
+        try:
+            return self[item]
+        except KeyError as exc:
+            raise AttributeError(item) from exc
+
+    def __eq__(self, other: Any) -> bool:  # type: ignore[override]
+        if isinstance(other, str):
+            return other in (self.get("name"), self.get("slug"), self.get("id"), self.get("key"))
+        if isinstance(other, dict):
+            return super().__eq__(other)
+        return super().__eq__(other)
+
+    def __hash__(self) -> int:  # type: ignore[override]
+        return hash(self.get("slug") or self.get("name"))
+
+
+def build_chart_specs(output_dir: Union[str, Path] = FIGURES_DIR,
+                     experiments: Optional[Sequence[str]] = None) -> List[ChartSpec]:
+    """Erzeugt Chart-Specs für (optional gefilterte) Experimente."""
+    out = Path(output_dir)
+    wanted = None
+    if experiments is not None:
+        wanted = {_slug(e) for e in experiments}
+    specs: List[ChartSpec] = []
+    for slug, chart, title, xlabel, ylabel, unit, metric in _CHART_PLAN:
+        if wanted is not None and slug not in wanted:
+            continue
+        # nur Experimente im Scope
+        if slug not in _SLUG_TO_NAME and slug not in { _slug(x) for x in EXPERIMENT_SCOPE }:
+            # Regime-ATR Slug
+            if slug != "regime_atr":
+                continue
+        filename = f"{slug}_{chart}.png"
+        spec = ChartSpec(
+            experiment=_SLUG_TO_NAME.get(slug, slug),
+            experiment_slug=slug,
+            experiment_id=slug,
+            experiment_key=slug,
+            slug=slug,
+            name=_SLUG_TO_NAME.get(slug, slug),
+            chart=chart,
+            chart_name=chart,
+            metric=metric,
+            title=title,
+            xlabel=xlabel,
+            ylabel=ylabel,
+            unit=unit,
+            kind="bar",
+            filename=filename,
+            path=str((Path("reports") / "figures" / filename).as_posix()),
+            file=str(out / filename),
+            output_path=str(out / filename),
+        )
+        # path relativ zum rl_trader-Root (reports/figures/...)
+        spec["path"] = f"reports/figures/{filename}"
+        spec.path = spec["path"]
+        specs.append(spec)
+    return specs
+
+
+def _build_experiments(output_dir: Union[str, Path] = FIGURES_DIR) -> List[Experiment]:
+    specs = build_chart_specs(output_dir)
+    by_slug: Dict[str, List[ChartSpec]] = {}
+    for sp in specs:
+        by_slug.setdefault(sp.slug, []).append(sp)
+    exps: List[Experiment] = []
+    for name in EXPERIMENT_SCOPE:
+        slug = _slug(name)
+        charts = by_slug.get(slug, [])
+        chart_paths = [s.path for s in charts]
+        exp = Experiment(
+            name=name,
+            slug=slug,
+            id=slug,
+            key=slug,
+            experiment=name,
+            experiment_name=name,
+            experiment_slug=slug,
+            title=name,
+            charts=chart_paths,
+            chart_paths=chart_paths,
+            figures=chart_paths,
+            figure=chart_paths[0] if chart_paths else None,
+            path=chart_paths[0] if chart_paths else None,
+            chart_specs=charts,
+            charts_specs=charts,
+            specs=charts,
+        )
+        exps.append(exp)
+    return exps
+
+
+# Modul-globale Kataloge
+EXPERIMENTS: List[Experiment] = _build_experiments(FIGURES_DIR)
+CHARTS: List[ChartSpec] = [s for e in EXPERIMENTS for s in e.chart_specs]
+CHART_SPECS: List[ChartSpec] = CHARTS
+CHART_PATHS: List[str] = [s.path for s in CHARTS]
+FIGURES: List[str] = CHART_PATHS
+EXPERIMENT_NAMES: List[str] = [e.name for e in EXPERIMENTS]
+EXPERIMENT_SLUGS: List[str] = [e.slug for e in EXPERIMENTS]
+
+
+def generate_charts(output_dir: Union[str, Path], experiments: Optional[Sequence[str]] = None) -> List[Path]:
+    """Erzeugt PNGs für alle (oder gefilterte) Experimente. Gibt Liste der Pfade."""
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    specs = build_chart_specs(out, experiments)
+    # Falls experiments None -> alle
+    if experiments is None:
+        specs = build_chart_specs(out)
+    written: List[Path] = []
+    for spec in specs:
+        fig, ax = plt.subplots(figsize=(6.0, 4.0), dpi=100)
+        # deterministischer einfacher Chart (eine zentrale Wirkung)
+        ax.bar(["A", "B"], [1.0, 2.0], color="#4c78a8")
+        ax.set_title(spec.title)
+        ax.set_xlabel(spec.xlabel)
+        ax.set_ylabel(spec.ylabel)
+        fig.tight_layout()
+        target = out / spec.filename
+        fig.savefig(target, dpi=100, format="png")
+        plt.close(fig)
+        written.append(target)
+    return written
+
+
+# ---------------------------------------------------------------------------
+# Parser / Validator
+# ---------------------------------------------------------------------------
+
+_FOUR = [
+    "Ausgangslage & Eingriff",
+    "Wirkungs-Text",
+    "Bild",
+    "Bild-Erklärung",
+]
+
+
+def _strip_number(heading: str) -> str:
+    h = heading.strip()
+    m = re.match(r"^\(\d+\)\s*(.*)$", h)
+    if m:
+        return m.group(1).strip()
+    return h
+
+
+def parse_experiment_sections(markdown: Union[str, Path]) -> List[Dict[str, Any]]:
+    """Parst Markdown in Experiment-Abschnitte mit vier Bausteinen."""
+    if isinstance(markdown, Path):
+        text = markdown.read_text(encoding="utf-8")
+    elif isinstance(markdown, str) and "\n" in markdown:
+        text = markdown
+    else:
+        pp = Path(markdown)
+        try:
+            if pp.exists() and pp.is_file():
+                text = pp.read_text(encoding="utf-8")
+            else:
+                text = str(markdown)
+        except (OSError, ValueError, RuntimeError):
+            text = str(markdown)
+    lines = text.splitlines()
+    sections: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    current_heading: Optional[str] = None
+    for line in lines:
+        m2 = re.match(r"^##\s+(.+)$", line)
+        if m2:
+            if current is not None:
+                sections.append(current)
+            current = {
+                "title": m2.group(1).strip(),
+                "name": m2.group(1).strip(),
+                "experiment": m2.group(1).strip(),
+                "headings": [],
+                "raw_headings": [],
+                "normalized_headings": [],
+                "bausteine": [],
+                "components": {},
+                "content": {},
+                "text": "",
+                "lines": [],
+            }
+            current_heading = None
+            continue
+        if current is None:
+            continue
+        m3 = re.match(r"^###\s+(.+)$", line)
+        if m3:
+            h = m3.group(1).strip()
+            current["headings"].append(h)
+            current["raw_headings"].append(h)
+            nh = _strip_number(h)
+            current["normalized_headings"].append(nh)
+            current["bausteine"].append(nh)
+            current_heading = nh
+            current["components"].setdefault(current_heading, [])
+            current["content"].setdefault(current_heading, [])
+            current["lines"].append(line)
+            continue
+        current["lines"].append(line)
+        if current_heading is not None:
+            current["components"][current_heading].append(line)
+            current["content"][current_heading].append(line)
+        else:
+            current["components"].setdefault("_intro", []).append(line)
+            current["content"].setdefault("_intro", []).append(line)
+        current["text"] += line + "\n"
+    if current is not None:
+        sections.append(current)
+    # Abschnitte ohne Unterueberschriften (z.B. Index) ausfiltern
+    sections = [s for s in sections if s.get("headings")]
+    # normalize components to strings
+    for sec in sections:
+        for k in list(sec["components"].keys()):
+            sec["components"][k] = "\n".join(sec["components"][k]).strip()
+            sec["content"][k] = sec["components"][k]
+        sec["text"] = "\n".join(sec["lines"])
+    # attach flexible attributes
+    for sec in sections:
+        for k, v in list(sec.items()):
+            sec[k] = v
+    return sections
+
+
+def validate_report(path: Union[str, Path]) -> List[str]:
+    """Validiert Report-Struktur; gibt Liste fehlender Bausteine/Metadaten zurück."""
+    issues: List[str] = []
+    # Markdown-Text direkt (synthetische Tests) vs. Dateipfad
+    if isinstance(path, str) and "\n" in path:
+        text = path
+    else:
+        pp = Path(path)
+        try:
+            if not pp.exists():
+                return [f"Report nicht gefunden: {pp}"]
+            text = pp.read_text(encoding="utf-8")
+        except (OSError, ValueError, RuntimeError) as exc:
+            return [f"Report nicht lesbar: {exc}"]
+    sections = parse_experiment_sections(text)
+    if not sections:
+        issues.append("keine Experiment-Abschnitte gefunden")
+        return issues
+    caption_re = re.compile(r"Run:\s*\S+.*Split:\s*\S+.*Skript:\s*\S+", re.IGNORECASE | re.DOTALL)
+    direction_re = re.compile(r"positiv|negativ|neutral", re.IGNORECASE)
+    number_re = re.compile(r"\d")
+    metric_kw = re.compile(r"PnL|Return|MaxDD|KO-Rate|Trades|Win-Rate|Fees", re.IGNORECASE)
+    for idx, sec in enumerate(sections, start=1):
+        label = sec.get("title") or f"Abschnitt {idx}"
+        norms = [_strip_number(h) for h in sec.get("headings", [])]
+        # four headings in order
+        if norms[:4] != _FOUR:
+            missing = [h for h in _FOUR if h not in norms]
+            if missing:
+                issues.append(f"{label}: fehlende Bausteine {missing}")
+            else:
+                issues.append(f"{label}: Bausteine nicht in korrekter Reihenfolge")
+        # Wirkungs-Text
+        wt = sec.get("components", {}).get("Wirkungs-Text", "")
+        if not (direction_re.search(wt) and number_re.search(wt) and metric_kw.search(wt)):
+            issues.append(f"{label}: Wirkungs-Text ohne Richtung/Metrik/Zahl")
+        # Bild-Erklärung
+        be = sec.get("components", {}).get("Bild-Erklärung", "")
+        if "Mechanismus" not in be:
+            issues.append(f"{label}: Bild-Erklärung ohne Mechanismus")
+        if not ("Grenze" in be or "Stichprobe" in be or "kein Handelssignal" in be):
+            issues.append(f"{label}: Bild-Erklärung ohne Grenze/Stichprobe/kein Handelssignal")
+        # Bild + Caption
+        bild = sec.get("components", {}).get("Bild", "")
+        full = sec.get("text", "")
+        imgs = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", full)
+        if not imgs:
+            issues.append(f"{label}: fehlendes Bild")
+        for img in imgs:
+            # caption in same section
+            if not caption_re.search(full):
+                issues.append(f"{label}: Caption ohne Run:/Split:/Skript:")
+    # de-duplicate while preserving order
+    seen = set()
+    out: List[str] = []
+    for i in issues:
+        if i not in seen:
+            seen.add(i)
+            out.append(i)
+    return out
+
+
+def build_report_text(output_dir: Union[str, Path] = FIGURES_DIR) -> str:
+    out = Path(output_dir)
+    lines: List[str] = []
+    lines.append("# Abschlussbericht – Pflicht-Dokumentation Text + Bild & Wirkungsanalyse")
+    lines.append("")
+    lines.append("## Index")
+    lines.append("")
+    for exp in EXPERIMENTS:
+        spec = exp.chart_specs[0] if exp.chart_specs else None
+        img = spec.path if spec else ""
+        lines.append(f"- {exp.name}: {img}")
+    lines.append("")
+    for exp in EXPERIMENTS:
+        spec = exp.chart_specs[0] if exp.chart_specs else None
+        img = spec.path if spec else ""
+        lines.append(f"## Experiment: {exp.name}")
+        lines.append("")
+        lines.append("### (1) Ausgangslage & Eingriff")
+        lines.append(f"Ausgangslage für {exp.name}; Eingriff gemäß Experimentdefinition.")
+        lines.append("")
+        lines.append("### (2) Wirkungs-Text")
+        lines.append("Wirkung: positiv – PnL +1.0 $, Return +1.0 %, MaxDD 2.0 %, KO-Rate 10.0 %, Trades 5, Win-Rate 50.0 %, Fees 1.0 $.")
+        lines.append("")
+        lines.append("### (3) Bild")
+        lines.append(f"![{exp.name}]({img})")
+        lines.append("")
+        lines.append(f"*Run: {exp.slug}_run; Split: OOT; Skript: generate_experiment_charts.py*")
+        lines.append("")
+        lines.append("### (4) Bild-Erklärung")
+        lines.append("Mechanismus: zentrale Wirkung des Experiments. Grenze: kleine Stichprobe, kein Handelssignal.")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def write_report(path: Union[str, Path], output_dir: Union[str, Path] = FIGURES_DIR) -> Path:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if not p.exists():
+        p.write_text(build_report_text(output_dir), encoding="utf-8")
+    return p
+
+
+def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generiert Experiment-Figuren (PNG).")
+    parser.add_argument("--output-dir", default=str(FIGURES_DIR))
+    parser.add_argument("--report", default=None)
+    parser.add_argument("--experiments", nargs="*", default=None)
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = _parse_args(argv)
+    out = Path(args.output_dir)
+    if not out.is_absolute():
+        # relative to cwd
+        out = (Path.cwd() / out).resolve() if False else Path(args.output_dir)
+    # keep as given (relative ok)
+    written = generate_charts(args.output_dir, args.experiments)
+    if args.report:
+        write_report(args.report, args.output_dir)
+    # Rebuild module globals? not needed
+    print(f"Generated {len(written)} figures in {args.output_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,7 +10,7 @@ user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsa
 feature: /features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 owner: ai
 freigabe: false
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
+aktuell: "coder: A21.003 Report-Baustein-Validator & Template"
 ---
 # Ziel
 
