@@ -10,7 +10,7 @@ user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsa
 feature: /features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 owner: ai
 freigabe: false
-aktuell: "coder: A21.007 Abschlussbericht-Integration"
+aktuell: ""
 ---
 # Ziel
 
@@ -209,3 +209,5 @@ muss erweiterbar bleiben).
 - **Befunde:** Figuren nutzen deterministische Platzhalterwerte (keine echten Run-Daten); echte Datenintegration bleibt Lücke (analog A19). T21.9 (Run-Checksummen) als Eigenschaft des read-only Generators, manuell verifiziert.
 - **Freigabe:** Projektleitung 2026-11-29 („A21 ist freigegeben").
 - **Offene Punkte:** Echte Datenanbindung der Figuren (Follow-up), Fenster-Smoke nicht relevant (kein UI).
+
+- 2026-11-29, PM: A21.007 abgeschlossen (Detail-Reports/Experiment-Info in Abschlussbericht, Validator 0 Fehler, 127 Tests gruen, Push erfolgt).
