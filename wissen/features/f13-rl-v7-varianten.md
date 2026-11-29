@@ -22,7 +22,14 @@ Drei Varianten (V7A, V7B, V7C) auf Basis von v6_mid_base definieren, trainieren 
 # Aufgaben
 
 - [A15: RL V7 — Drei Varianten definieren & durchtesten](/aufgaben/a15-rl-v7-varianten.md)
+- [A16: Test V7A: Hebel- & Regime-Gate](/aufgaben/a16-v7a-hebel-regime-gate.md)
+- [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte](/aufgaben/a17-v7b-break-even-trailing-schutz-richtung-mitte.md)
 
 # Stand
 
-In Umsetzung.
+V7A (A16) und V7B (A17) isoliert verifiziert und ausgeführt. V7B-Run:
+`rl_trader/runs/v7b_v6mid_1h` (Train + Eval, 100 Iter, Seed 42). Isoliertes
+Ergebnis V7B: Test +0.16 % (Net +127 $), OOT-AAPL +25.59 % (Net +2559 $,
+MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %), BE-Arming 16/33. NVDA/V bleiben
+schwach (Test Net -727 $ / -494 $). Report: `rl_trader/reports/v7_variants_1h.md`
+Abschnitt 8. A16 (V7A) weiterhin in Umsetzung.

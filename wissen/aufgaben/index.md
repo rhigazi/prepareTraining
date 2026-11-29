@@ -4,7 +4,6 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte (v7b_mid_breakeven_trail)](a17-v7b-break-even-trailing-schutz-richtung-mitte.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
 * [A18: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be)](a18-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **offen** (Vorbereitung, Testung, Evaluierung; freigegeben)
 
 # Laufende Aufgaben
@@ -28,3 +27,4 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A13: RL V6 — Neue Mean-Reversion-Mitte & Varianten](a13-rl-v6-neue-mitte.md) — **abgeschlossen** (rl_trader/reports/v6_mid_1h.md)
 * [A14: KO-/Hebel-Disziplin & Testsplit-Diagnose](a14-rl-v6-ko-disziplin.md) — **abgeschlossen** (rl_trader/reports/v6_mid_ko_1h.md)
 * [A15: RL V7 — Drei Varianten definieren & durchtesten](a15-rl-v7-varianten.md) — **abgeschlossen** (rl_trader/reports/v7_variants_1h.md)
+* [A17: Test V7B: Break-Even- & Trailing-Schutz Richtung Mitte (v7b_mid_breakeven_trail)](a17-v7b-break-even-trailing-schutz-richtung-mitte.md) — **abgeschlossen** (rl_trader/runs/v7b_v6mid_1h, Report Abschnitt 8)

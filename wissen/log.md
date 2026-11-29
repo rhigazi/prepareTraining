@@ -2,6 +2,10 @@
 
 <!-- Einträge neueste zuerst; Format: ## YYYY-MM-DD (ISO-Datum), darunter Stichpunkte mit **Update**/**Creation**/**Deprecation** -->
 
+## 2026-11-29
+
+- **Update** A17 abgeschlossen: Test V7B isoliert (Break-Even-/Trailing-Schutz). Run `v7b_v6mid_1h`: 100 Iter, Seed 42, 84 Tests grün. Ergebnis: Test +0.16 % (Net +127 $), OOT-AAPL +25.59 % (Net +2559 $, MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %), BE-Arming 16/33. NVDA/V Test Net -727 $ / -494 $, KO-Raten 58.3 % / 44.4 %. Report Abschnitt 8, Features f13 aktualisiert.
+
 ## 2026-11-28
 
 - **Creation** Wissensdatenbank (OKF) für prepareTraining angelegt: Projektstruktur, Regeln, Subagenten, App und Werkzeuge übernommen.

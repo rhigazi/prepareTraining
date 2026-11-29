@@ -2,6 +2,23 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A17 V7B isoliert verifiziert (Break-Even-/Trailing-Schutz)
+
+**Entscheidung:** V7B als isolierte Aufgabe (A17) auf Basis von v6_mid_base ausgeführt
+(Run `v7b_v6mid_1h`, 100 Iter, Seed 42). Ergebnis: Test +0.16 % (Net +127 $),
+OOT-AAPL +25.59 % (Net +2559 $, MaxDD 6.41 %), BE-Stops 10/33 OOT (30.3 %),
+BE-Arming 16/33. NVDA/V bleiben schwach (Test Net -727 $ / -494 $, KO-Raten
+58.3 % / 44.4 %). Lev-Gate inaktiv wie konfiguriert.
+
+**Begründung:** Isolierte Verifikation bestätigt, dass der Break-Even-/Trail-Schutz
+den Testsplit ins Plus dreht und den OOT-AAPL-Ertrag bei niedrigerem MaxDD hält,
+ohne Hebel-Gate. NVDA/V profitieren nicht — Regime-Analyse (ATR-Perzentil)
+empfohlen, analog V7A.
+
+**Auswirkung:** Report `rl_trader/reports/v7_variants_1h.md` Abschnitt 8 aktualisiert;
+Features `f13` Stand aktualisiert; Task A17 auf abgeschlossen. Push + Telegram
+nach Abschluss.
+
 ## 2026-11-28: Neue Mean-Reversion-Mitte (Einstieg→Gegenextrem, Fenster der letzten zwei SMA-Crosses)
 
 **Entscheidung:** Die bisherige bewegte Mitte (`SeriesData.mid` = rollierender Mittelwert) wird für V6 durch eine beim Einstieg fixierte Mitte ersetzt: rückwärts in das Zeitfenster der letzten zwei SMA-Schnittpunkte (`cross[-2]`..`cross[-1]`), bei Hoch-/oberem Extremum das Tief (Low) suchen, bei Tief-/unterem Extremum das Hoch (High); Ziel-Mitte = halber Abstand zwischen Einstieg und Gegenextrem. Die Legacy-Mitte bleibt im `legacy`-Modus unangetastet (D4).

@@ -76,6 +76,41 @@ Gemeinsam: 1Hour, ml4t, V6-Mitte, BC-Warmstart + Anchor, 100 Iterationen, Seed 4
 - **GOOG (Test):** v7c/v7a reduzieren KOs (GOOG 4 vs. 7 in v6), aber Net bleibt negativ (-138). V7b verbessert Win-Rate (46.2 %).
 - **V (Test):** V bleibt der größte Verlierer (Net -555 in v7c, -629 in v7b). Hohe KO-Rate, niedriger entry_atr_pct. Regime-Filter für V (niedriger ATR, hoher Hold) empfohlen.
 
+## 8. Isolierte V7B-Verifikation (A17, Run `v7b_v6mid_1h`)
+
+Isolierter Lauf mit `be_trail=True`, `lev_gate=False` auf Basis von `v6_mid_base`
+(1Hour, ml4t, 200 $, 10 $/Order, Seed 42, 100 Iterationen). Run-Ordner:
+`rl_trader/runs/v7b_v6mid_1h` (Train- + Eval-Artefakte, inkl. `eval_metrics.json`,
+`by_ticker_*`, `trades_*`). Eval-Splits: val / test / oot (OOT-Ticker = AAPL).
+
+**Aggregat (rl_agent):**
+
+| Split | Return | MaxDD | Trades | Win-Rate | Ø Hold | KOs | KO-Rate | Mid-Exits | Fees $ | Gross $ | Net $ | Fee/Gross | BE-Armed | BE-Stops | Scheine |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Val | +2.20 % | 3.37 % | 62 | 43.5 % | 15.4 | 18 | 29.0 % | 9 | 1060 | 2819 | 1759 | 0.38 | 19 | 11 | 80x:62 |
+| Test | +0.16 % | 4.92 % | 73 | 45.2 % | 12.8 | 22 | 30.1 % | 9 | 1240 | 1367 | 127 | 0.91 | 32 | 23 | 80x:73 |
+| OOT (AAPL) | +25.59 % | 6.41 % | 33 | 54.5 % | 20.5 | 8 | 24.2 % | 7 | 580 | 3139 | 2559 | 0.18 | 16 | 10 | 80x:33 |
+
+**Test je Ticker (Net $, rl_agent):** AMZN +724, DIA -121, GOOG -272, JNJ +276,
+JPM -207, MSFT +947, NVDA -727, V -494. KOs: NVDA 7/12 (58.3 %), V 4/9 (44.4 %),
+GOOG 3/11 (27.3 %).
+
+**Regime-/Fehler-Notiz (NVDA, GOOG, V):** NVDA bleibt der schwächste Ticker
+(Test Net -727 $, KO-Rate 58.3 %, Win-Rate 16.7 %) — BE/Trail greift hier zu spät
+bzw. der Hebel von 80x ohne Gate trifft NVDA-Regime voll. V: Test Net -494 $,
+KO-Rate 44.4 %. GOOG: Test Net -272 $, Win-Rate 36.4 %. Der Break-Even/Trail-Schutz
+verbessert den Testsplit insgesamt (+0.16 %, Net +127 $) und den OOT-AAPL-Ertrag
+(+25.59 %, Net +2559 $, MaxDD 6.41 %), senkt aber nicht die NVDA/V-KO-Raten
+ausreichend — separate Regime-/Volatilitätsanalyse (ATR-Perzentil) für NVDA und V
+empfohlen, analog zur V7A-Empfehlung.
+
+**Vergleich vs. v6_mid_base:** V7B isoliert (be_trail) hält den OOT-AAPL-Ertrag
+hoch (+25.59 % vs. v6 +11.93 % im Gesamt-OOT-Bericht, hier OOT=AAPL-only) bei
+niedrigerem MaxDD (6.41 % vs. 12.18 %) und 10 BE-Stops (30.3 % der OOT-Trades);
+Testsplit dreht ins Plus (+0.16 %, Net +127 $ vs. -2.02 % / -1211 $ in der
+A15-Auswertung). BE-Arming 16/33 OOT-Trades (48.5 %). Lev-Gate inaktiv
+(lev_gated=0, lev_blocked=0) wie konfiguriert.
+
 ## 7. Fazit
 
 - **V7b (Break-Even/Trail)** ist die beste V7-Variante: Testsplit dreht ins Plus (+0.49 %), OOT +10.44 % (Net 3131 $), MaxDD 10.58 %, BE-Stops 23.6 % (43 Trades). MSFT besonders stark (+22.51 % / 2251 $).

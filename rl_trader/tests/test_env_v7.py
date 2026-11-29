@@ -694,3 +694,158 @@ def test_t7b14_legacy_bit_identisch_und_log_typen():
     assert isinstance(trade["be_armed"], bool)
     assert isinstance(trade["be_stop_price"], float)
     assert isinstance(trade["be_stop_hit"], bool)
+
+
+# ---------------------------------------------------------------------------
+# A16.T1–A16.T3: isolierte Regressions-Tests für das V7A-Hebel-Gate
+# ---------------------------------------------------------------------------
+def test_a16_t1_cert_idx_for_leverage():
+    """A16.T1: Index für 22/30/60/80, None für fehlende Stufe; keine Mutation."""
+    env = _env(lev_gate=True)
+    assert env._cert_idx_for_leverage(22.0) == 0
+    assert env._cert_idx_for_leverage(30.0) == 1
+    assert env._cert_idx_for_leverage(60.0) == 2
+    assert env._cert_idx_for_leverage(80.0) == 3
+    assert env._cert_idx_for_leverage(50.0) is None
+    assert env._cert_idx_for_leverage(42.0) is None
+
+    # Fehlende Stufe in einer reduzierten Zertifikatspalette.
+    red = _env(lev_gate=True, cert_leverages=(22.0, 80.0))
+    assert red._cert_idx_for_leverage(22.0) == 0
+    assert red._cert_idx_for_leverage(80.0) == 1
+    assert red._cert_idx_for_leverage(30.0) is None
+    assert red._cert_idx_for_leverage(60.0) is None
+
+    # Keine Mutation des Env-State.
+    before = (env.lev_gated, env.lev_blocked, env.idx, env.cert_idx,
+              env.leverage, len(env.trade_log))
+    env._cert_idx_for_leverage(50.0)
+    env._cert_idx_for_leverage(80.0)
+    after = (env.lev_gated, env.lev_blocked, env.idx, env.cert_idx,
+             env.leverage, len(env.trade_log))
+    assert before == after
+
+
+def test_a16_t2_lev_gate_allows_drei_kriterien():
+    """A16.T2: Jedes der drei Kriterien für sich kann den Einstieg sperren."""
+    ENTRY = ENTRY_IDX
+    env = _env(lev_gate=True, gate_min_ko_atr=0.0,
+               gate_max_atr_pct=1.0, gate_max_dist_atr=99.0)
+    ko_atr = env._entry_edge(ENTRY, 3, 0, 1)[1]
+
+    # KO-ATR: zu kleiner Puffer sperrt, ausreichender lässt zu.
+    strict = _env(lev_gate=True, gate_min_ko_atr=ko_atr + 1e-6,
+                  gate_max_atr_pct=1.0, gate_max_dist_atr=99.0)
+    loose = _env(lev_gate=True, gate_min_ko_atr=0.0,
+                 gate_max_atr_pct=1.0, gate_max_dist_atr=99.0)
+    assert strict._lev_gate_allows(ENTRY, 3) is False
+    assert loose._lev_gate_allows(ENTRY, 3) is True
+
+    # ATR-Perzentil: Überhitzung sperrt, gelockerte Schwelle lässt zu.
+    pct = _env(lev_gate=True)._atr_percentile(HIGH_ATR_IDX)
+    strict2 = _env(lev_gate=True, gate_min_ko_atr=0.0,
+                   gate_max_atr_pct=pct - 1e-9, gate_max_dist_atr=99.0)
+    loose2 = _env(lev_gate=True, gate_min_ko_atr=0.0,
+                  gate_max_atr_pct=pct + 1e-9, gate_max_dist_atr=99.0)
+    assert strict2._lev_gate_allows(HIGH_ATR_IDX, 3) is False
+    assert loose2._lev_gate_allows(HIGH_ATR_IDX, 3) is True
+
+    # |dist80|: zu große Distanz sperrt, ausreichende lässt zu.
+    dist = abs(float(env.series.market[ENTRY, 5]))
+    strict3 = _env(lev_gate=True, gate_min_ko_atr=0.0,
+                   gate_max_atr_pct=1.0, gate_max_dist_atr=dist - 1e-9)
+    loose3 = _env(lev_gate=True, gate_min_ko_atr=0.0,
+                  gate_max_atr_pct=1.0, gate_max_dist_atr=dist + 1e-9)
+    assert strict3._lev_gate_allows(ENTRY, 3) is False
+    assert loose3._lev_gate_allows(ENTRY, 3) is True
+
+
+def test_a16_t2_lev_gate_allows_kausal():
+    """A16.T2: Manipulation zukünftiger Bars ändert das Ergebnis nicht."""
+    basis = make_series()
+    env = KOTradingEnv(series_pool=[(basis, 0, len(basis) - 1)],
+                       profiles=("ml4t",), lev_gate=True, seed=0,
+                       random_start=False)
+    env.reset(seed=0)
+    erwartet = env._lev_gate_allows(ENTRY_IDX, 3)
+    atr_erwartet = env._atr_at(ENTRY_IDX)
+    pct_erwartet = env._atr_percentile(ENTRY_IDX)
+
+    markt = basis.market.copy()
+    markt[ENTRY_IDX + 1:] = np.array(
+        [9.0, -9.0, 9.0, 9.0, 9.0, -9.0, 9.0], dtype=np.float32)
+    zukunft = np.arange(len(basis)) > ENTRY_IDX
+    manipuliert = replace(
+        basis,
+        market=markt,
+        close=np.where(zukunft, basis.close * 3.0, basis.close),
+        high=np.where(zukunft, basis.high * 3.0, basis.high),
+        low=np.where(zukunft, basis.low * 3.0, basis.low),
+    )
+    zukunft_env = KOTradingEnv(
+        series_pool=[(manipuliert, 0, len(manipuliert) - 1)],
+        profiles=("ml4t",), lev_gate=True, seed=0, random_start=False)
+    zukunft_env.reset(seed=0)
+    assert zukunft_env._lev_gate_allows(ENTRY_IDX, 3) == erwartet
+    assert zukunft_env._atr_at(ENTRY_IDX) == pytest.approx(atr_erwartet)
+    assert zukunft_env._atr_percentile(ENTRY_IDX) == pytest.approx(pct_erwartet)
+
+
+def test_a16_t3_resolve_lev_gate_kaskade():
+    """A16.T3: Kaskade 80→60→30→blocked inkl. Edge-Check je Stufe."""
+    # 60x scheitert am Edge-Filter der Stufe, 30x wird genutzt.
+    env = _env(lev_gate=True, min_ko_buffer_atr=3.0)
+    assert env.entry_edge_ok(ENTRY_IDX, 2, 0, 1) is False
+    assert env.entry_edge_ok(ENTRY_IDX, 1, 0, 1) is True
+    assert env._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (1, True, False)
+
+    # Ohne passenden Rückfall bleibt der Einstieg blockiert.
+    env2 = _env(lev_gate=True, min_edge_ratio=20.0)
+    assert env2._resolve_lev_gate(ENTRY_IDX, 3, 0, 1) == (3, False, True)
+
+    # Fehlende Stufen werden übersprungen.
+    ohne_60 = _env(lev_gate=True, cert_leverages=(22.0, 30.0, 80.0))
+    idx_80 = ohne_60._cert_idx_for_leverage(80.0)
+    assert idx_80 == 2
+    assert ohne_60._cert_idx_for_leverage(60.0) is None
+    assert ohne_60._resolve_lev_gate(ENTRY_IDX, idx_80, 0, 1) == (1, True, False)
+
+    # Stufen unterhalb von gate_high_lev bleiben vom Gate unberührt.
+    niedrig = _env(lev_gate=True, gate_min_ko_atr=99.0,
+                   gate_max_atr_pct=0.0, gate_max_dist_atr=0.0)
+    assert niedrig._resolve_lev_gate(ENTRY_IDX, 0, 0, 1) == (0, False, False)
+    assert niedrig._resolve_lev_gate(ENTRY_IDX, 1, 0, 1) == (1, False, False)
+
+
+def test_a16_t3_zaehler_reset_und_trade_log_typen():
+    """A16.T3: Zähler-Reset bei reset(); Trade-Log-Felder typisiert."""
+    env = _env(lev_gate=True)
+    env.lev_gated = 3
+    env.lev_blocked = 2
+    env.reset(seed=0)
+    assert env.lev_gated == 0 and env.lev_blocked == 0
+    assert env.entry_requested_cert_idx == 0
+    assert env.entry_requested_leverage == 0.0
+    assert env.entry_lev_gated is False
+
+    # Gated Trade: Zähler und Log-Felder.
+    env.idx = ENTRY_IDX
+    info = env.step(env.action_for_direction(1, cert_idx=3, size_idx=0))[4]
+    env.step(1)
+    trade = env.trade_log[-1]
+    assert env.lev_gated == 1 and env.lev_blocked == 0
+    assert info["lev_gated"] == 1 and info["lev_blocked"] == 0
+    assert isinstance(trade["requested_cert_idx"], int)
+    assert isinstance(trade["requested_leverage"], float)
+    assert isinstance(trade["lev_gated"], bool)
+    assert trade["requested_cert_idx"] == 3
+    assert trade["requested_leverage"] == 80.0
+    assert trade["lev_gated"] is True
+
+    # Blocked Trade: Zähler.
+    env2 = _env(lev_gate=True, gate_fallback_certs=())
+    env2.idx = ENTRY_IDX
+    info2 = env2.step(env2.action_for_direction(1, cert_idx=3, size_idx=0))[4]
+    assert env2.lev_blocked == 1 and env2.lev_gated == 0
+    assert info2["lev_blocked"] == 1 and info2["lev_gated"] == 0
+    assert env2.trade_log == []

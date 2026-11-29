@@ -5,7 +5,7 @@ description: Vorbereitung, Testung und Evaluierung von V7A (80x-Hebel nur bei au
   KO-Puffer und Regime-Schwellen, sonst Fallback-Kaskade 60x -> 30x -> kein Trade)…
 task_status: in Umsetzung
 phase: 3 Umsetzung
-aktuell: "coder: A16.001 Baseline-Regression (P1)"
+aktuell: "coder: A16.005 Isoliertes Training V7A (P5)"
 priority: mittel
 assigned_to: coder
 user_story: Als Projektleitung möchte ich Test V7A als isolierte Aufgabe vorbereiten
