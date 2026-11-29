@@ -13,6 +13,7 @@ user_story: Als Projektleitung möchte ich Test V7C als isolierte Aufgabe vorber
   zu prüfen und gegen V7A, V7B und v6_mid_base zu vergleichen.
 owner: ai
 freigabe: false
+aktuell: "PM: angenommen, Freigabe ausstehend"
 ---
 
 # Ziel
