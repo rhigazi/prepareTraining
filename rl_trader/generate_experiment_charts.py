@@ -48,12 +48,12 @@ def _slug(name: str) -> str:
 # Chart-Plan: (experiment_slug, chart_slug, title, xlabel, ylabel, unit, metric)
 _CHART_PLAN: List[tuple] = [
     ("f1", "data_pipeline_overview", "F1 Datenpipeline – Datenvolumen", "Schritt", "Anzahl Datensätze", "Anzahl", "rows"),
-    ("f2", "model_training_loss", "F2 Modelltraining – Trainingsverlust", "Epoche", "Loss", "Anzahl", "loss"),
-    ("f3", "hyperparameter_search", "F3 Hyperparameter-Suche – Score", "Konfiguration", "Score", "%", "score"),
-    ("f4", "annotation_quality", "F4 Annotation – Qualität", "Klasse", "Anzahl", "Anzahl", "annotations"),
-    ("f5", "production_bundles", "F5 Produktions-Bundles – Abdeckung", "Bundle", "Anzahl", "Anzahl", "bundles"),
-    ("f6", "retraining_effect", "F6 Re-Training – Effekt", "Lauf", "PnL ($)", "$", "pnl"),
-    ("f7", "rl_prototype_pnl", "F7 RL-Prototyp – PnL", "Split", "PnL ($)", "$", "pnl"),
+    ("f2", "model_training_loss", "F2 Modelltraining – Trainingsverlust", "Epoche", "Train Loss", "Anzahl", "loss"),
+    ("f3", "hyperparameter_search", "F3 Hyperparameter-Suche – Score", "Strang", "Score", "%", "score"),
+    ("f4", "annotation_quality", "F4 Annotation – Event-Präzision", "Strang", "Event-Präzision (%)", "%", "event_precision"),
+    ("f5", "production_bundles", "F5 Produktions-Bundles – Feature-Anzahl", "Profil", "Anzahl Features", "Anzahl", "features"),
+    ("f6", "retraining_effect", "F6 Re-Training – Aktive Referenzmetriken", "Metrik", "Wert (%)", "%", "reference"),
+    ("f7", "rl_prototype_pnl", "F7 RL-Prototyp – Net PnL", "Split", "Net PnL ($)", "$", "net_pnl"),
     ("f8", "experiment_overview", "F8 Experiment – Übersicht", "Variante", "Wert", "Anzahl", "value"),
     ("f9", "regime_filter_effect", "F9 RL-Regime-Filter – Effekt", "Regime", "Return (%)", "%", "return"),
     ("f10", "eval_3ways_winner", "F10 Eval-3Ways – Gewinner", "Methode", "Net PnL ($)", "$", "net_pnl"),
@@ -207,6 +207,16 @@ EXPERIMENT_SLUGS: List[str] = [e.slug for e in EXPERIMENTS]
 # Zentrale Wirkungsdaten (dokumentierte, read-only Werte aus Runs/Reports)
 # für die RL-V6/V7- & Regime-ATR-Figuren. Ein Chart = eine zentrale Wirkung.
 _CHART_DATA: Dict[str, tuple] = {
+    ("f1", "data_pipeline_overview"): (["Rohdaten", "Prepared", "NaN/Inf"], [2000.0, 1915.0, 0.0]),
+    ("f2", "model_training_loss"): (["1", "5", "10", "15"], [1.0486, 0.9792, 0.9614, 0.9548]),
+    ("f3", "hyperparameter_search"): (["baseline_opt", "sma_auto_opt", "ml4t_opt"], [49.47, 41.49, 41.18]),
+    ("f4", "annotation_quality"): (["baseline_opt", "sma_auto_opt", "ml4t_opt"], [9.30, 15.15, 17.75]),
+    ("f5", "production_bundles"): (["baseline", "sma_auto", "ml4t"], [16.0, 11.0, 18.0]),
+    ("f6", "retraining_effect"): (
+        ["Val-F1", "Test-F1", "OOT-F1", "Hit Bull", "Hit Bear", "Event-Prec"],
+        [13.7, 11.3, 11.7, 74.25, 72.58, 17.75],
+    ),
+    ("f7", "rl_prototype_pnl"): (["Val", "Test", "OOT"], [1758.58, 126.55, 2559.39]),
     ("v6_mid_base", "pnl_by_split"): (["Test", "OOT"], [-1211.0, 3579.0]),
     ("v6_mid_ko_cap", "ko_rate_reduction"): (
         ["v6_mid_base (80x)", "v6_mid_ko_cap (60x)", "v6_mid_safe_lev (30x)"],

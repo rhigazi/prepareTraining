@@ -10,7 +10,7 @@ user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsa
 feature: /features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 owner: ai
 freigabe: false
-aktuell: "coder: A21.005 Figuren frühe Experimente F1–F7"
+aktuell: "coder: A21.006 Figuren Such-/Produktions-/Regime F9–F10/F15"
 ---
 # Ziel
 
