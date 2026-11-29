@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-11-29: A26 (V9) angenommen — Einstiegs-/Kostenfilter, noch keine Freigabe
+
+**Entscheidung:** Die Projektleitung hat V9 als Aufgabe A26 definiert; der PM hat sie angenommen (Kennung + Titel + Datei `a26-v9-gezielte-ko-gebuehren-begrenzung.md`, US-5, F19) und die vorläufige Teststruktur V9.T1–T25 festgehalten. V9 greift auf der **Einstiegsseite** an: extreme MR-Setups (`entry_mr_ratio >= 2,67`) und zu geringe KO-Puffer (`ko_dist_atr`) werden gezielt geblockt, Übertrading/Fee-Frass über einen kostenbewussten Edge-Filter begrenzt. **Kein** breites Hebel-Downgrade guter 2,0–2,67-Setups und **kein** BE/Trail.
+
+**Begründung:** Die V8-Reihe zeigt die Grenzen beider Eingriffe: V8A/V8C senken KO/MaxDD, kosten aber OOT-Ertrag durch breites Gating; V7C/V8B truncieren Gewinner per BE/Trail (MSFT). NVDA, GOOG und V bleiben die Verlusttreiber und clustern in volatilen, weit gedehnten MR-Setups mit geringem KO-Puffer. V9 adressiert genau diese Setups und lässt gute Einstiege unangetastet.
+
+**Auswirkung:** `task_status: geplant`, Phase `2 Planung`; der `planner` schärft die TDD-Planung. **Umsetzung erst nach ausdrücklicher Freigabe der Projektleitung** (Feld `freigabe` bleibt ungesetzt, fail-closed) — die Projektleitung führt den Test später durch. Run-Isolation: `rl_trader/runs/v9_v6mid_1h`; bestehende Runs `v2_*` bis `v8c_*` dürfen nicht überschrieben werden.
+
 ## 2026-11-29: A25 — V8C als V8 plus nicht blockierende Diagnose, AK-T4-Korrektur und Testschärfungen
 
 **Entscheidung (a):** V8C wird als **V8 + nicht blockierende `risk_cycle`-Diagnose** dokumentiert. Die Handelsmetriken sind konstruktionsbedingt **identisch zu V8** (`by_ticker_*` byte-gleich), weil V8 Gate und späten BE/Trail bereits vollständig enthielt. Der Befund wird im Report (§6/§7), in F18 und in den A25-Ergebnissen offen benannt und nicht als neuer Handelseffekt verkauft.

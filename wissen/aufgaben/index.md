@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-*Noch keine.*
+* [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung läuft, Umsetzung erst nach Freigabe)
 
 
 # Laufende Aufgaben

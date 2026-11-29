@@ -1,3 +1,9 @@
+## 2026-11-29: A26 V9 angenommen (Test später)
+
+- **Creation** A26 „V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V" auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) angelegt. Ansatz: extremes MR-Setup (`entry_mr_ratio >= 2,67`) und zu geringen KO-Puffer (`ko_dist_atr`) gezielt blocken, Übertrading/Fee-Frass über einen kostenbewussten Einstiegsfilter begrenzen — **kein** breites Downgrade guter 2,0–2,67-Setups (V8A-Lehre) und **kein** BE/Trail (V7C-Lehre). Run-Isolation `rl_trader/runs/v9_v6mid_1h`, bestehende Runs `v2_*` bis `v8c_*` bleiben unberührt.
+- **Status** `task_status: geplant`, Phase `2 Planung`, `aktuell: "PM: Aufgabe angenommen, Planung läuft; Umsetzung erst nach Freigabe"`. **Keine Freigabe gesetzt** (fail-closed): Die Projektleitung bereitet die Aufgabe vor und führt den Test später durch.
+- **Angelegt** User Story [US-5](/projekt/user-stories/us-5-experiment-v9-ko-gebuehren-begrenzung.md), Feature [F19](/features/f19-experiment-v9-ko-gebuehren-begrenzung.md), Aufgabe [A26](/aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md) mit vorläufigen Testfällen V9.T1–T25 (der `planner` schärft die TDD-Planung).
+
 ## 2026-11-29: A25 V8C abgeschlossen
 
 - **Update** A25 (V8C: Kombinierter Lauf aus gezieltem Gate und spätem BE/Trail) abgeschlossen. Run `rl_trader/runs/v8c_v6mid_1h` (100 Iter, Seed 42, `--variant v8c`, 1Hour/ml4t, 200 $, 10 $/Order): Val +0.85 % / +682.81 $ / MaxDD 2.57 %; Test **−1.85 % / −1483.45 $** / MaxDD 4.10 % (schlechtester Ticker 5.65 %) / 53 Trades / 12 KOs (22.6 %) / 10 BE-Stops / 38 gated / 29 blocked; OOT-AAPL **+6.92 % / +691.52 $** / MaxDD 7.46 % / 32 Trades / 7 KOs (21.9 %). Test je Ticker: MSFT −2.47 % (1 KO, 3 BE), NVDA −1.53 % (3/4 KOs = 75 %), GOOG −3.47 % (2 KOs), V −4.20 % (1 KO).

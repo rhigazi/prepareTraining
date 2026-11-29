@@ -210,3 +210,45 @@ Test-Details: Gross −543.45 $, Fees 940 $, Fee/Gross **1.73**; Test je Ticker 
 **A25.009 Regime-/KO-Analyse & Report (coder/documenter):** `analyze_regime_atr.py` (read-only) auf dem V8C-Run; V8C-Abschnitt in `rl_trader/reports/v8_variants_1h.md` (§6 V8C, §7 Vergleich, §8 Regime-Notiz NVDA/GOOG/V, §9 Befund), F18-Sektion im `abschlussbericht.md` (23 Figuren, 0 Issues) mit Figur `figures/f18_v8c_net_by_ticker.png`; KB `wissen/features/f18-experiment-v8c-kombinierter-lauf.md`. Befund dort ehrlich dokumentiert: V8C ist numerisch identisch zu V8, weil V8 Gate und späten BE/Trail bereits vollständig enthielt; V8C ergänzt nur die diagnostischen `risk_cycle`-Zähler. Beleg: Commit `5afb032`.
 
 **A25.010 Doku & Abschluss (documenter):** Aufgaben-Status/Ergebnisse, Index, `features.md`, Projekt- und Entscheidungslog aktualisiert. Tests final **192 passed, 0 failed**; `py_compile` OK. Git-Commit/Push obliegt dem PM. Telegram: `config.json` fehlt im Projektroot → Meldung im Chat dokumentiert (analog A21/A24). Offene Testschärfungen: T17/T19 und T2-Klammer (optional, laufen separat).
+
+# Nachträge
+
+> **Nachtrag (Mensch, 2026-11-29):** Hier ist der **Gesamtvergleich der bisherigen V7/V8-Ergebnisse** (inklusive `v6_mid_base`, `V7A`, `V7B`, `V7C` und den Erkenntnissen zu `V8` / `V8A` / `V8B` / `V8C`) auf Basis der vorliegenden Quellen:
+>
+> ### 1. Gesamtübersicht im Vergleich zu `v6_mid_base`
+>
+> | Variante / Basis | Fokus | Testsplit | OOT-Rendite / Netto | MaxDD | KO-Rate / Besonderheit |
+> | --- | --- | --- | --- | --- | --- |
+> | **`v6_mid_base`** *(Ref.)* | Basis (`mid_targets`, `1Hour`, `ml4t`, `200 $`, `10 $/Order`) | `-2,02 %` | `+11,93 %` (`3.579 $`) | `12,18 %` *(OOT)* | `45,4 %` KO-Rate auf OOT; starker OOT-Nettoertrag, aber hoher Drawdown/KO-Anteil
+>
+>  |
+> | **`v7a_v6mid_1h`** *(A16)* | Hebel-/Regime-Gate (`lev_gate=True`, `be_trail=False`) | `-1,10 %` (`-878 $` Net) | OOT-AAPL `+13,90 %` (`1.390 $` Net) *(bzw. `+7,67 %` / `2.300 $` in früherer V7A-Übersicht)* | `8,56 %` *(bzw. Val `3,86 %`, Test `5,10 %`, OOT-AAPL `6,49 %`)* | Senkt MaxDD und KO-Rate; stützt `MSFT` im Test (`+1.490 $`, `0` KOs), stuft aber viele Trades auf `60x` herab
+>
+>  |
+> | **`v7b_mid_breakeven_trail`** *(A17)* | Break-Even / Trailing Richtung Mitte (`be_trail=True`, `lev_gate=False`) | `+0,49 %` *(bzw. `+0,16 %` / `+127 $` in A17)* | `+10,44 %` (`3.131 $`) *(bzw. OOT-AAPL `+25,59 %` / `+2.559 $`)* | `10,58 %` *(bzw. OOT-AAPL `6,41 %`)* | Dreht Testsplit ins Plus und hält rund `87,5 %` der OOT-Nettorendite von `v6_mid_base`, bleibt aber anfällig für KOs (`43,4 %` bzw. bei `NVDA`/`V`)
+>
+>  |
+> | **`v7c_v6mid_1h`** *(A18)* | Kombination Gate + BE/Trail (`lev_gate=True`, `be_trail=True`) | `-0,99 %` (`-596 $` Net) | OOT `+6,03 %` (`1.809 $` Net) *(bzw. `+7,67 %` / `2.300 $` in älterer Übersicht)* | OOT `8,32 %` *(Val `3,05 %`, Test `4,91 %`; bzw. `8,56 %`)* | Beide Mechanismen greifen (`lev_gated=114`, `be_armed=53`, `be_stop_count=32` auf OOT), aber BE/Trail kappt `MSFT` (`+820 $` vs. `+2.141 $` bei V7A), während OOT-KOs (`42,2 %`) nicht unter V7A (`36,5 %`) fallen
+>
+>  |
+>
+> ### 2. Zentrale Muster & Engpässe aus den bisherigen Läufen
+>
+> * **Kein kostenloses Upgrade gegen `v6_mid_base` auf OOT-Netto:** Keine V7-Variante übertrifft `v6_mid_base` (`3.579 $` / `+11,93 %`) auf dem OOT-Nettoertrag – Schutzmechanismen reduzieren zwar Drawdowns und einzelne KO-Raten, beschneiden aber zugleich die größten Gewinnerläufe.
+>
+>
+> * **Konflikt zwischen Schutz und Upside (`MSFT` vs. BE/Trail & Gate):** In `V7C` schneidet Break-Even/Trailing starke Gewinner wie `MSFT` (`+820 $` Net statt `+2.141 $` bei `V7A`) vorzeitig ab, während `V7A` durch breite `60x`-Herabstufungen Hebelpotenzial drosselt.
+>
+>
+> * **Hartnäckige Problem-Ticker (`NVDA`, `GOOG`, `V`):** In `V7A` und `V7B` bleiben `NVDA` (z. B. `70,0 %` KO-Rate und `-675 $` Net in `V7A` bzw. `-727 $` / `58,3 %` KOs in `V7B`), `GOOG` (`-798 $` in `V7A`) und `V` (`-546 $` in `V7A` bzw. `-494 $` / `44,4 %` KOs in `V7B`) die Hauptverlusttreiber.
+>
+>
+> * **Kalibrierungshinweis (`entry_mr_ratio` vs. `atr_pct`):** Hohe `entry_mr_ratio`-Werte (ab `≥ 2,67` rund `67,6 %` KOs auf OOT) erwiesen sich als starker KO-Treiber, während `entry_atr_pct` allein keinen klaren Zusammenhang zeigte.
+>
+>
+>
+> ---
+>
+> ### 3. Nächste Aufgabe nach V8 (`V9`-Entwurf)
+>
+> Wenn du direkt eine **neue Aufgabe nach der V8-Reihe** definieren möchtest, bietet sich ein gezielter **Ticker-/Regime- & Gebühren-Fokus auf `NVDA`, `GOOG` und `V**` an (mit strikter Trennung von Diagnose, Gate und Exit-Schutz, ohne `v2_*` bis `v8c_*` zu überschreiben).
