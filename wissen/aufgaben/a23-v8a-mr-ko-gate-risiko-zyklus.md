@@ -2,15 +2,15 @@
 type: Task
 title: 'A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose (v8a_mr_ko_gate) auf Basis von v6_mid_base (1Hour)'
 description: Implementieren, testen und evaluieren von Experiment V8A auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v8a_v6mid_1h, ohne bestehende Runs zu überschreiben.
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-2-experiment-v8a-mr-ko-gate-risiko-zyklus.md
 feature: /features/f16-experiment-v8a-mr-ko-gate-risiko-zyklus.md
 owner: ai
-freigabe: false
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
+freigabe: true
+aktuell: "coder: A23.001 Baseline-Freeze"
 ---
 
 # Ziel

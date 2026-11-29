@@ -276,6 +276,15 @@ def ko_env_result(env: KOTradingEnv) -> dict:
         "be_armed_count": int(env.be_armed_count),
         "be_stop_count": int(env.be_stop_count),
         "be_stop_rate": (float(env.be_stop_count) / len(trades)) if trades else 0.0,
+        "consec_loss_streak": int(getattr(env, "consec_loss_streak", 0)),
+        "consec_ko_streak": int(getattr(env, "consec_ko_streak", 0)),
+        "bars_since_peak": int(getattr(env, "bars_since_peak", 0)),
+        "max_loss_streak": int(getattr(env, "max_loss_streak", 0)),
+        "max_ko_streak": int(getattr(env, "max_ko_streak", 0)),
+        "max_bars_since_peak": int(getattr(env, "max_bars_since_peak", 0)),
+        "current_drawdown": float(getattr(env, "current_drawdown", 0.0)),
+        "closed_trade_count": int(sum(1 for t in trades if t.get("exit_reason") != "eod")),
+        "open_at_end_count": int(sum(1 for t in trades if t.get("exit_reason") == "eod")),
         "lev_gated": int(env.lev_gated),
         "lev_blocked": int(env.lev_blocked),
         "lev_gated_rate": (float(env.lev_gated) / len(trades)) if trades else 0.0,
@@ -419,6 +428,15 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
     be_stop_count = int(sum(r.get("be_stop_count", 0) for r in results))
     lev_gated = int(sum(r.get("lev_gated", 0) for r in results))
     lev_blocked = int(sum(r.get("lev_blocked", 0) for r in results))
+    consec_loss_streak = int(sum(r.get("consec_loss_streak", 0) for r in results))
+    consec_ko_streak = int(sum(r.get("consec_ko_streak", 0) for r in results))
+    bars_since_peak = int(sum(r.get("bars_since_peak", 0) for r in results))
+    max_loss_streak = int(sum(r.get("max_loss_streak", 0) for r in results))
+    max_ko_streak = int(sum(r.get("max_ko_streak", 0) for r in results))
+    max_bars_since_peak = int(sum(r.get("max_bars_since_peak", 0) for r in results))
+    current_drawdown = float(sum(r.get("current_drawdown", 0.0) for r in results))
+    closed_trade_count = int(sum(r.get("closed_trade_count", 0) for r in results))
+    open_at_end_count = int(sum(r.get("open_at_end_count", 0) for r in results))
     fee_to_gross = (total_fees / abs(total_gross)) if abs(total_gross) > 1e-9 else (
         0.0 if total_fees == 0 else float("inf")
     )
@@ -431,6 +449,15 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
     for r in results:
         for reason, cnt in r.get("exit_reason_counts", {}).items():
             exit_counts[reason] = exit_counts.get(reason, 0) + int(cnt)
+    consec_loss_streak = consec_loss_streak
+    consec_ko_streak = consec_ko_streak
+    bars_since_peak = bars_since_peak
+    max_loss_streak = max_loss_streak
+    max_ko_streak = max_ko_streak
+    max_bars_since_peak = max_bars_since_peak
+    current_drawdown = current_drawdown
+    closed_trade_count = closed_trade_count
+    open_at_end_count = open_at_end_count
     close_count = int(sum(r.get("close_count", 0) for r in results))
     eod_count = int(sum(r.get("eod_count", 0) for r in results))
     target_count = int(sum(r.get("target_exit_count", 0) for r in results))
@@ -516,6 +543,15 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
         "lev_gated": lev_gated,
         "lev_blocked": lev_blocked,
         "lev_gated_rate": float(lev_gated / len(trades)) if trades else 0.0,
+        "consec_loss_streak": consec_loss_streak,
+        "consec_ko_streak": consec_ko_streak,
+        "bars_since_peak": bars_since_peak,
+        "max_loss_streak": max_loss_streak,
+        "max_ko_streak": max_ko_streak,
+        "max_bars_since_peak": max_bars_since_peak,
+        "current_drawdown": current_drawdown,
+        "closed_trade_count": closed_trade_count,
+        "open_at_end_count": open_at_end_count,
         "close_count": close_count,
         "eod_count": eod_count,
         "target_exit_count": target_count,
@@ -966,6 +1002,34 @@ def v7_report_block(split: str, aggs: Dict[str, dict], lev_gate: bool,
     return ["```", format_ko_v7_table(split, aggs), "```", ""]
 
 
+def format_ko_risk_table(split: str, aggs: Dict[str, dict]) -> str:
+    lines = [f"\n--- {split.upper()} V8A Risiko/Zyklus (KO) ---"]
+    header = (f"{'method':<16} {'lossStreak':>11} {'koStreak':>9} "
+              f"{'barsPeak':>9} {'maxLoss':>8} {'maxKO':>6} "
+              f"{'maxBars':>8} {'closed':>7} {'openEnd':>7}")
+    lines.append(header)
+    for method, a in aggs.items():
+        lines.append(
+            f"{method:<16} {a.get('consec_loss_streak', 0):>11d} "
+            f"{a.get('consec_ko_streak', 0):>9d} "
+            f"{a.get('bars_since_peak', 0):>9d} "
+            f"{a.get('max_loss_streak', 0):>8d} "
+            f"{a.get('max_ko_streak', 0):>6d} "
+            f"{a.get('max_bars_since_peak', 0):>8d} "
+            f"{a.get('closed_trade_count', 0):>7d} "
+            f"{a.get('open_at_end_count', 0):>7d}"
+        )
+    return "\n".join(lines)
+
+
+def risk_report_block(split: str, aggs: Dict[str, dict], risk_cycle: bool) -> List[str]:
+    """Markdown-Zeilen des V8A-Risiko-/Zyklus-Blocks."""
+    if not risk_cycle:
+        return []
+    return ["V8A Risiko-/Zyklus-Diagnose (V8A):",
+            "```", format_ko_risk_table(split, aggs), "```", ""]
+
+
 def format_ko_cert_table(split: str, aggs: Dict[str, dict]) -> str:
     lines = [f"\n--- {split.upper()} by certificate (KO) ---"]
     header = (f"{'method':<16} {'lev':>5} {'trades':>7} {'share':>7} {'win%':>6} "
@@ -1264,6 +1328,7 @@ def main():
     gate_max_mr_ratio = float(cfg.get("gate_max_mr_ratio", 99.0))
     gate_block_mr_ratio = float(cfg.get("gate_block_mr_ratio", 99.0))
     be_trail = bool(cfg.get("be_trail", False))
+    risk_cycle = bool(cfg.get("risk_cycle", False))
     be_trigger_progress = float(cfg.get("be_trigger_progress", 0.5))
     be_fee_cover_usd = float(cfg.get("be_fee_cover_usd", 20.0))
     trail_atr = float(cfg.get("trail_atr", 1.0))
@@ -1363,6 +1428,7 @@ def main():
             be_trigger_progress=be_trigger_progress,
             be_fee_cover_usd=be_fee_cover_usd,
             trail_atr=trail_atr,
+            risk_cycle=risk_cycle,
             signal_bonus=signal_bonus, signal_conf_min=signal_conf_min,
         )
         methods = {
@@ -1597,6 +1663,7 @@ def main():
             md.append("")
             md.extend(v6_report_block(split, aggs, mid_mode))
             md.extend(v7_report_block(split, aggs, lev_gate, be_trail))
+            md.extend(risk_report_block(split, aggs, risk_cycle))
         md.append(f"![equity](equity_{split}.png)")
         md.append(f"![drawdown](drawdown_{split}.png)")
         md.append("")

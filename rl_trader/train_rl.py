@@ -426,6 +426,9 @@ def parse_args():
                    help="KO/V7A: Hebel-/Regime-Gate für Hochhebel-Einstiege.")
     p.add_argument("--be-trail", action="store_true", default=None,
                    help="KO/V7B: Break-Even-/Trailing-Stopp Richtung Mitte.")
+    p.add_argument("--risk-cycle", action="store_true", default=None,
+                   help="KO/V8A: Zustandsbehaftete Risiko-/Zyklus-Diagnose "
+                        "(Zähler, Entry-Snapshot).")
     p.add_argument("--gate-high-lev", type=float, default=None,
                    help="KO/V7A: Hebel, ab dem das Gate greift.")
     p.add_argument("--gate-min-ko-atr", type=float, default=None,
@@ -541,11 +544,15 @@ VARIANT_PRESETS: Dict[str, Dict[str, object]] = {
            "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
            "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
            "trail_atr": 1.5},
+    "v8a": {"lev_gate": True, "risk_cycle": True,
+            "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+            "be_trail": False},
 }
 
 V7_FLAG_NAMES = ("lev_gate", "gate_high_lev", "gate_min_ko_atr",
                  "gate_max_atr_pct", "gate_max_dist_atr", "gate_fallback_certs",
                  "gate_max_mr_ratio", "gate_block_mr_ratio",
+                 "risk_cycle",
                  "be_trail", "be_trigger_progress", "be_fee_cover_usd",
                  "trail_atr")
 
@@ -559,6 +566,7 @@ V7_FLAG_DEFAULTS: Dict[str, object] = {
     "gate_fallback_certs": (60.0, 30.0),
     "gate_max_mr_ratio": 99.0,
     "gate_block_mr_ratio": 99.0,
+    "risk_cycle": False,
     "be_trail": False,
     "be_trigger_progress": 0.5,
     "be_fee_cover_usd": 20.0,

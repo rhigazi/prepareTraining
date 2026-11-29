@@ -1028,6 +1028,7 @@ class KOTradingEnv(gym.Env):
         gate_fallback_certs: Optional[Sequence[float]] = (60.0, 30.0),
         gate_max_mr_ratio: float = 99.0,
         gate_block_mr_ratio: float = 99.0,
+        risk_cycle: bool = False,
         be_trail: bool = False,
         be_trigger_progress: float = 0.5,
         be_fee_cover_usd: float = 20.0,
@@ -1100,6 +1101,7 @@ class KOTradingEnv(gym.Env):
                                     if gate_fallback_certs else None)
         self.gate_max_mr_ratio = float(gate_max_mr_ratio)
         self.gate_block_mr_ratio = float(gate_block_mr_ratio)
+        self.risk_cycle = bool(risk_cycle)
         self.be_trail = bool(be_trail)
         self.be_trigger_progress = float(be_trigger_progress)
         self.be_fee_cover_usd = float(be_fee_cover_usd)
@@ -1163,6 +1165,7 @@ class KOTradingEnv(gym.Env):
         self.entry_requested_cert_idx = 0
         self.entry_requested_leverage = 0.0
         self.entry_lev_gated = False
+        self.entry_risk_snapshot = None
         self.mid_target_active = False
         self.holding = 0
         self.max_proximity = 0.0
@@ -1188,6 +1191,15 @@ class KOTradingEnv(gym.Env):
         self.mid_exit_count = 0
         self.lev_gated = 0
         self.lev_blocked = 0
+        self.consec_loss_streak = 0
+        self.consec_ko_streak = 0
+        self.bars_since_peak = 0
+        self.max_loss_streak = 0
+        self.max_ko_streak = 0
+        self.max_bars_since_peak = 0
+        self.current_drawdown = 0.0
+        self.closed_trade_count = 0
+        self.open_at_end_count = 0
         self.be_armed_count = 0
         self.be_stop_count = 0
         self.trail_updates = 0
@@ -1250,6 +1262,7 @@ class KOTradingEnv(gym.Env):
         self.entry_requested_cert_idx = 0
         self.entry_requested_leverage = 0.0
         self.entry_lev_gated = False
+        self.entry_risk_snapshot = None
         self.mid_target_active = False
         self.holding = 0
         self.max_proximity = 0.0
@@ -1275,6 +1288,15 @@ class KOTradingEnv(gym.Env):
         self.mid_exit_count = 0
         self.lev_gated = 0
         self.lev_blocked = 0
+        self.consec_loss_streak = 0
+        self.consec_ko_streak = 0
+        self.bars_since_peak = 0
+        self.max_loss_streak = 0
+        self.max_ko_streak = 0
+        self.max_bars_since_peak = 0
+        self.current_drawdown = 0.0
+        self.closed_trade_count = 0
+        self.open_at_end_count = 0
         self.be_armed_count = 0
         self.be_stop_count = 0
         self.trail_updates = 0
@@ -2010,6 +2032,22 @@ class KOTradingEnv(gym.Env):
             self.be_stop_count += 1
         be_armed = bool(self.be_active)
         be_stop_level = float(self.be_stop) if be_armed else 0.0
+        # Risiko-/Zyklus-Diagnose (nur Zähler, kein Reward-/Aktions-Eingriff)
+        if exit_reason != "eod":
+            self.closed_trade_count += 1
+        else:
+            self.open_at_end_count += 1
+        if self.risk_cycle:
+            if net <= 0:
+                self.consec_loss_streak += 1
+            else:
+                self.consec_loss_streak = 0
+            self.max_loss_streak = max(self.max_loss_streak, self.consec_loss_streak)
+            if knockout:
+                self.consec_ko_streak += 1
+            else:
+                self.consec_ko_streak = 0
+            self.max_ko_streak = max(self.max_ko_streak, self.consec_ko_streak)
         self.trade_log.append({
             "entry_idx": int(self.entry_idx),
             "exit_idx": int(exit_idx),
@@ -2063,6 +2101,15 @@ class KOTradingEnv(gym.Env):
             "max_proximity": float(self.max_proximity),
             "min_ko_dist_atr": float(self.min_ko_dist_atr),
         })
+        # entry snapshot fields are added below if risk_cycle is active
+        if self.risk_cycle:
+            snap = self.entry_risk_snapshot
+            if snap is None:
+                snap = (0, 0, 0, 0.0)
+            self.trade_log[-1]["loss_streak_before"] = int(snap[0])
+            self.trade_log[-1]["ko_streak_before"] = int(snap[1])
+            self.trade_log[-1]["bars_since_peak_at_entry"] = int(snap[2])
+            self.trade_log[-1]["drawdown_at_entry"] = float(snap[3])
         if knockout:
             self.ko_count += 1
             self.cash += 0.0  # remaining stake was paid on entry and is now lost
@@ -2177,6 +2224,15 @@ class KOTradingEnv(gym.Env):
                         if not same:
                             if self.position != 0:
                                 self._close_position(idx, reason="close")
+                            if self.risk_cycle:
+                                self.entry_risk_snapshot = (
+                                    int(self.consec_loss_streak),
+                                    int(self.consec_ko_streak),
+                                    int(self.bars_since_peak),
+                                    float(self.current_drawdown),
+                                )
+                            else:
+                                self.entry_risk_snapshot = None
                             if self._open_position(idx, direction, eff_cert_idx, size_idx,
                                                    requested_cert_idx=cert_idx,
                                                    lev_gated=downgraded):
@@ -2255,6 +2311,13 @@ class KOTradingEnv(gym.Env):
         self.idx = nxt
         self.equity = self.cash + self.position_value
         self.peak = max(self.peak, self.equity)
+        if self.risk_cycle:
+            if self.equity >= self.peak - 1e-12:
+                self.bars_since_peak = 0
+            else:
+                self.bars_since_peak += 1
+            self.max_bars_since_peak = max(self.max_bars_since_peak, self.bars_since_peak)
+            self.current_drawdown = max(0.0, 1.0 - self.equity / max(self.peak, 1e-9))
         dd = 1.0 - self.equity / max(self.peak, 1e-9)
         delta = self.equity - equity_before
         reward = delta / max(self.reward_scale_usd, 1e-9)
@@ -2291,6 +2354,15 @@ class KOTradingEnv(gym.Env):
             "net_pnl_usd": float(self.net_pnl),
             "lev_gated": int(self.lev_gated),
             "lev_blocked": int(self.lev_blocked),
+            "consec_loss_streak": int(self.consec_loss_streak),
+            "consec_ko_streak": int(self.consec_ko_streak),
+            "bars_since_peak": int(self.bars_since_peak),
+            "max_loss_streak": int(self.max_loss_streak),
+            "max_ko_streak": int(self.max_ko_streak),
+            "max_bars_since_peak": int(self.max_bars_since_peak),
+            "current_drawdown": float(self.current_drawdown),
+            "closed_trade_count": int(self.closed_trade_count),
+            "open_at_end_count": int(self.open_at_end_count),
             "be_armed_count": int(self.be_armed_count),
             "be_stop_count": int(self.be_stop_count),
             "trail_updates": int(self.trail_updates),

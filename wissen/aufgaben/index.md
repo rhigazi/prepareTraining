@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **geplant** (Freigabe ausstehend)
+* [A23: V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](a23-v8a-mr-ko-gate-risiko-zyklus.md) — **in Umsetzung** (A23.001)
 * [A24: V8B: Späterer BE/Trail-Schutz](a24-v8b-spaeterer-be-trail.md) — **geplant** (Freigabe ausstehend)
 * [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **geplant** (Freigabe ausstehend)
 
