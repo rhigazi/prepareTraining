@@ -4,7 +4,6 @@ title: 'A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Exper
 description: Jedes Experiment im Abschlussbericht (F1–F15, V6/V7) erhält Text + passendes Bild (PNG) mit Wirkungsanalyse (Ausgangslage & Eingriff, Wirkungs-Text, Bild, Bild-Erklärung), Reproduzierbarkeit und unberührte Runs.
 task_status: in Umsetzung
 phase: 3 Umsetzung
-aktuell: "coder: A21.001 Baseline-Freeze + Generator-Skelett"
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md

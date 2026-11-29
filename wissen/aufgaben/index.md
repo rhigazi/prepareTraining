@@ -6,7 +6,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 * [A20: Test V7C: Kombinierter Lauf Gate + Break-Even/Trailing (v7c_combined_gate_be) auf Basis von v6_mid_base (1Hour)](a20-v7c-kombinierter-lauf-gate-break-even-trailing-v7c-comb.md) — **geplant** (freigegeben)
 * [A21: Pflicht-Dokumentation Text + Bild & Wirkungsanalyse für alle Experimente](a21-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — **in Umsetzung** (A21.001)
-* [A22: Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](a22-v8-mr-ko-gate-late-be-trail.md) — **geplant** (Freigabe ausstehend)
+* [A22: Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz](a22-v8-mr-ko-gate-late-be-trail.md) — **abgeschlossen** (Run v8_mr_latebe_1h, Report v8_mr_latebe_1h.md)
 
 # Laufende Aufgaben
 

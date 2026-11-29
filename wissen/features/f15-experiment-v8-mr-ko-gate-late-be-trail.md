@@ -2,7 +2,7 @@
 type: Feature
 title: Experiment V8 — Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz
 description: Nachfolge-Experiment auf Basis von v6_mid_base mit gezielter MR-/KO-Gate-Logik und späterem BE/Trail-Schutz, um KO-Raten bei NVDA/GOOG/V zu senken und Gewinner wie MSFT weniger stark zu begrenzen.
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 
@@ -25,4 +25,4 @@ Entwicklung, Testung und Evaluierung von Experiment V8 (gezieltes MR-/KO-Gate + 
 
 # Stand
 
-Noch nicht gestartet. User Story: [US-1](/projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md). Vorgänger: A13–A19.
+Umgesetzt (A22). Run `rl_trader/runs/v8_mr_latebe_1h` (Train + Eval). Report `rl_trader/reports/v8_mr_latebe_1h.md`. OOT +6.92 % / Net 692 $ / MaxDD 7.46 % / KOs 7 (21.9 %); Test -1.85 % / -1483 $. Siehe Report für Details und Vergleich vs. v6_mid_base, V7A/B/C.

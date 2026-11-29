@@ -2,6 +2,10 @@
 
 - **Update** A19 abgeschlossen: Regime- & ATR-Analyse NVDA/V. Lesendes Skript `rl_trader/analyze_regime_atr.py` (15 Tests; Gesamtsuite 116 passed) plus Detailreport `rl_trader/reports/v7_regime_atr_nvda_v.md` und Report Abschnitt 10. Befunde: NVDA Test Net -727 $, KO 7/12 (58,3 %); V Test Net -494 $, KO 4/9 (44,4 %); KOs konzentrieren sich in High-Vol-Regimen (ATR-Perzentil 0,64/0,70 vs. Non-KO 0,41/0,50). 4 Schwellen-Hypothesen für V7A/V7B/V7C dokumentiert. Bestehende Runs unverändert.
 
+## 2026-11-29
+
+- **Update** A22 abgeschlossen: Experiment V8 (gezieltes MR-/KO-Gate + späterer BE/Trail). Code: `env.py` (`gate_max_mr_ratio`, `gate_block_mr_ratio`, MR-Kriterium in `_lev_gate_allows`, Blockschwelle in `_resolve_lev_gate`), `train_rl.py` (Preset `v8`, CLI-Flags), `eval_rl.py` (Laden + Log). Run `v8_mr_latebe_1h` (100 Iter, Seed 42): OOT +6.92 % / Net 692 $ / MaxDD 7.46 % / KOs 7 (21.9 %); Test -1.85 % / -1483 $. Report `rl_trader/reports/v8_mr_latebe_1h.md`, KB f15 auf umgesetzt. Tests 116 grün.
+
 # Update-Log Wissensdatenbank
 
 <!-- Einträge neueste zuerst; Format: ## YYYY-MM-DD (ISO-Datum), darunter Stichpunkte mit **Update**/**Creation**/**Deprecation** -->

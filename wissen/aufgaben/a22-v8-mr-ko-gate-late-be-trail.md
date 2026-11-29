@@ -2,15 +2,15 @@
 type: Task
 title: 'A22: Experiment V8: Gezieltes MR-/KO-Gate + späterer BE/Trail-Schutz auf Basis von v6_mid_base (1Hour)'
 description: Entwicklung, Testung und Evaluierung von Experiment V8 auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in einem getrennten Run-Ordner rl_trader/runs/v8_*, ohne bestehende Runs (v2_* bis v7c_*, ko*, *_1h_15m) zu überschreiben.
-task_status: geplant
-phase: 2 Planung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 feature: /features/f14-pflicht-dokumentation-text-bild-wirkungsanalyse.md
 owner: ai
-freigabe: false
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
+freigabe: true
+aktuell: ""
 ---
 
 # Ziel
@@ -188,7 +188,7 @@ Granulare TDD-Planung für A22 (Experiment V8). V8 baut auf der V7-Codebasis auf
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+- **2026-11-29, coder/PM:** V8 implementiert (env/train/eval), Full-Train 100 Iter auf `v8_mr_latebe_1h`, Eval val/test/oot. OOT +6.92 % / Net 692 $ / MaxDD 7.46 % / KOs 7 (21.9 %); Test -1.85 % / -1483 $. lev_gated 23, lev_blocked 22 (OOT). Report `rl_trader/reports/v8_mr_latebe_1h.md`. Tests 116 grün. Commit folgt.
 
 # Nachträge
 
