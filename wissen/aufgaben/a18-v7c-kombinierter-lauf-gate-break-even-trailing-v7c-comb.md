@@ -229,4 +229,4 @@ nur dort, wo `raw_data`/`prepared_data` verfügbar sind.
   - OOT (AAPL,NVDA,MSFT): Return +6.03 %, MaxDD 8.32 %, Trades 147, Win 42.2 %, KOs 62 (42.2 %), Net +1809 $, BE-Stops 32, Lev-Gated 114, BE-Arming 53.
 - **Diagnose:** Beide Mechanismen wirken (lev_gated 114, be_stop_count 32 gleichzeitig in Aggregaten), aber BE/Trail trunciert MSFT-Gewinner (Net +820 $ vs. V7A +2141 $); KOs sinken nicht (42.2 % vs. V7A 36.5 %). A15-Report-Zahlen (V7C = V7A) waren stale/inkonsistent und durch A18 ersetzt.
 - **Doku:** `rl_trader/reports/v7_variants_1h.md` Abschnitt 9; `wissen/features/f13-rl-v7-varianten.md`, `wissen/entscheidungen/log.md`, `wissen/log.md` aktualisiert.
-- **Push/Telegram:** ausstehend.
+- **Push/Telegram:** Git-Push erfolgt (Commit 64cecb1); Telegram nicht gesendet (keine config.json).
