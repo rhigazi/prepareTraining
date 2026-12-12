@@ -1,8 +1,9 @@
 ## 2026-12-12: A28 — Freigabe erteilt, Paket 0 gestartet
 
 - **Freigabe:** Projektleitung setzte `freigabe: true` über Business Management; keine Wellenzuordnung, daher Aufgaben-Gate erfüllt.
-- **Arbeitsstatus:** A28 steht auf `in Umsetzung`, `phase: 4 Umsetzung`; `coder` beginnt nur Paket 0 (Inventur und Schutzgates).
-- **Schutz:** Keine Trainings-/Experimentläufe, Codeänderungen oder Tests in dieser Phase.
+- **Paket 0:** Inventur abgeschlossen. Externer `/content/rl_trader/`-Pfad fehlt; repository-lokale CSVs/Profile und fehlende ML4T-/SMA-Feature-Daten sind dokumentiert.
+- **Arbeitsstatus:** A28 steht auf `in Umsetzung`, `phase: 4 Umsetzung`; `coder` beginnt Paket 1 (Config/CLI und Run-Isolation).
+- **Schutz:** Profil-Daten-Gate bleibt vor Paket 2 offen. Keine Trainings-/Experimentläufe gestartet; bestehende Module und Daten unverändert.
 
 ## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche angelegt
 

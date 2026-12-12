@@ -10,7 +10,7 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "coder: Paket 0 — Inventur und Schutzgates"
+aktuell: "coder: Paket 1 — Config/CLI und Run-Isolation"
 freigabe: true
 ---
 
@@ -60,10 +60,10 @@ Die Umsetzung erfolgt in sechs strikt sequenziellen TDD-Paketen innerhalb A28. J
 
 ## Paket 1 — Config/CLI und Run-Isolation
 
-- **Umfang:** Konfiguration und CLI für die vorgesehenen Experimente sowie isolierte, eindeutige Run-Verzeichnisse mit vollständigen unveränderlichen Snapshots. Regeln für CLI-Überschreibungen gegenüber Config festlegen.
+- **Umfang:** Konfiguration und CLI für die vorgesehenen Experimente sowie isolierte, eindeutige Run-Verzeichnisse mit vollständigen unveränderlichen Snapshots. Regeln für CLI-Überschreibungen gegenüber Config festlegen. Weil `/content/rl_trader/` fehlt, neue Versuchs-/Codeverzeichnisse nur als repository-lokale Spiegelung unter `rl_trader/experiments/<exp_id>/` anlegen; gemeinsame Module wie `rl_trader/env.py`, `train_rl.py` und `eval_rl.py` bleiben unangetastet.
 - **Abhängigkeit:** Paket 0 abgeschlossen; nutzt dessen bestätigte Pfade und Befehle.
 - **Aufwand:** M.
-- **Akzeptanzkriterien:** Unterstützte Parameter sind über Config und/oder CLI steuerbar. CLI-vs-Config-Override ist eindeutig und durch Tests belegt. Jeder neue Versuch erhält einen vollständigen Snapshot und wird isoliert gespeichert. Bei Namenskollision wird vor jedem Schreiben abgebrochen. Bestehende Inhalte, insbesondere unter `/content/rl_trader/`, bleiben unverändert.
+- **Akzeptanzkriterien:** Unterstützte Parameter sind über Config und/oder CLI steuerbar. CLI-vs-Config-Override ist eindeutig und durch Tests belegt. Jeder neue Codeversuch erhält ein eigenes Verzeichnis nach dem Schema `rl_trader/experiments/<timestamp>_a28_<paket>_<config-id>/` mit Code-/Versions-Snapshot und Konfiguration. Jeder spätere Experimentlauf erhält ebenfalls ein eigenes Verzeichnis mit Logs, Metriken und Artefakten. Bei Namenskollision wird vor jedem Schreiben abgebrochen. Bestehende gemeinsame Module und Runs bleiben unverändert; der fehlende externe `/content/rl_trader/`-Pfad wird nicht angelegt oder beschrieben.
 - **TDD-/Prüffälle:**
   1. Synthetische Config plus CLI-Override ergibt den dokumentierten effektiven Wert; nicht überschriebene Config-Werte bleiben erhalten.
   2. Der Snapshot enthält die vollständige effektive Konfiguration und ist nach Erstellung unveränderlich.
@@ -73,17 +73,19 @@ Die Umsetzung erfolgt in sechs strikt sequenziellen TDD-Paketen innerhalb A28. J
 
 ## Paket 2 — Profile, Zeiteinheiten, Splits und Holdout
 
-- **Umfang:** Verfügbarkeitsmatrix für Daten/Ticker/Zeiteinheiten/Profile, getrennte 1Hour-/15Min-Auswertung, zeitliche Splits und Out-of-Ticker-Holdout.
+- **Umfang:** Verfügbarkeitsmatrix für Daten/Ticker/Zeiteinheiten/Profile, sichere Erzeugung fehlender ML4T-/SMA-Profil-Datensätze innerhalb eines isolierten Versuchsverzeichnisses, getrennte 1Hour-/15Min-Auswertung, zeitliche Splits und Out-of-Ticker-Holdout.
 - **Abhängigkeit:** Paket 1 abgeschlossen; setzt die dort festgelegte Konfiguration und Run-Isolation voraus.
 - **Aufwand:** M.
-- **Akzeptanzkriterien:** Datenverfügbarkeit und Profilzuordnung werden je Lauf dokumentiert. Train, Validation und Test sind zeitlich geordnet und überschneiden sich nicht. Holdout umfasst AAPL und mindestens einen weiteren nicht trainierten Ticker. Keine Test-/Holdout-Metrik oder daraus abgeleitete Information steuert Kandidatenauswahl, Parameter oder Suche. Features/Zuordnungen sind kausal. Split-Grenzen und Auswahlregeln sind vor dem Sweep schriftlich festgelegt.
+- **Akzeptanzkriterien:** Datenverfügbarkeit und Profilzuordnung werden je Lauf dokumentiert. Fehlende ML4T-/SMA-Features werden ausschließlich in einem neuen, kollisionsgeschützten Experimentverzeichnis erzeugt; unvollständige Profile oder Signale brechen fail-closed ab und werden nicht als neutrale/erfolgreiche Reihen gewertet. Kein Generator darf bestehende Ziele löschen oder überschreiben. Train, Validation und Test sind zeitlich geordnet und überschneiden sich nicht. Holdout umfasst AAPL und mindestens einen weiteren nicht trainierten Ticker. Keine Test-/Holdout-Metrik oder daraus abgeleitete Information steuert Kandidatenauswahl, Parameter oder Suche. Features/Zuordnungen sind kausal. Split-Grenzen und Auswahlregeln sind vor dem Sweep schriftlich festgelegt.
 - **TDD-/Prüffälle:**
   1. Synthetische Zeitreihen ergeben chronologisch geordnete, nicht überlappende Train-/Validation-/Test-Splits.
   2. Split-Validierung weist fehlende, doppelte oder zeitlich überlappende Zuordnungen zurück.
   3. Holdout-Validierung verlangt AAPL plus mindestens einen weiteren Ticker außerhalb des Trainingssatzes.
-  4. Verfügbarkeitsmatrix/Run-Metadaten bilden verfügbare Ticker, Zeiteinheiten und Profilzuordnungen ab; fehlende Kombinationen werden als nicht verfügbar und nicht als erfolgreiche Läufe ausgewiesen.
-  5. Eine Perturbation von Test-/Holdout-Metriken ändert weder Auswahl noch Suchsteuerung.
-  6. Eine Perturbation zukünftiger Bars ändert keine frühere Feature-/Entscheidungsgrundlage.
+   4. Verfügbarkeitsmatrix/Run-Metadaten bilden verfügbare Ticker, Zeiteinheiten und Profilzuordnungen ab; fehlende Kombinationen werden als nicht verfügbar und nicht als erfolgreiche Läufe ausgewiesen.
+   5. Eine Perturbation von Test-/Holdout-Metriken ändert weder Auswahl noch Suchsteuerung.
+   6. Eine Perturbation zukünftiger Bars ändert keine frühere Feature-/Entscheidungsgrundlage.
+   7. ML4T-/SMA-Feature-Erzeugung schreibt nur in ein neues Experimentziel; ein kollidierendes Ziel wird ohne Lösch-/Überschreiboperation abgelehnt.
+   8. Fehlende Pflichtfeatures führen zu einem klaren Fehler statt neutraler Signale; erzeugte Profil-Datensätze enthalten die vollständigen konfigurierten Featurelisten.
 - **Risiken:** Dateninventur kann nicht alle gewünschten Zeiteinheiten, Ticker oder Profile bestätigen. Die genaue Split-Grenze ist noch nicht spezifiziert und muss vor dem Sweep vorab registriert werden.
 
 ## Paket 3 — Simulator: Kosten, KO, Tranchen, Sizing und Exits
@@ -173,8 +175,34 @@ Die oben aufgeführten Wissensquellen sind bekannte Planungs-/Kontextdateien. Ko
 - **Offene Punkte:** Vor Umsetzung sind die Inventur und die genannten Vorabfestlegungen erforderlich. A28.001–A28.005 wurden als mögliche Subtasks vorgeschlagen, aber nicht angelegt.
 - **Belege:** Planungsbefund des `planner`; [Technische Spec](/projekt/technische-spec.md), Abschnitt „RL-Experimentserie A28“; [US-7](/projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md).
 
+## 2026-12-12 — coder — Paket 0 Inventur
+
+- **Ergebnis:** Paket-0-Inventur abgeschlossen. Code-, Daten-, Profil-, Test- und Split-Befunde sowie Schutzgrenzen sind festgehalten. Es wurden keine Dateien verändert.
+- **Bestätigt:**
+  - Der extern genannte Pfad `/content/rl_trader/` fehlt in diesem Container. Im Repository liegen stattdessen `/content/prepareTraining/rl_trader/` mit `env.py`, `train_rl.py`, `eval_rl.py`, `mid_targets.py`, README, Tests und Reports.
+  - `/content/prepareTraining/raw_data/` und `/content/prepareTraining/prepared_data/` enthalten je 27 CSVs für AAPL, AMZN, DIA, GOOG, JNJ, JPM, MSFT, NVDA und V in 5Min, 15Min und 1Hour. Dateinamen/Zeitintervalle sowie `meta_ticker` und `meta_timeframe` in Beispieldateien bestätigen die Zuordnungen.
+  - `baseline_opt` ist durch `prepared_data/` und `production_models/baseline_opt/active/model_config.json` abgedeckt; die 16 Modellfeatures sind vorhanden. Profilaliase sind im Registry belegt: `ml4t_opt → ml4t`, `baseline_opt → baseline`, `sma_auto_opt → sma_auto`.
+  - Die geprüfte Split-Mechanik in `build_pools` teilt chronologisch 70/15/15 und trennt OOT-Ticker. Standard-OOT umfasst nur AAPL; A28 benötigt zusätzlich einen Ticker.
+  - Laut geprüfter RL-README/Umgebung handelt es sich um historische CSV-Simulation. Im geprüften Python-Code wurden keine Broker-/Live-Order-Referenzen gefunden. Diese Aussage bezieht sich nicht auf den fehlenden externen `/content/rl_trader/`-Pfad.
+  - Vorhandene pytest-Tests liegen in `/content/prepareTraining/rl_trader/tests/` (13 Module plus `conftest`); pytest ist belegt.
+- **Fehlend/offen:**
+  - `rl_trader/runs/`, das Repository-Root-`runs/` und repo-lokales `rl_trader/experiments/` fehlen aktuell; vorhandene Run-Pfade sind nicht belegt.
+  - `ml4t_opt` erwartet 18 Profilfeatures und `sma_auto_opt` 11. In `prepared_data/` sind für diese Profile jeweils nur `feat_stoch_k` und `feat_stoch_d` vorhanden. Die erzeugten Datenpfade `runs/eval_3ways/_data/ml4t_tol2/` und `runs/eval_3ways/_data/sma5_tol2/` fehlen. Daher bleibt das Daten-/Profil-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` offen; `all_3` kombiniert alle drei Profile und benötigt ebenfalls die fehlenden Features.
+  - Generatorcode (`ml4t_features.py`, `prepare_sma5_data.py`, `run_eval_3ways.py`, `production_common.py`) ist vorhanden. Eine isolierte, kollisionsgeschützte Feature-Erzeugung muss erst verifiziert werden. `run_eval_3ways.py` startet nach der Vorbereitung Trainings-/Evaluationsläufe und ist kein reiner Daten-Generator. `production_common.prepare_profile_data()` kann das Ziel mit `shutil.rmtree` löschen und darf nicht mit bestehenden oder ungeprüften Zielen aufgerufen werden.
+  - Fehlende Feature-Daten könnten in `env.py` wie neutrale Signalsreihen wirken.
+  - Auswahlregel für den zweiten OOT-Holdout-Ticker und den Sweep ist vorab festzulegen, nicht anhand von Test-/Holdout-Performance.
+- **Nicht ausgeführt:**
+  - Es wurden keine Tests, Trainings-, Evaluations- oder Suchläufe ausgeführt. README-Beispiele für Training/Evaluation starten Läufe und wurden nicht ausgeführt.
+  - Es wurde kein dokumentierter oder ausgeführter Testbefehl gefunden. pytest ist zwar belegt, aber jeder konkrete Testbefehl bleibt bis zu einer sicheren Testausführung nach der Inventur unbestätigt. Ein Buildsystem oder Build-Befehl ist nicht belegt.
+  - Die Feature-Generierung wurde nicht ausgeführt und ist nicht verifiziert.
+- **Offene Punkte:** Profil-Daten-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` bis zur verifizierten isolierten, kollisionsgeschützten Feature-Erzeugung geschlossen halten. Vor Sweep-Beginn zweiten OOT-Ticker und Sweep-Regeln festlegen, ohne Test-/Holdout-Performance heranzuziehen.
+- **Belege:** Inventurberichte des `coder`; `/content/prepareTraining/rl_trader/` einschließlich der genannten Dateien und Tests; `/content/prepareTraining/raw_data/`; `/content/prepareTraining/prepared_data/`; `production_models/baseline_opt/active/model_config.json`; geprüfte Registry-, Generator-, Split- und Profilpfade.
+
 # Entscheidungen
 
 - Run-Isolation, Kausalität, identische Kostenannahmen, Holdout-Schutz und menschliche Freigabe sind harte Gates, nicht optionale Qualitätsziele.
 - Ein positiver Gewinn ist kein Akzeptanzkriterium; ein negatives oder nicht belastbares Ergebnis wird vollständig berichtet.
 - **PM-Entscheidung zur Aufgabenstruktur:** Vorerst keine Unteraufgaben anlegen. Die fünf Umsetzungspakete plus Inventur bleiben als strikt abhängige Pakete in A28, da konkrete Dateigrenzen unbekannt sind und mehrere Schnittstellen geteilt werden.
+- **PM-Entscheidung zum Spiegelpfad:** Da `/content/rl_trader/` fehlt und die Anforderung eine saubere Spiegelung erlaubt, neue Code-/Run-Versuche ausschließlich unter `rl_trader/experiments/<exp_id>/` im Repository anlegen. Bestehende gemeinsame Module nicht ändern.
+- **PM-Entscheidung zum OOT:** AAPL + AMZN, falls AMZN vollständige Profil-/Zeiteinheitenabdeckung hat; sonst vor Training den alphabetisch nächsten vollständig verfügbaren Nicht-AAPL-Ticker wählen. Auswahl nur nach Datenabdeckung, nie nach Performance.
+- **Paketstatus:** Paket-0-Inventur ist abgeschlossen; das Daten-/Profil-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` bleibt offen. Paket 1 (Config/CLI/Run-Isolation) ist unabhängig davon freigegeben; Paket 2 und alle Experimentläufe dürfen erst nach sicher verifizierter, vollständiger Profil-Datenbereitstellung fortfahren.

@@ -2,6 +2,22 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — Paket 1 starten, Profil-Daten-Gate für Paket 2 halten
+
+**Entscheidung:** Nach abgeschlossener Paket-0-Inventur darf Paket 1 (Config/CLI und Run-Isolation) starten, da es nicht von den noch fehlenden Profil-Feature-CSV-Dateien abhängt. Alle Codeversuche werden als repository-lokale, eindeutige Snapshots unter `rl_trader/experiments/<timestamp>_a28_<paket>_<config-id>/` angelegt; gemeinsame Bestandsmodule werden nicht verändert. Paket 2 und alle Simulationen bleiben bis zur kollisionsgeschützten Generierung und vollständigen Validierung der ML4T-/SMA-Features gesperrt.
+
+**Begründung:** Paket 1 dient der Konfiguration und dem Schutz von Experimenten. Ein früheres Schreiben/Training mit fehlenden `ml4t_opt`-/`sma_auto_opt`-Features könnte in der bestehenden Env neutrale Signale statt eines klaren Fehlers liefern und wäre deshalb unsicher.
+
+**Auswirkung:** `freigabe: true` der Projektleitung gilt für A28. Paket 1 wurde an den Coder übergeben. Seine isolierten Config-/Run-Guard-Unit-Tests dürfen synthetische Fixtures verwenden; Trainings- oder Experimentläufe bleiben bis zur Erfüllung des Daten-/Profil-Gates gesperrt.
+
+## 2026-12-12: A28 — Repository-lokaler Experimentspiegel und OOT-Ticker
+
+**Entscheidung:** Da `/content/rl_trader/` in der Umgebung fehlt und der Nutzer einen sauberen Spiegel ausdrücklich zulässt, werden neue A28-Code-/Run-Versuche unter `rl_trader/experiments/<exp_id>/` im Repository angelegt; gemeinsame Bestandsmodule und bestehende Runs bleiben unverändert. OOT wird AAPL + AMZN, sofern die vollständig benötigte Profil-/Zeiteinheitenabdeckung sicher verfügbar ist; andernfalls wird vor Training deterministisch der alphabetisch nächste vollständig verfügbare Nicht-AAPL-Ticker eingesetzt. Die Wahl erfolgt ausschließlich nach Datenverfügbarkeit, nicht nach Ergebnissen.
+
+**Begründung:** Die vorhandenen CSVs belegen Daten für neun Ticker und drei Zeiteinheiten, aber nicht die für `ml4t_opt` und `sma_auto_opt` erwarteten Profil-Features. Die erwarteten tol2-Datensätze fehlen; Generatorcode ist vorhanden, aber wurde nicht ausgeführt. Eine isolierte, kollisionsgeschützte Feature-Erzeugung ist nötig; bestehende bzw. potenziell löschbare Ziele dürfen nicht verwendet werden.
+
+**Auswirkung:** Paket 0 hat Pfade, Profile und Datenverfügbarkeit inventarisiert. Das Profil-Daten-Gate bleibt offen bis die Erstellung aller erforderlichen Quellen in einem neuen Versuchsverzeichnis sicher und mit Feature-Vollständigkeitstests bestätigt ist. Externe `/content/rl_trader/`-Inhalte wurden nicht gelesen oder verändert.
+
 ## 2026-12-12: A28 — Menschliche Freigabe und Start von Paket 0
 
 **Entscheidung:** Die Projektleitung hat A28 über den Business-Management-Kanal freigegeben (`freigabe: true`). Da keine Welle zugeordnet ist, ist das Aufgaben-Gate erfüllt. Begonnen wird ausschließlich mit Paket 0 (Inventur und Schutzgates); die nachfolgenden Pakete bleiben abhängig vom Inventurergebnis.
