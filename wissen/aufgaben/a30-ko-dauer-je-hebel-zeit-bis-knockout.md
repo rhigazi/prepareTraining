@@ -9,7 +9,7 @@ assigned_to: experimenter
 user_story: /projekt/user-stories/us-9-ko-dauer-je-hebel-zeit-bis-knockout.md
 feature: /features/f23-ko-dauer-je-hebel.md
 owner: ai
-aktuell: "coder: P1 (Dateninventur/Guard) + P2 (Kern-Messfunktion) parallel"
+aktuell: "coder: P2 (Kern-Messfunktion) läuft; P1 abgeschlossen (10 Tests grün)"
 freigabe: true
 ---
 
@@ -217,3 +217,4 @@ Detailtestfälle T30.01 bis T30.33 mit handgerechneten Erwartungswerten: siehe A
 
 - 2026-12-12 (PM): Konzeption erstellt und durch die Projektleitung in 4 Punkten bestätigt (Einstieg je Kerze Long+Short; reine Preisbarriere; alle 27 Dateien; Verteilung + Überlebenskurve). Nächster Schritt: Planung durch `planner` (TDD-Pakete/Testfälle), danach Status `geplant`; Umsetzung erst nach Freigabe der Projektleitung.
 - 2026-12-12 (planner/PM): Planung abgeschlossen — 7 Pakete P1–P7 (~22 h, P1–P4 parallelisierbar, P5–P7 sequenziell), 33 TDD-Testfälle T30.01–T30.33 mit Handwerten; Festlegungen/Annahmen AN1–AN7 und Pfadkorrektur `raw_data/` (Projekt-Root) im Plan §1 dokumentiert. Status durch PM auf `geplant` gesetzt; `freigabe` weiterhin nicht gesetzt (fail-closed) — Umsetzung erst nach `freigabe: true` durch die Projektleitung.
+- 2026-12-12 (coder/PM): **P1 abgeschlossen** — `ko_data.py` (`resolve_raw_dir`, 9×3-Inventur mit Hash/Zählern, `load_series` mit `t,o,h,l`-Pflichtspalten und gezählter Transformation) + `tests/test_ko_data.py` (T30.01–T30.08 + 2 `resolve_raw_dir`-Zusatztests, vom PM unabhängig nachgefahren: 10 tests OK). Plausibilisierung am echten Bestand: 27 Dateien × 2.000 Zeilen = 54.000 Bars, 0 NaT-/Duplikat-Drops (formaler T30.30-Nachweis bleibt P5/P7). Bewusste Mini-Abweichung: Kandidaten-Auflösung ohne `prepared_data/`-Bedingung im zweiten Durchlauf, per Test verriegelt. Freigabe (`freigabe: true`) war zuvor durch die Projektleitung in der App gesetzt und vom PM verifiziert worden; P2 läuft parallel weiter.

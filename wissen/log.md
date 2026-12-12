@@ -1,3 +1,8 @@
+## 2026-12-12: A30 — Paket P1 abgeschlossen (Dateninventur/Guard), P2 läuft
+
+- **P1 (coder):** `ko_data.py` + `tests/test_ko_data.py` im isolierten Baum `rl_trader/experiments/20261212_a30_ko001/`; T30.01–T30.08 (+2 Zusatztests) grün — vom PM unabhängig nachgefahren (10 tests OK). `resolve_raw_dir` spiegelt `env._find_data_root` (Projekt-`raw_data/`), Inventur über die 9×3-Matrix mit Hash/Zählern, `load_series` nur `t,o,h,l` mit gezählter Transformation; Plausibilisierung: 27×2.000 = 54.000 Bars, 0 Drops. `env.py`/`train_rl.py`/`eval_rl.py` unverändert.
+- **Stand:** P2 (Kern-Messfunktion) läuft parallel weiter; danach P3+P4, dann P5–P7.
+
 ## 2026-12-12: A30 — Freigabe erhalten, Umsetzung gestartet (P1+P2 parallel)
 
 - **Freigabe:** Projektleitung hat `freigabe: true` in der App gesetzt (im Ticket und per API verifiziert, keine Wellen-Zuordnung → Aufgaben-Gate erfüllt). Status durch PM auf `in Umsetzung`, Phase `4 Umsetzung`.
