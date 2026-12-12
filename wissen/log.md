@@ -1,3 +1,23 @@
+## 2026-12-12: A32 Tester PASS — zur Abnahme vorgelegt, Sicherungs-Commit/Push
+
+- **Tester P8 PASS MIT HINWEISEN** (Protokoll `reports/a32_acceptance.md`): T22-Nachrechnung (27 Läufe + Vollvergleich §9/Val; max 0,0048 pp), Auswahl aller Stufen reproduziert, hlk-Gegenprobe + Ankerzählung ok, Determinismus/Panels ok, T23 Hashes/Grep/Git sauber; Suites **33 + 326 passed** (Originalbefehl weiter durch A29-Conftest-Kollision blockiert, Baseline dokumentiert). Hinweise: B1 summary-SHA-Historie per PM-Nachtrag gekennzeichnet, B2 Panel-D-Beschriftung (optional, nicht blockierend).
+- **PM:** A32 auf `zur Abnahme`/`8 Abgeschlossen`, F25 `umgesetzt`; Commit + Push des A32-Stands in dieser Runde. Abnahme durch Projektleitung ausstehend (Telegram-Kurzbericht gesendet).
+
+## 2026-12-12: A32 Endbericht banner-frei — `tester` P8-Nachrechnung startet
+
+- **Generator final (`coder`, PM-verifiziert):** K1 auf Split-Semantik (test-Aggregat/Pool, oot-AAPL/AMZN), §8 mit Test-/OOT-Aggregaten, Panel G Aggregate. Tests 31→**33 passed** (PM-Nachlauf). Endbericht: Banner frei, MD-SHA `afbe833a…` deterministisch (2 Läufe), PNG 5400×3900 @300 DPI. §8: 1h test −0,72 %/70, oot +22,04 %/84; 15m FLAT.
+- **Start:** `tester` P8 — unabhängige Stichproben-Nachrechnung (Val/Fee/Exit je Stufe gegen MD + `summary_results.md`), hlk-Gegenprobe (§5-Basiszeile vs. Stufen-Doku), Ankerzählung §3 (=4), Panel-A/G-Sichtung, T23 (Hashes/Bestandsschutz/kein Overwrite-Flag-Grep), Suite-Lauf; Protokoll `reports/a32_acceptance.md`. Bei PASS committet der PM + Push (Sicherungs-Regel).
+
+## 2026-12-12: A32 Final-Pool gefixt — K1-Split-Semantik korrigiert, §8-Testwerte nachgezogen
+
+- **Final-Pool-Fix (`coder`):** Final-Winner getrennt = C1-`win` Seed42/100 Iter. (§8/Panel G/K1-Gaps), Screening-Pool unverändert; 28→31 Tests, Endbericht 2× deterministisch erzeugt (MD-SHA `c04b7a86…`), PNG 300 DPI. Banner: 0 missing, nur 4 strukturelle `test/AAPL-AMZN`-Lücken.
+- **PM-Entscheid (K1-Korrektur):** Artefakt-geprüft — test-Ticker = Pool (7), oot-Ticker = AAPL/AMZN; „test×AAPL" nie erfüllbar. Vollständig = beide Splits mit Aggregat + oot-AAPL/AMZN + test-by_ticker nicht leer. §8 erhält Test-/OOT-Aggregatzeilen (1h test −0,72 % fehlte in der Tabelle). `coder`-Folge-Fix beauftragt, danach PM-Verifikation → `tester` P8.
+
+## 2026-12-12: A32 Sweep-Serie abgeschlossen — Final-Pool Korrektur beauftragt, dann P8
+
+- **Serie (`experimenter`, PM-geprüft):** 47 Läufe + 2 Finals, keine ungültigen Läufe, Hashes je Stufe bytegleich. Gewinner (nur Val): BC\* 1h 20k-extern / 15m 2k; Stake\*/Hebel\* 1h 200/voll, 15m 50-FLAT/voll (literal); Reward\* 1h R0-Basis / 15m hlkx2 (1 Trade, fragil); Profil\* je TF ml4t. Bestätigung 1h win=ref (+2,02 % 2-Seed-Mittel), 15m win −0,13 %. **Final:** 1h test −0,72 % / oot +22,04 % (~40 % KO), 15m FLAT — keine Profitabilitätsbehauptung.
+- **Diskrepanz gelöst (PM-Entscheid):** `eval_final` liegt korrekt auf den C1-Bestätigungssiegern (100 Iter.); Generator erwartete Screening-Sieger → `coder`-Fix (Final-Pool getrennt), Bericht neu erzeugen. Caveats (BC0 diagnostisch, Stake50-Flat literal, Reward\*-15m fragil) wie gefahren berichtet. Danach `tester` P8 → Commit/Push → Abnahme. Telegram-Status an Projektleitung.
+
 ## 2026-12-12: A32 P8-Sperre aufgehoben — Generator review-frei, Serie in S2
 
 - **Bestätigungs-Review:** `hlk`-Verschärfung + Ankerzähl-Gap bestätigt (Basis je TF aus geladenen Runs, Tier-1-S3-Priorität korrekt, §5-Basiszeile/Anhang tester-tauglich) — **Sperrvermerk GESCHLOSSEN**, Generator abschliessend review-frei (28 Tests PM-grün). Verbleibend nur die normale P8-Tester-Gegenprobe (hlk vs. Stufen-Doku, Panel-A/G-Sichtung).

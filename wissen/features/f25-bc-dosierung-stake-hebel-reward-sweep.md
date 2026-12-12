@@ -13,7 +13,7 @@ Schließt die Parameter-Lücken aus [A28 Stufe 2](f21-rl-mean-reversion-paramete
 
 ## Status
 
-offen — Aufgabe [A32](/aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md), Umsetzung erst nach Freigabe durch die Projektleitung (`freigabe: true`, Menschen-Kanal). Keine Überschneidung mit A31 (C1-Auswertung, lesend auf A29-Baum) und A30 (eigener Baum).
+umgesetzt — Aufgabe [A32](/aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md) abgeschlossen (P0–P8, Tester PASS MIT HINWEISEN, Protokoll `a32_acceptance.md`), **zur Abnahme durch die Projektleitung vorgelegt**. Ergebnis (keine Profitabilitätsbehauptung): 1Hour-Final Test −0,72 % / OOT +22,04 % bei ~40 % KO; 15Min-Final vollständig FLAT. Keine Überschneidung mit A31 (C1-Auswertung, lesend auf A29-Baum) und A30 (eigener Baum).
 
 ## Abgrenzung zu Bestand
 

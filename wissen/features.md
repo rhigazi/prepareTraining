@@ -18,12 +18,9 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [RL Mean-Reversion & systematische Parameter-Suche](features/f21-rl-mean-reversion-parameter-suche.md) — offen · Priorität **hoch** · [A28](aufgaben/a28-rl-mean-reversion-systematische-parameter-suche.md) (Sweep Stufe 2 abgeschlossen: 1Hour-Gewinner `v8b`/`ml4t` Val-Mittel +1,72 %, final Test −0,59 % / OOT +20,23 %; 15Min durchgehend negativ; Abnahme ausstehend)
-
 * [Experiment V9: Gezielte KO-/Gebühren-Begrenzung bei NVDA, GOOG und V](features/f19-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität **hoch** · [A26](aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md) (Welle 1 / V9; Umsetzung erst nach Freigabe)
-* [KO-Dauer je Hebel — Zeit bis zum Knockout über alle Zeitrahmen](features/f23-ko-dauer-je-hebel.md) — offen · Priorität **hoch** · [A30](aufgaben/a30-ko-dauer-je-hebel-zeit-bis-knockout.md) (Umsetzung erst nach Freigabe)
+* [KO-Dauer je Hebel — Zeit bis zum Knockout über alle Zeitrahmen](features/f23-ko-dauer-je-hebel.md) — umgesetzt · Priorität **hoch** · [A30](aufgaben/a30-ko-dauer-je-hebel-zeit-bis-knockout.md) (abgeschlossen, Abnahme Projektleitung 2026-12-12)
 * [Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](features/f24-c1-test-oot-auswertung.md) — offen · Priorität **hoch** · [A31](aufgaben/a31-c1-auswertung-test-oot-uebernahme.md) (Folge zu A29; Übernahme nur mit Gate 2)
-* [BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte](features/f25-bc-dosierung-stake-hebel-reward-sweep.md) — offen · Priorität **hoch** · [A32](aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md) (Lücken aus A28 Stufe 2/A29; Planung abgeschlossen, Umsetzung erst nach Freigabe)
 
 # Umgesetzte Features
 
@@ -46,4 +43,7 @@ tags: [features, steuerung]
 * [Experiment V8B: Späterer/Moderaterer Break-Even- & Trailing-Schutz](features/f17-experiment-v8b-spaeterer-be-trail.md) — umgesetzt · Priorität **hoch** · [A24](aufgaben/a24-v8b-spaeterer-be-trail.md)
 * [Experiment V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](features/f18-experiment-v8c-kombinierter-lauf.md) — umgesetzt · Priorität **hoch** · [A25](aufgaben/a25-v8c-kombinierter-lauf.md) (Run `v8c_v6mid_1h`: Test −1.85 % / −1483.45 $, OOT +6.92 % / +691.52 $; V8C≡V8 handelsmetrisch, nur `risk_cycle`-Diagnose ergänzt; 192 passed / 0 failed; Beleg `5afb032`)
 * [Einheitliches Modell für Projekt-Subagenten](features/f20-subagenten-modell.md) — umgesetzt · Priorität **mittel** · [A27](aufgaben/a27-subagenten-auf-gpt-6-luna-umstellen.md)
-* [Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting](features/f22-strategie-verhaeltnis-optimierung-reporting.md) — umgesetzt · Priorität **hoch** · [A29](aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md) (Baum `20261212_a29_ratio001`: C1 val-Sieger je TF — 1Hour +2146.69 $, 15Min −349.18 $; Bericht vollständig; 232 Tests PASS; `35a5c72`)
+* [Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting](features/f22-strategie-verhaeltnis-optimierung-reporting.md) — umgesetzt · Priorität **hoch** · [A29](aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md) (Baum `20261212_a29_ratio001`: C1 val-Sieger je TF — 1Hour +2146.69 $, 15Min −349.18 $; Bericht vollständig; 232 Tests PASS; `35a5c72`; Abnahme Projektleitung 2026-12-12)
+
+* [RL Mean-Reversion & systematische Parameter-Suche](features/f21-rl-mean-reversion-parameter-suche.md) — umgesetzt · Priorität **hoch** · [A28](aufgaben/a28-rl-mean-reversion-systematische-parameter-suche.md) (Sweep Stufe 2 abgeschlossen: 1Hour-Gewinner `v8b`/`ml4t` Val-Mittel +1,72 %, final Test −0,59 % / OOT +20,23 %; 15Min durchgehend negativ; Abnahme Projektleitung 2026-12-12)
+* [BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte](features/f25-bc-dosierung-stake-hebel-reward-sweep.md) — umgesetzt · Priorität **hoch** · [A32](aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md) (Sweep P0–P8 abgeschlossen, 47 Läufe + Finals, Bericht banner-frei; Final 1h Test −0,72 % / OOT +22,04 % ~40 % KO, 15Min FLAT — keine Profitbehauptung; Tester PASS 33/326; zur Abnahme vorgelegt)
