@@ -1,3 +1,9 @@
+## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche angelegt
+
+- **Anlage:** A28 über Business Management erstellt; Task und Index in Commit `fa17724` gepusht.
+- **Schutz:** `freigabe: false`; keine Umsetzung, Datenläufe oder Änderungen an bestehenden Runs.
+- **Projektwissen:** US-7, F21 und Randbedingungen für A28 in der Technischen Spec ergänzt; Planung folgt.
+
 ## 2026-12-12: A27 — Projekt-Subagenten auf gpt-6-luna umgestellt
 
 - **Ergebnis** F20 auf `umgesetzt` gesetzt: alle fünf projektdefinierten Subagenten verwenden `opencode-go/gpt-6-luna`; das Hauptagentmodell blieb unverändert. US-6 erfüllt.

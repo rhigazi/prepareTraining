@@ -9,6 +9,7 @@ Vom Projektmanager aus den Anforderungen abgeleitet. Je Story eine Datei (`type:
 * [US-3: Experiment V8B — Späterer/Moderaterer Break-Even- & Trailing-Schutz](us-3-experiment-v8b-spaeterer-be-trail.md) — offen · Priorität hoch
 * [US-4: Experiment V8C — Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](us-4-experiment-v8c-kombinierter-lauf.md) — offen · Priorität hoch
 * [US-5: Experiment V9 — Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](us-5-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität hoch
+* [US-7: RL Mean-Reversion & systematische Parameter-Suche](us-7-rl-mean-reversion-parameter-suche.md) — offen · Priorität hoch
 
 # Umgesetzte User Stories
 

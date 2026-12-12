@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche
+
+**Entscheidung:** Die neue Forschungsaufgabe wird als A28 mit zugehöriger User Story US-7 und Feature F21 geführt. Sie umfasst isolierte historische RL-/Baseline-Experimente, konfigurierbare Parameter, zeitliche Splits und Out-of-Ticker-Holdouts. `freigabe: false` bleibt gesetzt; Code-Änderungen und Experimentläufe starten erst nach ausdrücklicher Freigabe der Projektleitung.
+
+**Begründung:** Die Anforderungen verlangen eine breite, reproduzierbare Parameterstudie, während bestehende Runs geschützt und Test-/Holdout-Daten vor Optimierung bewahrt werden müssen. Positive Rendite wird nicht garantiert oder als Voraussetzung für Erfolg angenommen.
+
+**Auswirkung:** Aufgabe A28 wurde über Business Management angelegt und zunächst samt Index in Commit `fa17724` nach GitHub gepusht. Neue User-Story, Feature und technische Randbedingungen sind ergänzt; die TDD-Planung steht aus.
+
 ## 2026-12-12: A27 — Projekt-Subagenten auf gpt-6-luna umstellen
 
 **Entscheidung:** A27 umfasst die fünf projektdefinierten Subagenten `planner`, `coder`, `reviewer`, `tester` und `documenter`. Sie sollen auf `opencode-go/gpt-6-luna` wechseln; das Hauptagent-Modell bleibt unverändert.
