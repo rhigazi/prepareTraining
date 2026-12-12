@@ -205,6 +205,190 @@ a02c696ad4500e0d8b597b06347d6141593f7ea04919dba915055dffab77201d  rl_trader/runs
 84b201a236ea915714891f7c8cb17e2409f8b4137c58fbad94f1a4b0f94f1335  rl_trader/runs/v8c_v6mid_1h/train_meta.json
 ```
 
-## 5. Ergebnisse (wird nach den Läufen ergänzt)
+## 5. Ergebnisse (nach den Läufen ergänzt, 2026-12-12)
 
-_Nocht keine Läufe ausgeführt (Manifest vor dem ersten Lauf angelegt)._
+### 5.0 Smoke (R29.01) und Hauptläufe — Ausführung
+
+| Lauf | Kommando (Abschnitt 2) | Train-Dauer (`elapsed_sec`/`Done`) | Eval-Dauer | Exit | obs_dim | a29_ratio |
+|---|---|---|---|---|---|---|
+| `a29_smoke_p6_1h` | 2.1 (1 Iteration, 1Hour) | 55.6 s (real 62.9 s) | — | 0 | 68 | False |
+| `a29_smoke_p6_15m` | 2.1 (1 Iteration, 15Min) | 55.2 s (real 64.9 s) | — | 0 | 68 | False |
+| `a29_c0_1h` | 2.2 | 408.4 s | 49.5 s | 0 | 68 | False |
+| `a29_c0_15m` | 2.2 | 435.4 s | 41.1 s | 0 | 68 | False |
+| `a29_c1_1h` | 2.3 | 529.6 s | 62.0 s | 0 | 76 | True |
+| `a29_c1_15m` | 2.3 | 532.5 s | 70.8 s | 0 | 76 | True |
+
+Alle Artefakte je Hauptlauf vorhanden und nicht leer (R29.02): `checkpoint.pt`, `train_meta.json`, `learning_curve.csv/.png`, `training_run.log`, `eval/` mit 40 Dateien (`eval_metrics.json`, `eval_report.md`, `by_ticker_<split>.csv`, `by_timeframe_<split>.csv`, `trades_<split>_rl_agent.csv`, `per_series_*`, PNGs für `val/test/oot`). Trennung (R29.03): `train_meta.timeframes` je Run einstufig (`['1Hour']` bzw. `['15Min']`). OOT-Isolation (R29.04): `train_meta.oot_tickers == ['AAPL','AMZN']` in allen 4 Läufen; Eval-OOT enthält AAPL+AMZN, Val/Test enthalten keinen der beiden (Pools laut Smoke-Log: train=7, val=7, test=7, oot=2 Serien). **Kein Flat-Kollaps:** jeder Split jedes Laufs hat Trades > 0 (s. Tabellen). Alle 4 Hauptläufe + 4 Evals Exit 0.
+
+### 5.1 Schlüsselmetriken je Lauf und Split (Agent `rl_agent`, aus `eval/eval_metrics.json`)
+
+Netto/Gross/Fees in USD. `fee/gross` roh aus den Metriken (bei negativem Gross nicht interpretierbar). Schein-Verteilung in **allen** Läufen/Splits `[22x,30x,60x,80x] = [0,0,0,N]` mit N=`trade_count` (100 % 80x, 50 %-Größe) — s. Lücken.
+
+#### `a29_c0_1h` (C0, 1Hour, a29_ratio=False)
+
+| Split | Netto $ | Gross $ | Fees $ | Fee/Gross | Trades (closed/open) | Win | KO (Rate) | Mid-Exits | Ø Hold | MeanMaxDD | Exits (aus `trades_<split>_rl_agent.csv`) |
+|---|---:|---:|---:|---:|---|---:|---|---:|---:|---:|---|
+| val | 2060.08 | 2990.08 | 930.00 | 0.311 | 57 (51/6) | 0.439 | 21 (0.368) | 15 | 20.9 | 0.0387 | close:15, eod:6, knockout:21, mid_target:15 |
+| test | -1031.93 | -81.93 | 950.00 | 11.596 | 64 (63/1) | 0.312 | 33 (0.516) | 12 | 20.7 | 0.0670 | close:18, eod:1, knockout:33, mid_target:12 |
+| oot | 4187.19 | 5377.19 | 1190.00 | 0.221 | 77 (77/0) | 0.364 | 35 (0.455) | 22 | 26.6 | 0.0921 | close:20, knockout:35, mid_target:22 |
+
+Je Ticker (Netto $ / Trades / KO / Win / Fees $) und je Timeframe (= Gesamt, da einstufig):
+
+| Split | Ticker | Netto $ | Gross $ | Trades | Closed/Open | KO | Win | Fees $ | MaxDD |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| val | DIA | -127.15 | -67.15 | 4 | 3/1 | 2 | 0.250 | 60.00 | 0.0178 |
+| val | GOOG | 302.28 | 472.28 | 11 | 10/1 | 5 | 0.455 | 170.00 | 0.0477 |
+| val | JNJ | 1216.66 | 1396.66 | 10 | 9/1 | 2 | 0.500 | 180.00 | 0.0287 |
+| val | JPM | 19.74 | 109.74 | 5 | 5/0 | 1 | 0.600 | 90.00 | 0.0425 |
+| val | MSFT | 427.73 | 547.73 | 8 | 7/1 | 4 | 0.500 | 120.00 | 0.0349 |
+| val | NVDA | -117.82 | 52.18 | 12 | 11/1 | 7 | 0.250 | 170.00 | 0.0654 |
+| val | V | 338.62 | 478.62 | 7 | 6/1 | 0 | 0.571 | 140.00 | 0.0337 |
+| test | DIA | -139.62 | -39.62 | 6 | 6/0 | 2 | 0.500 | 100.00 | 0.0367 |
+| test | GOOG | -299.54 | -129.54 | 12 | 11/1 | 7 | 0.250 | 170.00 | 0.0826 |
+| test | JNJ | -171.56 | -1.56 | 11 | 11/0 | 5 | 0.364 | 170.00 | 0.0545 |
+| test | JPM | -397.58 | -317.58 | 6 | 6/0 | 4 | 0.167 | 80.00 | 0.0602 |
+| test | MSFT | 1491.17 | 1641.17 | 8 | 8/0 | 1 | 0.750 | 150.00 | 0.0208 |
+| test | NVDA | -781.23 | -641.23 | 11 | 11/0 | 8 | 0.091 | 140.00 | 0.1265 |
+| test | V | -733.57 | -593.57 | 10 | 10/0 | 6 | 0.200 | 140.00 | 0.0879 |
+| oot | AAPL | 1808.71 | 2398.71 | 37 | 37/0 | 15 | 0.405 | 590.00 | 0.0881 |
+| oot | AMZN | 2378.49 | 2978.49 | 40 | 40/0 | 20 | 0.325 | 600.00 | 0.0962 |
+
+#### `a29_c0_15m` (C0, 15Min, a29_ratio=False)
+
+| Split | Netto $ | Gross $ | Fees $ | Fee/Gross | Trades (closed/open) | Win | KO (Rate) | Mid-Exits | Ø Hold | MeanMaxDD | Exits (aus `trades_<split>_rl_agent.csv`) |
+|---|---:|---:|---:|---:|---|---:|---|---:|---:|---:|---|
+| val | -465.76 | 424.24 | 890.00 | 2.098 | 50 (44/6) | 0.420 | 11 (0.220) | 16 | 32.6 | 0.0430 | close:17, eod:6, knockout:11, mid_target:16 |
+| test | -357.22 | 412.78 | 770.00 | 1.865 | 44 (40/4) | 0.409 | 11 (0.250) | 9 | 30.4 | 0.0317 | close:20, eod:4, knockout:11, mid_target:9 |
+| oot | 213.72 | 1503.72 | 1290.00 | 0.858 | 72 (70/2) | 0.500 | 15 (0.208) | 24 | 34.7 | 0.0551 | close:31, eod:2, knockout:15, mid_target:24 |
+
+Je Ticker (Netto $ / Trades / KO / Win / Fees $) und je Timeframe (= Gesamt, da einstufig):
+
+| Split | Ticker | Netto $ | Gross $ | Trades | Closed/Open | KO | Win | Fees $ | MaxDD |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| val | DIA | -92.09 | 7.91 | 5 | 4/1 | 0 | 0.600 | 100.00 | 0.0195 |
+| val | GOOG | -798.84 | -688.84 | 7 | 6/1 | 3 | 0.000 | 110.00 | 0.0799 |
+| val | JNJ | 1231.83 | 1381.83 | 8 | 7/1 | 1 | 0.750 | 150.00 | 0.0120 |
+| val | JPM | 173.33 | 293.33 | 7 | 6/1 | 2 | 0.571 | 120.00 | 0.0215 |
+| val | MSFT | -104.75 | -4.75 | 6 | 5/1 | 2 | 0.500 | 100.00 | 0.0294 |
+| val | NVDA | 59.91 | 229.91 | 9 | 9/0 | 1 | 0.556 | 170.00 | 0.0439 |
+| val | V | -935.16 | -795.16 | 8 | 7/1 | 2 | 0.000 | 140.00 | 0.0944 |
+| test | DIA | 158.81 | 258.81 | 5 | 4/1 | 0 | 0.800 | 100.00 | 0.0088 |
+| test | GOOG | -34.21 | 85.79 | 7 | 6/1 | 2 | 0.286 | 120.00 | 0.0500 |
+| test | JNJ | -379.19 | -239.19 | 8 | 8/0 | 2 | 0.250 | 140.00 | 0.0502 |
+| test | JPM | -75.40 | 4.60 | 4 | 4/0 | 0 | 0.500 | 80.00 | 0.0151 |
+| test | MSFT | 274.07 | 354.07 | 5 | 4/1 | 2 | 0.400 | 80.00 | 0.0256 |
+| test | NVDA | -149.34 | 0.66 | 9 | 9/0 | 3 | 0.444 | 150.00 | 0.0417 |
+| test | V | -151.97 | -51.97 | 6 | 5/1 | 2 | 0.333 | 100.00 | 0.0306 |
+| oot | AAPL | 106.21 | 706.21 | 34 | 33/1 | 8 | 0.500 | 600.00 | 0.0632 |
+| oot | AMZN | 107.51 | 797.51 | 38 | 37/1 | 7 | 0.500 | 690.00 | 0.0470 |
+
+#### `a29_c1_1h` (C1, 1Hour, a29_ratio=True)
+
+| Split | Netto $ | Gross $ | Fees $ | Fee/Gross | Trades (closed/open) | Win | KO (Rate) | Mid-Exits | Ø Hold | MeanMaxDD | Exits (aus `trades_<split>_rl_agent.csv`) |
+|---|---:|---:|---:|---:|---|---:|---|---:|---:|---:|---|
+| val | 2146.69 | 2856.69 | 710.00 | 0.249 | 42 (38/4) | 0.476 | 13 (0.310) | 16 | 20.0 | 0.0334 | close:9, eod:4, knockout:13, mid_target:16 |
+| test | 14.50 | 754.50 | 740.00 | 0.981 | 49 (48/1) | 0.327 | 24 (0.490) | 13 | 22.3 | 0.0536 | close:11, eod:1, knockout:24, mid_target:13 |
+| oot | 3209.00 | 4229.00 | 1020.00 | 0.241 | 67 (67/0) | 0.328 | 32 (0.478) | 20 | 31.2 | 0.0996 | close:15, knockout:32, mid_target:20 |
+
+Je Ticker (Netto $ / Trades / KO / Win / Fees $) und je Timeframe (= Gesamt, da einstufig):
+
+| Split | Ticker | Netto $ | Gross $ | Trades | Closed/Open | KO | Win | Fees $ | MaxDD |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| val | DIA | 87.83 | 157.83 | 4 | 3/1 | 1 | 0.500 | 70.00 | 0.0145 |
+| val | GOOG | 457.14 | 557.14 | 7 | 7/0 | 4 | 0.429 | 100.00 | 0.0383 |
+| val | JNJ | 1122.93 | 1252.93 | 7 | 7/0 | 1 | 0.571 | 130.00 | 0.0287 |
+| val | JPM | 435.00 | 515.00 | 4 | 4/0 | 0 | 1.000 | 80.00 | 0.0104 |
+| val | MSFT | -151.06 | -51.06 | 6 | 5/1 | 2 | 0.333 | 100.00 | 0.0495 |
+| val | NVDA | -191.40 | -41.40 | 10 | 9/1 | 5 | 0.200 | 150.00 | 0.0727 |
+| val | V | 386.24 | 466.24 | 4 | 3/1 | 0 | 0.750 | 80.00 | 0.0199 |
+| test | DIA | 125.39 | 185.39 | 3 | 3/0 | 0 | 0.667 | 60.00 | 0.0233 |
+| test | GOOG | -381.74 | -251.74 | 10 | 9/1 | 7 | 0.200 | 130.00 | 0.0832 |
+| test | JNJ | 204.30 | 384.30 | 11 | 11/0 | 4 | 0.455 | 180.00 | 0.0397 |
+| test | JPM | 4.67 | 74.67 | 5 | 5/0 | 3 | 0.200 | 70.00 | 0.0602 |
+| test | MSFT | 1009.05 | 1119.05 | 6 | 6/0 | 1 | 0.667 | 110.00 | 0.0213 |
+| test | NVDA | -647.39 | -517.39 | 10 | 10/0 | 7 | 0.100 | 130.00 | 0.1022 |
+| test | V | -299.78 | -239.78 | 4 | 4/0 | 2 | 0.250 | 60.00 | 0.0452 |
+| oot | AAPL | 2156.12 | 2736.12 | 36 | 36/0 | 14 | 0.417 | 580.00 | 0.1041 |
+| oot | AMZN | 1052.88 | 1492.88 | 31 | 31/0 | 18 | 0.226 | 440.00 | 0.0950 |
+
+#### `a29_c1_15m` (C1, 15Min, a29_ratio=True)
+
+| Split | Netto $ | Gross $ | Fees $ | Fee/Gross | Trades (closed/open) | Win | KO (Rate) | Mid-Exits | Ø Hold | MeanMaxDD | Exits (aus `trades_<split>_rl_agent.csv`) |
+|---|---:|---:|---:|---:|---|---:|---|---:|---:|---:|---|
+| val | -349.18 | 500.82 | 850.00 | 1.697 | 46 (41/5) | 0.413 | 7 (0.152) | 15 | 30.5 | 0.0390 | close:19, eod:5, knockout:7, mid_target:15 |
+| test | -623.34 | 16.66 | 640.00 | 38.415 | 36 (32/4) | 0.389 | 8 (0.222) | 9 | 28.6 | 0.0316 | close:15, eod:4, knockout:8, mid_target:9 |
+| oot | -82.24 | 947.76 | 1030.00 | 1.087 | 57 (55/2) | 0.474 | 11 (0.193) | 21 | 35.2 | 0.0623 | close:23, eod:2, knockout:11, mid_target:21 |
+
+Je Ticker (Netto $ / Trades / KO / Win / Fees $) und je Timeframe (= Gesamt, da einstufig):
+
+| Split | Ticker | Netto $ | Gross $ | Trades | Closed/Open | KO | Win | Fees $ | MaxDD |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| val | DIA | -78.60 | 1.40 | 4 | 3/1 | 0 | 0.500 | 80.00 | 0.0189 |
+| val | GOOG | -700.21 | -600.21 | 6 | 6/0 | 2 | 0.000 | 100.00 | 0.0700 |
+| val | JNJ | 1093.62 | 1263.62 | 9 | 8/1 | 1 | 0.667 | 170.00 | 0.0210 |
+| val | JPM | 283.33 | 393.33 | 6 | 5/1 | 1 | 0.667 | 110.00 | 0.0181 |
+| val | MSFT | 121.43 | 211.43 | 5 | 4/1 | 1 | 0.600 | 90.00 | 0.0203 |
+| val | NVDA | -165.01 | -5.01 | 8 | 8/0 | 0 | 0.500 | 160.00 | 0.0335 |
+| val | V | -903.74 | -763.74 | 8 | 7/1 | 2 | 0.000 | 140.00 | 0.0913 |
+| test | DIA | 158.81 | 258.81 | 5 | 4/1 | 0 | 0.800 | 100.00 | 0.0088 |
+| test | GOOG | -156.67 | -116.67 | 3 | 2/1 | 2 | 0.333 | 40.00 | 0.0267 |
+| test | JNJ | -300.94 | -160.94 | 8 | 8/0 | 2 | 0.250 | 140.00 | 0.0480 |
+| test | JPM | 91.65 | 151.65 | 3 | 3/0 | 0 | 0.667 | 60.00 | 0.0148 |
+| test | MSFT | 151.09 | 251.09 | 6 | 5/1 | 2 | 0.333 | 100.00 | 0.0379 |
+| test | NVDA | -340.20 | -250.20 | 5 | 5/0 | 1 | 0.200 | 90.00 | 0.0535 |
+| test | V | -227.09 | -117.09 | 6 | 5/1 | 1 | 0.333 | 110.00 | 0.0312 |
+| oot | AAPL | 474.59 | 974.59 | 28 | 27/1 | 6 | 0.536 | 500.00 | 0.0472 |
+| oot | AMZN | -556.84 | -26.84 | 29 | 28/1 | 5 | 0.414 | 530.00 | 0.0775 |
+
+### 5.2 C0-vs.-C1-Einordnung ausschließlich über `val`-Netto (R29.05)
+
+| Timeframe | C0 `val`-Netto $ | C1 `val`-Netto $ | Differenz C1−C0 | Höheres `val`-Netto | Tie-Break (falls nötig) |
+|---|---:|---:|---:|---|---|
+| 1Hour | +2060.08 (57 Trades, KO-Rate 0.368, MaxDD 0.0387) | +2146.69 (42 Trades, KO-Rate 0.310, MaxDD 0.0334) | +86.62 | **C1** | nicht nötig (kein Gleichstand); Tie-Break-Kriterien würden ebenfalls C1 stützen |
+| 15Min | −465.76 (50 Trades, KO-Rate 0.220, MaxDD 0.0430) | −349.18 (46 Trades, KO-Rate 0.152, MaxDD 0.0390) | +116.59 | **C1** | nicht nötig (kein Gleichstand); Tie-Break-Kriterien würden ebenfalls C1 stützen |
+
+Test/OOT wurden **nicht** zur Auswahl verwendet (nur final berichtet, s. 5.1). Hinweis ohne Auswahlwirkung: Im 15Min-OOT liegt C0 (+213.72 $) über C1 (−82.24 $) und im 1Hour-OOT liegt C0 (+4187.19 $) über C1 (+3209.00 $) — das ändert die vorregistrierte Val-Einordnung nicht und wurde nicht gegengesteuert (kein Fischen). Für den Pflichtbericht werden gemäß Vorgabe/Entscheidungslog ausschließlich die C1-Läufe übergeben.
+
+### 5.3 Pflichtbericht (Generator)
+
+Kommando Abschnitt 2.5, ausgeführt 2026-12-12T11:14:46Z–11:14:52Z: **Exit 0**, „Vollständig: True | Fehlstellen: 0“. Erzeugt `reports/a29_report.md` (6.071 Byte, Status „vollständig“, Datenquellen-Tabelle 1Hour=`a29_c1_1h`, 15Min=`a29_c1_15m`) und `reports/a29_comparison.png` (4800×1350 px, DPI ≈300). Keine Fehlstellen.
+
+### 5.4 Lücken / Beobachtungen / nächste Schritte
+
+- **Schein-Monokultur:** In allen 4 Läufen und allen Splits ausschließlich 80x-Scheine (50 %-Größe); 22x/30x/60x nie gewählt. Die Ratio-Features (C1) ändern daran nichts (BC-Anker `bc_anchor=0.5` bzw. Regel-Policy dominiert die Scheinwahl). Keine Parameter-Nachsteuerung (kein Fischen) — nur dokumentiert.
+- **KEIN Flat-Kollaps** in keinem Lauf/Split (alle `trade_count > 0`); Trainings-Episoden enthalten intermittierend 0-Trades-Iterationen, die finale Eval-Policy handelt aber in allen Splits.
+- **15Min bleibt auf Val/Test negativ** (C0 und C1); 1Hour auf Val positiv, auf Test gemischt (C0 −1031.93 $, C1 +14.50 $). OOT-1Hour stark positiv, OOT-15Min schwach (C0 +213.72 $, C1 −82.24 $). Keine Auswahl daraus abgeleitet.
+- **BE-Stops = 0** überall (kein `--be-trail` in der vorregistrierten Basis); Exits sind `mid_target`/`knockout`/`close`/`eod`.
+- Smoke-Verzeichnisse `runs/a29_smoke_p6_1h|15m` verbleiben im Baum (nicht Teil der Generator-Eingabe).
+- Bekannte Kleinigkeit aus dem Re-Review (nicht abnahmeblockierend): 5Min-Dash-Zeile in den TF-Tabellen des Berichts.
+- Nächste Schritte (PM-Entscheidung, nicht Teil von Paket 6): Abnahme/Review der Läufe, Push-Sicherung des Baumstands, Entscheidung über Zurückkopieren der A29-Module in die gemeinsamen `rl_trader/`-Module.
+
+## 6. Hash-Gegenprobe NACH den Läufen (R29.07)
+
+Gegenprobe 2026-12-12T11:14:56Z über `checkpoint.pt`+`train_meta.json` aller Bestands-Runs in `rl_trader/runs/`: **alle 122 Dateien der Vorher-Liste (Abschnitt 4) hash-identisch unverändert** (`changed=[]`, `removed=[]`). In `rl_trader/runs/` existiert **kein** `a29_*`-Verzeichnis — A29-Läufe liegen ausschließlich im Baum (`runs/a29_c0_*`, `runs/a29_c1_*`).
+
+Abweichung der Gesamtzahl (122 → 136): +14 Dateien = 7 neue `a28t_*`-Runs (`a28t_base_all3_1h`, `a28t_base_ml4t_1h`, `a28t_base_sma_1h`, `a28t_v8b_all3_1h`, `a28t_v8b_base_1h`, `a28t_v8b_ml4t_1h`, `a28t_v8b_sma_1h`, je `checkpoint.pt`+`train_meta.json`), die ein paralleler A28-Experimenter im selben Zeitfenster (mtime 10:38–11:12Z) in das Original-`runs/` geschrieben hat — **nicht** durch A29 verursacht und von A29 nicht berührt. Durch A29 unveränderter Bestand ist damit belegt; die `a28t_*`-Neuzugänge sind dem A28-Kontext zuzuordnen (PM klärt Reihenfolge/Push).
+
+Neue Hashes der 14 hinzugekommenen (a28t) Dateien:
+
+- `162c0ca0a5cfa8eb7ae536c8170fa0e8b314965b08c021666202669845387017`  rl_trader/runs/a28t_base_all3_1h/checkpoint.pt
+- `4446c3109855d00c0a72eebca41fbba9e52069b62b982fbe3faad4f18eb75d6a`  rl_trader/runs/a28t_base_all3_1h/train_meta.json
+- `aefe2a21458545bf46c1edb15250def95f70863d0a54fa1a70610e846c7c8d13`  rl_trader/runs/a28t_base_ml4t_1h/checkpoint.pt
+- `c111a02dd37a72154ea9130cb79bb11439fa34a3c34b7e67615284145b5e7960`  rl_trader/runs/a28t_base_ml4t_1h/train_meta.json
+- `70027d348971b3a21f7e573c502b7b850b66b65e1a2c012c7dd5a1a205191390`  rl_trader/runs/a28t_base_sma_1h/checkpoint.pt
+- `499558c8aa45407004f4c85161115a7877b0cf8bcbffa0f9eb5eca88633ce143`  rl_trader/runs/a28t_base_sma_1h/train_meta.json
+- `74ecb8a1a33fe0e7c54bbbccdcbf52fc14dae25f90d7cff3c2bddbcc73b1f241`  rl_trader/runs/a28t_v8b_all3_1h/checkpoint.pt
+- `53fd1baa20a86c8403dc8da870f9abe9f5cea4e2c41145d5d818b7ba5c2aaade`  rl_trader/runs/a28t_v8b_all3_1h/train_meta.json
+- `a9d776c4d722184984c2ab9ad8cee7a784c79e9c33f727c572dfd5f530361e85`  rl_trader/runs/a28t_v8b_base_1h/checkpoint.pt
+- `30713ce3d58d83f19aaeea26e581f1e69c9119c480176047f01aedac6e33bb0c`  rl_trader/runs/a28t_v8b_base_1h/train_meta.json
+- `e46ee466e12c983d0c6225f64dae34adf3ec379a0628ceeb344b4d38c3ae7cda`  rl_trader/runs/a28t_v8b_ml4t_1h/checkpoint.pt
+- `f7325aefcdf938cc5faadeaff23bdaaa827034d21cca211ec6b6a7941c015a1d`  rl_trader/runs/a28t_v8b_ml4t_1h/train_meta.json
+- `bbf1d820b38a81bb8242cd5bc6de53b27525b293434fbc57f41f50d70eabf1a2`  rl_trader/runs/a28t_v8b_sma_1h/checkpoint.pt
+- `876881b9a3329531b98e53dfe10cf21867188d6bfb9a0cf90812af1d17b6f9ae`  rl_trader/runs/a28t_v8b_sma_1h/train_meta.json
+
+## 7. Abweichungen von der Vorregistrierung
+
+- Keine Parameter-Abweichung: gefahren wurde exakt der in Abschnitt 2 fixierte Satz (inkl. BC-Warmstart, 100 Iterationen, Seed 42).
+- Einzige formale Abweichung: Abschnitt 5/6/7 wurden wie vorgesehen erst nach den Läufen ergänzt; Abschnitt 4 (Hashes VORHER) und alle Kommandos/Parameter unverändert belassen. Die Platzhalterzeile zu Abschnitt 5 wurde durch diesen Anhang ersetzt.
+- Parallelbetrieb: fremde `a28t_*`-Schreibzugriffe ins Original-`runs/` während des A29-Fensters (s. Abschnitt 6) — kein A29-Einfluss, dokumentiert statt ignoriert.
+- Frontmatter der Aufgaben-Datei wurde nicht geändert (nur gelesen).
