@@ -1,7 +1,7 @@
 ---
 description: Plant Aufgaben granular nach TDD-Prinzipien — test-first, mit Testfällen und Akzeptanzkriterien je Aufgabe
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash
+model: opencode/deepseek-v4.1-flash-free
 color: "#da77f6"
 permissions:
   - action: edit
