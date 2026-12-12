@@ -1,7 +1,7 @@
 ---
 description: Prüft Änderungen auf Korrektheit, Regressionsrisiken und Stilverstöße — rein lesend, ohne Dateien zu ändern
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: opencode-go/muse-ember-1.1-free
 color: "#ff6b6b"
 permissions:
   - action: edit
