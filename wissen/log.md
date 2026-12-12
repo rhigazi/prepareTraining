@@ -1,3 +1,9 @@
+## 2026-12-12: A29 — Re-Review/Re-Test PASS, Paket 6 Hauptläufe gestartet
+
+- **Re-Review:** Alle K1/K2/M1–M5/G1–G3-Befunde geschlossen → freigegeben für Pakete 1–5/7 (nur Kosmetik-Reste).
+- **Re-Test:** 232 passed (A29: 40), Generator leer/synthetisch/Baum-Standard wie erwartet, Isolation sauber. Baumstand gesichert: `0bbe762`.
+- **Paket 6:** `experimenter` beauftragt — Manifest mit C0 (ohne Ratio) vs. C1 (mit `--a29-ratio`) je `1Hour`/`15Min`, 100 Iterationen, Seed 42, OOT AAPL+AMZN; Auswahl nur über `val`; Generator nur mit eingefrorenen C1-Läufen.
+
 ## 2026-12-12: A29 — Pakete 1–5/7 getestet (PASS), Review-Fixes an Coder zurück
 
 - **Tester:** Gesamtsuite im Baum 227 passed, A29-Tests 35/35, Smoke/Reporting/Isolation PASS (Bericht erwartungsgemäß `UNVOLLSTÄNDIG`, Paket 6 offen). Baumstand gesichert: Commit `c6eeb3c`.
