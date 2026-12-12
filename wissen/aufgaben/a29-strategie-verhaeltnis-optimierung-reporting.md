@@ -9,7 +9,7 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-8-strategie-verhaeltnis-optimierung-reporting.md
 feature: /features/f22-strategie-verhaeltnis-optimierung-reporting.md
 owner: ai
-aktuell: "experimenter: Paket 6 Hauptläufe im Baum (C0/C1 je 1Hour/15Min, Manifest vorregistriert); Pakete 1–5/7 review+test freigegeben"
+aktuell: "tester: Abschlussprüfung Paket 8 (Suite, Artefakt-/Manifest-Gegenprobe, Generator C1-Paar); Paket 6 Läufe abgeschlossen"
 freigabe: true
 ---
 
