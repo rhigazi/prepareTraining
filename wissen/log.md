@@ -1,3 +1,9 @@
+## 2026-12-12: A30 — Bitte um stellvertretendes Freigeben abgelehnt (Menschen-Recht, fail-closed)
+
+- **Projektleitung (im Chat):** Kein Zugriff auf die App vom Telefon aus; Bitte, die Freigabe stellvertretend für sie zu setzen.
+- **PM:** Abgelehnt und dokumentiert — `freigabe` setzt ausschließlich die Projektleitung über die App (`POST /api/freigabe`, Menschen-Kanal); die KI setzt `freigabe` nie (KI-Weg `meta.setzen`/`POST /api/meta` liefert 403; ein Setzen per Hand oder per Aufruf des Menschen-Kanals durch die KI wäre die Umgehung genau dieser Schutzregel). Das Feld bleibt nicht `true`, A30 gilt weiter als nicht freigegeben; die Planung durch `planner` läuft unverändert weiter, die Umsetzung startet erst nach der Freigabe durch die Projektleitung in der App selbst.
+- **App-Check:** Server lauscht auf allen Schnittstellen (Port 5000); vom Telefon ist die App aus dem hiesigen Netz offenbar nicht erreichbar — Zugangsweg (weitergeleiteten URL/VPN) mit der Projektleitung klären statt das Gate zu umgehen.
+
 ## 2026-12-12: A30 — Freigabe im Chat erklärt, Gate in Datei noch nicht erfüllt (fail-closed)
 
 - **Projektleitung (im Chat):** „A30 ist freigegeben“ erklärt, jedoch **kein Zugriff auf die einzelnen Tickets** in der App.
