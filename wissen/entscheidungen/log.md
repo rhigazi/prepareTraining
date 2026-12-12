@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A29 — Freigabe erteilt, Umsetzung wartet auf Plan und Sequenz
+
+**Entscheidung:** Die Projektleitung hat A29 freigegeben (`freigabe: true` in der Aufgaben-Datei über den Menschen-Kanal eingetragen; keine Wellenzuordnung, daher ist das Aufgaben-Gate allein maßgeblich). Die Freigabe hebt die Reihenfolge nicht auf: TDD-Planung durch den `planner` läuft noch, erst danach `geplant` und Coder-Start. Wegen der gemeinsam berührten Dateien (`env.py`, `train_rl.py`, `eval_rl.py`) startet die A29-Umsetzung außerdem erst sequenziell, wenn keine laufende A26-/A28-Coder-Phase dieselben Dateien verändert.
+
+**Begründung:** Freigabe ist ein Menschen-Recht und wurde von der Projektleitung erteilt; sie ersetzt aber weder die Planung noch die Datei-Sequenzierung.
+
+**Auswirkung:** Aufgaben-Gate erfüllt; Laufzeitbasis bleibt die Planung (`planner`, Modell-Override `opencode-go/muse-ember-1.1-free` nach Ausfall des Standardmodells). Keine Codeänderung durch diese Freigabe selbst.
+
 ## 2026-12-12: A29 angelegt — Verhältnis-Optimierung mit Reporting, Freigabe ausstehend
 
 **Entscheidung:** Aufgabe **A29: Strategie- & Verhältnis-Optimierung (`1Hour` vs. `15Min` & Out-of-Ticker) mit Reporting-Lauf & Grafik** wird aus der Anweisung der Projektleitung angenommen (Titel + Datei `wissen/aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md` im Moment der Annahme), dazu US-8 und Feature F22. Basis bleibt `v6_mid_base` (`ml4t`, 200 $, 10 $/Order, `--mid-mode v6 --mid-target-exit --mr-only`); neue Artefakte nur unter `rl_trader/runs/a29_*`, Pflicht-Reporting `rl_trader/reports/a29_report.md` + `a29_comparison.png` (300 DPI). Zweiter OOT-Ticker neben AAPL wird vom `planner` nur nach Datenverfügbarkeit fixiert (Vorschlag AMZN analog A28), feste Schwellen/Presets werden im Repo geprüft statt angenommen. **Keine Freigabe gesetzt** (fail-closed) — Umsetzung erst nach `freigabe: true` durch die Projektleitung; wegen der gemeinsam berührten Dateien (`env.py`, `train_rl.py`, `eval_rl.py`) nur sequenziell zu A26/A28.

@@ -9,7 +9,8 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-8-strategie-verhaeltnis-optimierung-reporting.md
 feature: /features/f22-strategie-verhaeltnis-optimierung-reporting.md
 owner: ai
-aktuell: "PM: Aufgabe angenommen, Push läuft; Planung folgt, Umsetzung erst nach Freigabe"
+aktuell: "PM: Freigabe erteilt (freigabe: true), planner: TDD-Planung läuft; Coder-Start erst nach Plan + sequenziell zu A28/A26"
+freigabe: true
 ---
 
 # Ziel

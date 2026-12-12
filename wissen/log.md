@@ -1,3 +1,9 @@
+## 2026-12-12: A29 — Freigabe erteilt, Planung läuft
+
+- **Freigabe:** Projektleitung setzte `freigabe: true` über den Menschen-Kanal; keine Wellenzuordnung → Aufgaben-Gate erfüllt.
+- **Planung:** `planner` (Modell-Override `opencode-go/muse-ember-1.1-free`, Standardmodell nicht verfügbar) erstellt die TDD-Pakete; danach setzt der PM auf `geplant`.
+- **Sequenz:** Coder-Start erst nach fertigem Plan und nicht parallel zu A26/A28-Änderungen an `env.py`/`train_rl.py`/`eval_rl.py`.
+
 ## 2026-12-12: A29 — Strategie- & Verhältnis-Optimierung angelegt (Freigabe ausstehend)
 
 - **Anlage:** A29 auf Anweisung der Projektleitung angenommen: Verhältnis-Features im State (KO-Puffer/ATR, Restweg zu Mitte/SMA-Cross zu PnL/Gebühren, Haltedauer, Drawdown), Schein-Wahl 22x/30x/60x/80x, getrennte Auswertung `1Hour` vs. `15Min` + OOT (AAPL + weiterer Ticker), Pflicht-Reporting `a29_report.md` + `a29_comparison.png` (300 DPI). Dazu US-8 und F22; Aufgabe `wissen/aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md`.
