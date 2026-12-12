@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "aliases": {
+    "ml4t_opt": "ml4t",
+    "baseline_opt": "baseline",
+    "sma_auto_opt": "sma_auto"
+  },
+  "combinations": {
+    "all_3": [
+      "ml4t",
+      "baseline",
+      "sma_auto"
+    ]
+  },
+  "profiles": {
+    "ml4t": {
+      "source": "production_models/ml4t_opt/active/model_config.json",
+      "source_sha256": "30a88ac68d5cdbfc8d4607d9282936f44d48e17a59b4562d1652316d7a1e4266",
+      "feature_count_declared": 18,
+      "feature_list": [
+        "feat_rsi",
+        "feat_rsi_diff",
+        "feat_stoch_k",
+        "feat_stoch_d",
+        "feat_stoch_diff",
+        "feat_stoch_k_diff",
+        "feat_adx",
+        "feat_adx_diff",
+        "feat_bb_pct_b",
+        "feat_bb_bw",
+        "feat_bb_bw_diff",
+        "feat_bb_dist_mid",
+        "feat_mfi",
+        "feat_mfi_diff",
+        "feat_ret1",
+        "feat_ret5",
+        "feat_vol20",
+        "feat_vol_ratio"
+      ],
+      "schema_consistency": "verified_count_matches_list"
+    },
+    "baseline": {
+      "source": "production_models/baseline_opt/active/model_config.json",
+      "source_sha256": "0c547ec3a7b1fcd765c3903af3b8c7b769c648cb077bfd85ba0aaa9299741813",
+      "feature_count_declared": 16,
+      "feature_list": [
+        "feat_body_atr",
+        "feat_upper_wick_atr",
+        "feat_lower_wick_atr",
+        "feat_close_pos_in_candle",
+        "feat_dist_sma38_atr",
+        "feat_dist_sma80_atr",
+        "feat_diff_sma38_80_atr",
+        "feat_dist_vwap_atr",
+        "feat_sma38_slope",
+        "feat_rsi21",
+        "feat_rsi21_diff",
+        "feat_cross_sma",
+        "feat_adx14",
+        "feat_stoch_k",
+        "feat_stoch_d",
+        "feat_rel_volume"
+      ],
+      "schema_consistency": "verified_count_matches_list"
+    },
+    "sma_auto": {
+      "source": "production_models/sma_auto_opt/active/model_config.json",
+      "source_sha256": "4a548064aae06360022d9ec16cf27cbdf843f6739b4fa4b6da7747e9b5f6c194",
+      "feature_count_declared": 11,
+      "feature_list": [
+        "feat_rsi",
+        "feat_rsi_diff",
+        "feat_stoch_k",
+        "feat_stoch_d",
+        "feat_stoch_diff",
+        "feat_adx",
+        "feat_bb_pct_b",
+        "feat_bb_bandwidth",
+        "feat_bb_dist_mid",
+        "feat_mfi",
+        "feat_mfi_diff"
+      ],
+      "schema_consistency": "verified_count_matches_list"
+    }
+  }
+}

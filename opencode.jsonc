@@ -4,5 +4,5 @@
   // opencode-go/muse-ember-1.1-free, die fünf projektdefinierten Subagenten
   // (planner, coder, reviewer, tester, documenter) auf
   // opencode-go/gpt-6-luna (Modelle in .opencode/agents/*.md).
-  "model": "opencode-go/muse-ember-1.1-free",
+  "model": "opencode-go/nemotron-3.5-lightning-free",
 }

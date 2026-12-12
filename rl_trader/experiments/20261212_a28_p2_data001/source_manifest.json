@@ -1,0 +1,43 @@
+{
+  "data_processing": "none",
+  "excluded": [
+    "source_manifest.json",
+    "generated/",
+    "__pycache__/",
+    "*.pyc"
+  ],
+  "files": {
+    "README.md": "0459bcb35ffe011ba7872481411d245b761ce299458b1915fb92d7a0abc04d4f",
+    "inventory_metadata.json": "6621cfed42ae5121c69e59c19aad1aab9522a4cfd719526236e050e16f1e424b",
+    "profile_data.py": "3696062e0ab0fcf60a70f02252587c2b2a88be4dfc483d66d6fc5a9f11f0c96b",
+    "profile_schema_snapshot.json": "7e69ad2b2e0ca5a02254823460fd673d4b509b37e40762b461ded9c32be8390a",
+    "tests/test_profile_data.py": "b8ed7b5ba43768c7940a79284b7d0da10117aa3775f3f4e492052f7582f94a12",
+    "write_source_manifest.py": "714c6c97ced43ebeb4f23820ebf1685f845fdfe33d223ffdf9987ddc796e1d77"
+  },
+  "package": "A28 Paket 2 — Profile, Zeiteinheiten, Splits und Holdout",
+  "read_only_generator_apis": {
+    "annotate_extremes.py": {
+      "sha256": "59712eaf11bd3503253f327230da209944ca93cd8a072495cdcbd50133194a13"
+    },
+    "ml4t_features.py": {
+      "sha256": "ec1ccdb8b2c8c4047b73869b78fe4f900f44dd2b9664fc877274493ebe035a5e"
+    },
+    "prepare_sma5_data.py": {
+      "sha256": "104cd2df30c9e60105575e4f5a555865465f5c14b2b271b0a0911ec44aa13096"
+    }
+  },
+  "reference_schemas": {
+    "baseline": {
+      "path": "production_models/baseline_opt/active/model_config.json",
+      "sha256": "0c547ec3a7b1fcd765c3903af3b8c7b769c648cb077bfd85ba0aaa9299741813"
+    },
+    "ml4t": {
+      "path": "production_models/ml4t_opt/active/model_config.json",
+      "sha256": "30a88ac68d5cdbfc8d4607d9282936f44d48e17a59b4562d1652316d7a1e4266"
+    },
+    "sma_auto": {
+      "path": "production_models/sma_auto_opt/active/model_config.json",
+      "sha256": "4a548064aae06360022d9ec16cf27cbdf843f6739b4fa4b6da7747e9b5f6c194"
+    }
+  }
+}

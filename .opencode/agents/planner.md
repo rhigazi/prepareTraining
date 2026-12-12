@@ -1,7 +1,7 @@
 ---
 description: Plant Aufgaben granular nach TDD-Prinzipien — test-first, mit Testfällen und Akzeptanzkriterien je Aufgabe
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/nemotron-3.5-lightning-free
 color: "#da77f6"
 permissions:
   - action: edit

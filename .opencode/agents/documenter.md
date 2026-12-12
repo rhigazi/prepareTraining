@@ -1,7 +1,7 @@
 ---
 description: Erstellt und pflegt Dokumentation, README und Kommentare passend zum Projekt
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/nemotron-3.5-lightning-free
 color: "#ffd43b"
 permissions:
   - action: shell

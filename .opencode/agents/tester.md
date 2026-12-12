@@ -1,7 +1,7 @@
 ---
 description: Führt TDD-Testfälle und Szenario-Tests auf der laufenden Anwendung über den Moli-Browser aus
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/nemotron-3.5-lightning-free
 color: "#69db7c"
 ---
 

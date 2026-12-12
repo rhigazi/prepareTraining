@@ -1,0 +1,39 @@
+{
+  "inventory_date": "2026-12-12",
+  "tickers": [
+    "AAPL",
+    "AMZN",
+    "DIA",
+    "GOOG",
+    "JNJ",
+    "JPM",
+    "MSFT",
+    "NVDA",
+    "V"
+  ],
+  "timeframes": [
+    "1Hour",
+    "15Min"
+  ],
+  "inventory_basis": "A28 Paket-0-Inventur: raw_data und prepared_data enthalten für die neun gelisteten Ticker jeweils 5Min, 15Min und 1Hour. Die Dateien wurden für Paket 2 nicht geöffnet oder verarbeitet.",
+  "coverage_semantics": "Ein fehlender oder false Coverage-Wert bedeutet nicht verifiziert/verfügbar bestätigt; er ist kein Beleg für reale Abwesenheit.",
+  "profile_status": {
+    "ml4t_opt": {
+      "status": "open_unverified",
+      "note": "In vorhandenen prepared_data-Artefakten wurden laut Paket-0-Inventur nur feat_stoch_k und feat_stoch_d bestätigt; die 18 Pflichtfeatures und isolierte Generierung sind nicht verifiziert."
+    },
+    "baseline_opt": {
+      "status": "open_unverified",
+      "note": "Quellprofil und prepared_data sind durch Inventur belegt; vollständige Übereinstimmung mit dem eingefrorenen feature_list-Schema ist nicht erneut verifiziert."
+    },
+    "sma_auto_opt": {
+      "status": "open_unverified",
+      "note": "In vorhandenen prepared_data-Artefakten wurden laut Paket-0-Inventur nur feat_stoch_k und feat_stoch_d bestätigt; die 11 Pflichtfeatures und isolierte Generierung sind nicht verifiziert."
+    },
+    "all_3": {
+      "status": "open_unverified",
+      "note": "Kombination aus ml4t, baseline und sma_auto; nicht vollständig verfügbar, solange eine Abhängigkeit offen/unverifiziert ist."
+    }
+  },
+  "run_status": "metadata_only_no_generation_no_csv_reads"
+}

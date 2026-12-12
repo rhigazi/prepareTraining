@@ -1,7 +1,7 @@
 ---
 description: Prüft Änderungen auf Korrektheit, Regressionsrisiken und Stilverstöße — rein lesend, ohne Dateien zu ändern
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/nemotron-3.5-lightning-free
 color: "#ff6b6b"
 permissions:
   - action: edit

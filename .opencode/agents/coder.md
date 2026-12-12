@@ -1,7 +1,7 @@
 ---
 description: Implementiert Code-Änderungen sauber und konsistent zum bestehenden Projektstil
 mode: subagent
-model: opencode-go/gpt-6-luna
+model: opencode-go/nemotron-3.5-lightning-free
 color: "#4dabf7"
 ---
 
