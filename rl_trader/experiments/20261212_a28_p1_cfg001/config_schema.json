@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A28 effective experiment configuration",
+  "description": "Complete parameter shape; unspecified numeric ranges/defaults are intentionally not imposed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tickers",
+    "holdout_tickers",
+    "timeframes",
+    "profiles",
+    "episode_len",
+    "num_episodes",
+    "stake_usd",
+    "stake_choices",
+    "fee_per_order",
+    "leverages",
+    "tranche_weights",
+    "fixed_sizing",
+    "max_drawdown_halt",
+    "sl_buffer",
+    "algorithm",
+    "learning_rate",
+    "gamma",
+    "ent_coef",
+    "bc_warmup_steps",
+    "bc_decay",
+    "reward_net_pnl_after_fees",
+    "reward_drawdown_ko",
+    "reward_exit_incentive",
+    "reward_holding_incentive",
+    "reward_inactivity_regulation",
+    "reward_overtrading_regulation"
+  ],
+  "properties": {
+    "tickers": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "holdout_tickers": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "timeframes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["ml4t_opt", "baseline_opt", "sma_auto_opt", "all_3"]
+      }
+    },
+    "episode_len": { "type": "integer" },
+    "num_episodes": { "type": "integer" },
+    "stake_usd": { "type": "number" },
+    "stake_choices": {
+      "type": "array",
+      "items": { "type": "number" }
+    },
+    "fee_per_order": { "type": "number" },
+    "leverages": {
+      "type": "array",
+      "items": { "type": "number" }
+    },
+    "tranche_weights": {
+      "type": "array",
+      "items": { "type": "number" }
+    },
+    "fixed_sizing": { "type": "boolean" },
+    "max_drawdown_halt": { "type": "number" },
+    "sl_buffer": { "type": "number" },
+    "algorithm": { "type": "string" },
+    "learning_rate": { "type": "number" },
+    "gamma": { "type": "number" },
+    "ent_coef": { "type": "number" },
+    "bc_warmup_steps": { "type": "integer" },
+    "bc_decay": { "type": "number" },
+    "reward_net_pnl_after_fees": { "type": "number" },
+    "reward_drawdown_ko": { "type": "number" },
+    "reward_exit_incentive": { "type": "number" },
+    "reward_holding_incentive": { "type": "number" },
+    "reward_inactivity_regulation": { "type": "number" },
+    "reward_overtrading_regulation": { "type": "number" }
+  }
+}

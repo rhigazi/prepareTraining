@@ -1,0 +1,19 @@
+{
+  "effective_config_note": "Paket 1 startet keinen Experimentlauf; jede Laufkonfiguration wird vollständig in effective_config.json des jeweiligen Run-Verzeichnisses gespeichert.",
+  "files": {
+    "cli.py": "1025e1477a77cb0af0db4326b151f66b79fee6db2da2d5ab38958391933d0060",
+    "config.py": "4b89f28bab2dc78efe11628af1e05c44b58b5371f68a8bf39d22e9c09de6b041",
+    "config_schema.json": "f3059072398768eaf1d38bd5ad99acbb7b56a15ba6fc231aaa47bea17d3b0101",
+    "run_isolation.py": "6395beb8bcae6213d9b88096370510a3c97aed72c8119440adc900f2832a6001",
+    "tests/test_config.py": "046a726079e0eedcdc387f3fcafff11bdbd16219fa7882c2357409e45179c664",
+    "write_source_manifest.py": "bc48b3e0c397a88721120f446ee2ce6df96cb2257c4d1de8cd1ad38d231f85e0"
+  },
+  "git_revision": "82f8edb633176a4f8cf83036918f75551c6e2163",
+  "git_worktree_dirty": true,
+  "hash_scope_excludes": [
+    "source_manifest.json",
+    "runs/",
+    "__pycache__/",
+    "*.pyc"
+  ]
+}
