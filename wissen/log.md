@@ -1,3 +1,9 @@
+## 2026-12-12: A30 — KO-Dauer je Hebel angelegt (Konzeption bestätigt, Freigabe ausstehend)
+
+- **Anlage:** A30 auf Anweisung der Projektleitung angenommen: Zeit bis zum Knockout für Hebel 20/30/40/50 über alle Zeitrahmen (5Min/15Min/1Hour) messen. Dazu US-9 und F23; Aufgabe `wissen/aufgaben/a30-ko-dauer-je-hebel-zeit-bis-knockout.md`.
+- **Klärungen (Projektleitung bestätigt):** Einstieg hypothetisch zum Open jeder Kerze, Long+Short getrennt, je Hebel 20/30/40/50; KO = reine Preisbarriere (Abstand 1/Hebel, Long `Low ≤ Einstieg×(1−1/Hebel)`, Short `High ≥ Einstieg×(1+1/Hebel)`), ohne Gebühren/Spread/SL/TP; Daten = alle 27 Rohdateien in `rl_trader/raw_data/` (9 Ticker × 3 Zeitrahmen); Auswertung = Verteilung (Median/Mittel/p10/p90, Anteile ≤1/5/20/60 Kerzen) + Überlebenskurve, Einstiege ohne KO zensiert ausgewiesen.
+- **Status:** `offen`, Phase `1 Konzeption`, **keine Freigabe gesetzt** (fail-closed) — `planner` plant granular nach TDD, Umsetzung erst nach Menschen-Freigabe. Isolierte Ablage `rl_trader/experiments/<datum>_a30_ko001/` geplant, keine Änderung an `env.py`/`train_rl.py`/`eval_rl.py`.
+
 ## 2026-12-12: A29 — Paket 6/8 abgeschlossen, zur Abnahme vorgelegt
 
 - **Paket 6:** 4 Hauptläufe (C0/C1 × 1Hour/15Min, 100 Iterationen, Seed 42, BC-Warmstart, OOT AAPL+AMZN) Exit 0, kein Flat-Kollaps; Auswahl nur über `val`: C1 (Ratio an) gewinnt je TF (1Hour +2146.69 vs. +2060.08 $; 15Min −349.18 vs. −465.76 $). Test/OOT gemischt (OOT zugunsten C0), ohne Gegensteuerung dokumentiert. Scheine überall 100 % 80x, BE-Stops 0.

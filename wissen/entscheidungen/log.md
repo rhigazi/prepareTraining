@@ -311,3 +311,11 @@ nach Abschluss.
 **Begründung:** Diagnose soll KO-/Verlustserien und Drawdown-Zyklen sichtbar machen, ohne die Policy zu verändern (keine starre Halt-Blockade). V8A isoliert Gate + Diagnose, BE/Trail bleibt für V8B/V8C.
 
 **Auswirkung:** Report `rl_trader/reports/v8a_v6mid_1h.md`, KB `wissen/features/f16-...md` auf umgesetzt, A23 abgeschlossen.
+
+## 2026-12-12: A30 KO-Dauer — reine Preisbarriere je Kerze über alle Zeitrahmen
+
+**Entscheidung:** Neues deskriptives Experiment A30 (F23/US-9): Für Hebel 20/30/40/50 wird an jeder Kerze hypothetisch zum Open eingestiegen (Long und Short getrennt) und die Zeit bis zum ersten Bruch einer reinen Preisbarriere (Abstand 1/Hebel) gemessen — in Kerzen und Minuten, auf allen 27 CSV-Rohdateien (9 Ticker × 5Min/15Min/1Hour). KO-Auslösung: Long `Low ≤ Einstieg × (1 − 1/Hebel)`, Short `High ≥ Einstieg × (1 + 1/Hebel)`, ab der Einstiegskerze; keine Gebühren/Spread/SL/TP/BE/Zertifikatslogik. Auswertung als Verteilung (Median/Mittel/p10/p25/p75/p90, Anteile KO nach ≤1/5/20/60 Kerzen) plus Kaplan-Meier-Überlebenskurve; Einstiege ohne KO bis zum Datenende werden zensiert behandelt. Ablage isoliert unter `rl_trader/experiments/<datum>_a30_ko001/`; `env.py`/`train_rl.py`/`eval_rl.py` bleiben unverändert.
+
+**Begründung:** Die KO-Distanz je Hebel (5 %/3,33 %/2,5 %/2 %) allein sagt nicht, wie schnell sie im 5Min-Rauschen vs. 1Hour-Rahmen durchlaufen wird. Hypothetische Einstiege an jeder Kerze liefern die volle Verteilung (statt weniger Strategie-Trades) und machen Hebel × Zeitrahmen direkt vergleichbar; die reine Barriere isoliert den Preiseffekt von Gebühren- und Env-Logik.
+
+**Auswirkung:** Grundlage für realistische Hebel-/Haltedauer-Einschätzung in A26/A28/A29-Folgeentscheidungen. Umsetzung erst nach `freigabe: true` durch die Projektleitung (Menschen-Kanal); Planung durch `planner` mit TDD-Testfällen (Barriereformeln, Einstiegskerze, Zensur, Perzentile, Kaplan-Meier, Monotonie-Check, 27-Datei-Inventur).
