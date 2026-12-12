@@ -1,3 +1,9 @@
+## 2026-12-12: A29 — Pakete 1–5/7 getestet (PASS), Review-Fixes an Coder zurück
+
+- **Tester:** Gesamtsuite im Baum 227 passed, A29-Tests 35/35, Smoke/Reporting/Isolation PASS (Bericht erwartungsgemäß `UNVOLLSTÄNDIG`, Paket 6 offen). Baumstand gesichert: Commit `c6eeb3c`.
+- **Review:** Pakete 1–5 freigabefähig; Paket 7 nicht abnahmefähig — K1 Multi-Run (nur erster Eval-Ordner), K2 Panel-1-Serienvermischung, M1–M5 (Guard-Default, Panel-3-Achsen, Panel-2-TF-Mischung, Vollständigkeit, Nullen statt „–").
+- **Nächster Schritt:** `coder`-Nachbesserung K1/K2 + M1–M5/G1/G3 mit neuen Tests; danach Re-Review/Test. Hauptläufe (Paket 6) erst danach.
+
 ## 2026-12-12: A29 — Umsetzung gestartet (isolierter Baum, Coder beauftragt)
 
 - **Anweisung:** A29 in eigenem Verzeichnisbaum mit kopierten Dateien umsetzen und sofort starten.
