@@ -1,3 +1,10 @@
+## 2026-12-12: A29 — Strategie- & Verhältnis-Optimierung angelegt (Freigabe ausstehend)
+
+- **Anlage:** A29 auf Anweisung der Projektleitung angenommen: Verhältnis-Features im State (KO-Puffer/ATR, Restweg zu Mitte/SMA-Cross zu PnL/Gebühren, Haltedauer, Drawdown), Schein-Wahl 22x/30x/60x/80x, getrennte Auswertung `1Hour` vs. `15Min` + OOT (AAPL + weiterer Ticker), Pflicht-Reporting `a29_report.md` + `a29_comparison.png` (300 DPI). Dazu US-8 und F22; Aufgabe `wissen/aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md`.
+- **Status:** `offen`, Phase `1 Konzeption`, **keine Freigabe gesetzt** (fail-closed) — Planung folgt, Umsetzung erst nach Menschen-Freigabe und sequenziell zu A26/A28 (gleiche Dateien).
+- **Ist-Stand bei Anlage:** `prepared_data/*_15Min*` für alle 9 Ticker vorhanden; in `rl_trader/runs/` noch kein `15Min`-/`a29_*`-Run. Feature-Vollständigkeit und vorbestimmte A29-Schwellen prüft der `planner`; Lücken werden dokumentiert, nicht erfunden.
+- **Meldung:** Telegram-Konfiguration (`config.json`) fehlt → Status im Chat.
+
 ## 2026-12-12: A28 — Paket 1 abgeschlossen, Läufe auf Nutzerwunsch pausiert
 
 - **Ergebnis Paket 1:** Config/CLI und Run-Isolation unter `rl_trader/experiments/20261212_a28_p1_cfg001/`; Review ohne offene codebezogene Befunde, Tester 21/21 isolierte Tests PASS.

@@ -19,6 +19,7 @@ tags: [features, steuerung]
 # Offene Features
 
 * [RL Mean-Reversion & systematische Parameter-Suche](features/f21-rl-mean-reversion-parameter-suche.md) — offen · Priorität **hoch** · [A28](aufgaben/a28-rl-mean-reversion-systematische-parameter-suche.md)
+* [Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting](features/f22-strategie-verhaeltnis-optimierung-reporting.md) — offen · Priorität **hoch** · [A29](aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md) (Umsetzung erst nach Freigabe; sequenziell zu A26/A28)
 * [Experiment V9: Gezielte KO-/Gebühren-Begrenzung bei NVDA, GOOG und V](features/f19-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität **hoch** · [A26](aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md) (Welle 1 / V9; Umsetzung erst nach Freigabe)
 
 # Umgesetzte Features

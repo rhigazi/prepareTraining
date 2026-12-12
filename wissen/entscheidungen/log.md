@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A29 angelegt — Verhältnis-Optimierung mit Reporting, Freigabe ausstehend
+
+**Entscheidung:** Aufgabe **A29: Strategie- & Verhältnis-Optimierung (`1Hour` vs. `15Min` & Out-of-Ticker) mit Reporting-Lauf & Grafik** wird aus der Anweisung der Projektleitung angenommen (Titel + Datei `wissen/aufgaben/a29-strategie-verhaeltnis-optimierung-reporting.md` im Moment der Annahme), dazu US-8 und Feature F22. Basis bleibt `v6_mid_base` (`ml4t`, 200 $, 10 $/Order, `--mid-mode v6 --mid-target-exit --mr-only`); neue Artefakte nur unter `rl_trader/runs/a29_*`, Pflicht-Reporting `rl_trader/reports/a29_report.md` + `a29_comparison.png` (300 DPI). Zweiter OOT-Ticker neben AAPL wird vom `planner` nur nach Datenverfügbarkeit fixiert (Vorschlag AMZN analog A28), feste Schwellen/Presets werden im Repo geprüft statt angenommen. **Keine Freigabe gesetzt** (fail-closed) — Umsetzung erst nach `freigabe: true` durch die Projektleitung; wegen der gemeinsam berührten Dateien (`env.py`, `train_rl.py`, `eval_rl.py`) nur sequenziell zu A26/A28.
+
+**Begründung:** Eine explizite A29-Definition liegt in den dokumentierten Quellen bis A25/V9 noch nicht vor; die Anweisung ist daher auf das bestehende `rl_trader`-Framework maßgeschneidert. Lücken (vorbestimmte Schwellen, 15Min-Feature-Vollständigkeit) werden offen dokumentiert statt mit erfundenen Werten geschlossen.
+
+**Auswirkung:** A29 steht auf `offen`/`1 Konzeption`; als Nächstes folgt die TDD-Planung durch den `planner`, danach `geplant`. Anlage wird sofort committet und gepusht, bevor geplant/beauftragt wird. Telegram-Konfiguration (`config.json`) fehlt → Meldung im Chat.
+
 ## 2026-12-12: A28 — Sweep-Änderung vor erstem Lauf (ZIP-Daten, alle Profile)
 
 **Entscheidung:** Vor Einsicht in irgendein Ergebnis (der erste `experimenter`-Start scheiterte ohne Lauf am nicht verfügbaren Modell `opencode-go/nemotron-3.5-lightning-free`) wird die Vorregistrierung geändert: Die fehlenden Feature-Daten für `ml4t_tol2`/`sma5_tol2` wurden auf ausdrückliche Anweisung aus `/content/prepareTraining_all_20261129_0729.zip` wiederhergestellt (je 27 CSVs; Feature-Vollständigkeit 18/18, 11/11, 16/16 per Header-Prüfung belegt) und Referenz-Checkpoints der V7/V8-Runs selektiv nach `rl_trader/runs/` geholt. Der Sweep läuft zweiphasig: Phase A vergleicht `base`/`v8b` auf allen vier Profilen (`baseline`, `ml4t`, `sma_auto`, `all_3`) je Zeiteinheit; Phase B fährt die volle 12er-Kandidatenmenge auf dem per Validation besten Profil je Zeiteinheit. Die Basis erhält die bewährten V6-Flags `--mr-only --mid-target-exit` (Beleg: `train_meta.json` der ZIP-Runs). Für den `experimenter` wird das verfügbare Modell `opencode-go/muse-ember-1.1-free` per Override verwendet; die uncommitteten Modelländerungen in `.opencode/agents/*.md` bleiben unberührt und werden der Projektleitung gemeldet.
