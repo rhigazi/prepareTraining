@@ -17,3 +17,24 @@ production_models/*/archive/
 production_models/_tmp/
 production_models/retrain.log
 config.json
+
+# Cruft / Systemdateien
+.DS_Store
+__MACOSX/
+.pytest_cache/
+
+# Geheimnisse — niemals committen
+.env
+*.token
+
+# Lokale Archiv-/Arbeitsdateien
+*.zip
+
+# Session-Laufzeitdateien (A45) — wissen/sessions/log.md bleibt getrackt
+wissen/sessions/*.json
+wissen/sessions/**/*.lock
+wissen/sessions/postfach/
+
+# QMD-Index (projektlokal, generiert)
+.qmd/
+tools/qmd-repo/
