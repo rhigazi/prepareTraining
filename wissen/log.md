@@ -1,3 +1,10 @@
+## 2026-12-12: Tooling — QMD- und Graphify-Regeln in AGENTS.md, Setup-Skript und Verify-Abschnitte
+
+- **Update** Die installierten Werkzeuge sind jetzt verbindlich verdrahtet: `AGENTS.md` hat die Abschnitte „Wissenssuche (QMD)" (erst suchen, dann gezielt lesen; `tools/qmd_wissen.py`) und „Code-Navigation (Graphify)" (Graph nur bei vorhandenem `graphify-out/graph.json`; `query`/`path`/`explain`/`def`/`callers`/`outline`, `DATEI:NAME` bei Mehrdeutigkeit, `--update` nach Code-Änderungen, `rg` als Fallback).
+- **Neu** `tools/graphify_setup.sh`: best-effort und idempotent — findet die CLI (GRAPHIFY_BIN → PATH → ~/.local), installiert per `uv tool install graphifyy` (Fallback pipx), baut nur bei fehlendem Graphen `extract . --code-only` mit `GRAPHIFY_BACKEND=none`, `--update` aktualisiert inkrementell; 11 Tests in `tools/tests/test_graphify_setup.py` (Fake-CLI, kein Netz).
+- **Novum** `definitions/verify.sh` meldet in den neuen Abschnitten „8) Wissenssuche (QMD, optional)" und „9) Code-Graph (Graphify, optional)" nur `✓`/`!`; der Exit-Code bleibt unverändert.
+- **Status** Installiert und grün: Graphify 0.9.129, Graph (3647 Knoten/9164 Kanten), QMD 2.9.0 mit Index, Skills `graphify` und `qmd-wissenssuche`; `graphify-out/` und `.qmd/` gitignored. Keine Änderung an Projekt-Features oder Aufgaben.
+
 ## 2026-11-29: A26 V9 Planung abgeschlossen (Freigabe ausstehend)
 
 - **Update** Planner-Plan für A26/V9 übernommen: 10 Pakete (V9.000–V9.010), 25 Testfälle (V9.T1–T25), Datei-Konfliktmatrix, Wellen/ kritischer Pfad, harte Stopps und Erfolgskriterien. Seriell zwingend: alle `env.py`-Pakete; parallel möglich: Train-Wiring (V9.005) und Eval-Wiring (V9.006) ab V9.001.

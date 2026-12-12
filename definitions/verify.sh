@@ -124,6 +124,30 @@ else
   bad "App-Test-Suite fehlgeschlagen oder nicht vorhanden"
 fi
 
+# Optional: Wissenssuche und Code-Graph sind Komfort, kein Setup-Kriterium —
+# fehlen sie, bleibt der Exit-Code unverändert (nur Hinweise, kein `bad`).
+echo "8) Wissenssuche (QMD, optional)"
+[ -f "$TARGET/tools/qmd_wissen.py" ] \
+  && ok "tools/qmd_wissen.py" || warn "tools/qmd_wissen.py fehlt (setup.sh ausführen)"
+[ -f "$TARGET/.qmd/index.yml" ] \
+  && ok "Wissensindex .qmd/index.yml" || warn "Wissensindex fehlt — bash tools/qmd_setup.sh $TARGET"
+command -v qmd >/dev/null 2>&1 \
+  && ok "QMD-CLI (qmd)" || warn "QMD-CLI fehlt — Suche nutzt den rg-Fallback"
+[ -e "$TARGET/.opencode/skills/qmd-wissenssuche/SKILL.md" ] \
+  && ok "Skill qmd-wissenssuche" || warn "Skill qmd-wissenssuche fehlt"
+
+echo "9) Code-Graph (Graphify, optional)"
+[ -f "$TARGET/tools/graphify_setup.sh" ] \
+  && ok "tools/graphify_setup.sh" || warn "tools/graphify_setup.sh fehlt"
+command -v graphify >/dev/null 2>&1 \
+  && ok "Graphify-CLI $(graphify --version 2>/dev/null | head -1)" \
+  || warn "Graphify-CLI fehlt — bash tools/graphify_setup.sh $TARGET"
+[ -f "$TARGET/graphify-out/graph.json" ] \
+  && ok "Code-Graph graphify-out/graph.json" \
+  || warn "Code-Graph fehlt — bash tools/graphify_setup.sh $TARGET"
+[ -e "$TARGET/.opencode/skills/graphify/SKILL.md" ] \
+  && ok "Skill graphify" || warn "Skill graphify fehlt"
+
 echo ""
 if [ "$FAIL" -eq 0 ]; then
   echo "✓ Setup vollständig und funktionsfähig."

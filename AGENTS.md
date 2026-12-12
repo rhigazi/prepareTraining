@@ -57,3 +57,23 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 - Keine neuen Abhängigkeiten einführen, ohne es vorher zu sagen und zu begründen.
 - Nach Änderungen Typcheck bzw. Tests ausführen, sofern im Projekt vorhanden.
 - Generierte Dateien nicht manuell bearbeiten.
+
+## Wissenssuche (QMD)
+
+- **Erst suchen, dann gezielt lesen.** Das OKF-Bundle `wissen/` wird über die QMD-Suche erschlossen; niemals pauschal `wissen/**` oder ganze Bäume lesen.
+- Werkzeug: `python3 tools/qmd_wissen.py` (Skill `qmd-wissenssuche`).
+  - `suche "<begriff>" -n 8` — exakte Begriffe (BM25), z. B. `A26`, `Freigabe`.
+  - `frage $'intent: ...\nlex: ...\nvec: ...'` — Konzeptfragen (hybrid + Reranking).
+  - `hole "#id:zeile:laenge"` bzw. `mehr "<pfad>" --format md` — Treffer gezielt nachlesen.
+  - `aktualisieren` nach Wissens-Änderungen; `status`/`info` prüfen Index und Pfade.
+- Session-Start bleibt `wissen/index.md`; QMD dient danach dem gezielten Nachfassen.
+- Fehlt der Index (`.qmd/index.yml`), einmal `bash tools/qmd_setup.sh .` ausführen. Ohne QMD-CLI ist `rg -n` der Fallback.
+
+## Code-Navigation (Graphify)
+
+- **Nur wenn `graphify-out/graph.json` existiert**, beantwortet der Code-Graph Fragen zum Programmiercode — vor jedem breiten Suchen oder Lesen vieler Dateien.
+- Breite Fragen: `graphify query "<frage>"`; Zusammenhänge: `graphify path "A" "B"` und `graphify explain "Symbol"`.
+- Gezielte `file:line`-Auskunft: `graphify def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`.
+- Mehrdeutige Symbole (z. B. Werkzeug und Spiegel) mit `DATEI:NAME` präzisieren, z. B. `graphify def app/server.py:create_app`.
+- Nach Code-Änderungen: `bash tools/graphify_setup.sh . --update` (oder `graphify update .`).
+- Abgrenzung: Graphify = Programmiercode, QMD = `wissen/`, `rg` = Fallback, wenn Graph oder CLI fehlen.

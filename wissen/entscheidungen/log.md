@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: Tooling — QMD und Graphify verbindlich in den Projektregeln
+
+**Entscheidung:** Die installierten Werkzeuge werden verbindlich genutzt und in `AGENTS.md` geregelt: QMD (`tools/qmd_wissen.py`, Skill `qmd-wissenssuche`) für die Wissensdatenbank `wissen/`, Graphify (`graphify`, Skill `graphify`, Graph unter `graphify-out/`) für den Programmiercode, `rg` als Fallback. Der Graph wird per `tools/graphify_setup.sh` best effort und idempotent gebaut/aktualisiert (`--code-only`, `GRAPHIFY_BACKEND=none`, nur bei fehlendem Graphen); `graphify-out/` und `.qmd/` sind gitignored. `definitions/verify.sh` meldet beide Werkzeuge als optionale Abschnitte (nur `✓`/`!`).
+
+**Begründung:** Beide Werkzeuge sind installiert, wurden aber von keiner Regel referenziert — sie wären ungenutzt geblieben. Die Regeln halten den Kontext klein (gezielt suchen statt Bäume lesen), vermeiden LLM-Kosten (Code-Graph deterministisch), und die optionalen Verify-Abschnitte machen den Zustand sichtbar, ohne ein fehlendes Werkzeug als Setup-Fehler zu werten.
+
+**Auswirkung:** `AGENTS.md` (Abschnitte „Wissenssuche (QMD)" und „Code-Navigation (Graphify)"), `tools/graphify_setup.sh` (neu, 11 Tests), `definitions/verify.sh` (Abschnitte 8/9). Keine Änderung an Projekt-Features, Aufgaben oder Freigaben; die Wissensdatenbank bleibt inhaltlich unverändert.
+
 ## 2026-11-29: A26 (V9) — Planung abgeschlossen, V9a Hauptlauf, V9b nur als Fallback
 
 **Entscheidung:** Der planner-Plan (10 Pakete V9.000–V9.010, 25 Testfälle, Datei-Konfliktmatrix, harte Stopps) ist übernommen. Die fünf planner-Fragen sind entschieden:
