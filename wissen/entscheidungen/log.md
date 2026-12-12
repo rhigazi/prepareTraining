@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — Quellmanifest-Drift als Paket-1-Gate
+
+**Entscheidung:** Paket 1 wird für einen letzten mittleren Review-Befund an den Coder zurückgegeben: Run-Erzeugung muss die gespeicherten `source_manifest.json`-Hashes gegen die tatsächlichen Quellbytes prüfen und bei Drift vor Veröffentlichung fail-closed abbrechen; ein Regressionstest muss dies belegen.
+
+**Begründung:** Ein Run muss den exakten, zuvor inventarisierten Codezustand abbilden. Hashes, die zwar neu berechnet, aber nicht mit dem statischen Quellmanifest abgeglichen werden, verbergen unbeabsichtigte Änderungen vor dem Lauf.
+
+**Auswirkung:** A28 steht wieder auf `in Umsetzung`. Der PM hat repositoryweit geprüft, dass der Git-Status nur das neue untracked Codeversuchsverzeichnis enthält; gemeinsame Module und Daten haben keine Änderungen. Das Profil-Daten-Gate bleibt offen.
+
 ## 2026-12-12: A28 — Paket 1 Review-Befunde zurück an Coder
 
 **Entscheidung:** Paket 1 wird nach Review zur Nachbesserung an den Coder zurückgegeben. Run-Roots müssen kanonisch auf das isolierte Versuchsverzeichnis begrenzt sein (inkl. Symlink-Prüfung), Run-Veröffentlichung muss nach Fehlern ohne partielle Zielartefakte erfolgen, und jeder Run benötigt einen nachprüfbaren Code-Snapshot/Hashnachweis. Die drei Schutzkanten sind durch synthetische Tests abzudecken.

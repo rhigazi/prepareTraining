@@ -3,6 +3,7 @@
 - **Freigabe:** Projektleitung setzte `freigabe: true` über Business Management; keine Wellenzuordnung, daher Aufgaben-Gate erfüllt.
 - **Paket 0:** Inventur abgeschlossen. Externer `/content/rl_trader/`-Pfad fehlt; repository-lokale CSVs/Profile und fehlende ML4T-/SMA-Feature-Daten sind dokumentiert.
 - **Review:** Paket 1 hat High-Pfadescape und Medium-Partial-Run-Befunde; zurück an Coder für Pfad-/Symlinksicherheit, atomare Veröffentlichung und Code-Snapshot je Run. Coder meldete zunächst 11 isolierte Unit-Tests grün.
+- **Nachreview:** Die drei ursprünglichen Befunde sind geschlossen; ein mittlerer Manifest-Drift-Befund bleibt. Coder erhält letzte Nachbesserung mit fail-closed Hashvergleich und Regressionstest. Repositoryweiter Git-Status weist nur das neue Experimentverzeichnis als untracked aus.
 - **Arbeitsstatus:** A28 steht wieder auf `in Umsetzung`, `phase: 4 Umsetzung`; Paket 1 wird nachgebessert.
 - **Schutz:** Profil-Daten-Gate bleibt vor Paket 2 offen. Keine Trainings-/Experimentläufe gestartet; bestehende Module und Daten unverändert.
 
