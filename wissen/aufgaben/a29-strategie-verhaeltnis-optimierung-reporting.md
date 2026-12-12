@@ -9,7 +9,7 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-8-strategie-verhaeltnis-optimierung-reporting.md
 feature: /features/f22-strategie-verhaeltnis-optimierung-reporting.md
 owner: ai
-aktuell: "coder: Nachbesserung Review K1/K2 + M1–M5 im Baum (Multi-Run-Aggregation, Panel je Serie); Hauptläufe Paket 6 offen"
+aktuell: "reviewer + tester: Re-Prüfung der Nachbesserung K1/K2/M1–M5 im Baum (Coder: 232 Tests grün); danach Paket 6 Hauptläufe"
 freigabe: true
 ---
 
