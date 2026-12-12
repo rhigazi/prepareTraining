@@ -1,3 +1,14 @@
+## 2026-12-12: Projektleitungs-Hinweis Verhältnisse/Risiko — A29/A31/A32 zugeordnet, 4 Lücken vermerkt
+
+- **Zuordnung (PM-Prüfung):** State-Verhältnisse (KO-Puffer/ATR, Restweg vs. Gebühren/PnL, Haltedauer, Drawdown) → A29 (Baum, Gate-2-Übernahme offen); Hebel/Stake/Exit/Reward/BC-Dosierung → A32 (geplant, ohne Freigabe gesperrt); TF-getrennte + OOT-Auswertung → A29/A31/A32 (Auswahl nur Validation). Entscheidung im [Entscheidungslog](/entscheidungen/log.md) festgehalten; **keine** Änderung an A30-Scope/`env.py`.
+- **Offene Lücken:** geglättete Trade-Statistik im State, Drawdown-Dauer, formale Promotions-/Abbruchregeln, systematische Out-of-Ticker-Checks über AAPL/AMZN hinaus — als Prüfpunkte für A31-Gate 2 bzw. A32-Freigabe vorgemerkt.
+- **A30:** P6-Report erhält per Nachtrag an den `experimenter` einen Einordnungs-Abschnitt (KO-Dauer empirisch je Hebel/Zeitrahmen; keine ATR-/Zertifikat-Aussage in A30).
+
+## 2026-12-12: A30 — Paket P5 abgeschlossen (Voll-Lauf), P6 läuft
+
+- **P5 (experimenter, vom PM nachgefahren):** `run_a30_ko.py` + Integrationstests T30.29–T30.33 — Gesamtsuite **39 tests OK** (34 + 5 Integration). Voll-Lauf über alle 27 Dateien: `a30_per_entry.csv` mit 432.000 Einträgen (54.000 Bars × 8 Kombinationen), Summaries 24/216/8, Survival primär (46.944 Zeilen) + Horizonte je Ticker (216), `data_manifest.json` (27×2.000 Bars, 0 Drops, SHA-256 je Datei). PM-Sicherung: Code/Tests/Manifest/Summary-CSVs committet; `a30_per_entry.csv` (54 MB) bewusst nicht committet — deterministisch per Runner regenerierbar (Zweitlauf byte-identisch).
+- **Start:** P6 (Report/Grafiken `make_a30_report.py`, liest nur die P5-CSVs) an `experimenter`; danach P7 Abnahme-Nachrechnung (`tester`) und erst nach grünem Testergebnis Commit/Push des A30-Baums.
+
 ## 2026-12-12: A32 — Planung abgeschlossen, auf `geplant` gesetzt (Freigabe ausstehend)
 
 - **Plan (planner):** TDD-Plan P0–P8 mit T1–T23 in der Aufgaben-Datei geschärft (Codebelege §1, Referenz/Stop-Regeln §2, gestaffelte Kandidatenmatrix §3 mit 48 neuen Läufen, Befehlsmuster/Run-Namen und Bericht/Grafik §5, Konflikte §6); als belegte Lücken ausgewiesen: `--trade-penalty` No-Op im KO-Pfad (kein OFAT unter `--env ko`), `--mid-target-exit` nur protokollierend, Stake-OFAT bündelt Ökonomie + Reward-Skale, `high_lev_ko_penalty` erst ab Hebel ≥ 60.
