@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 Stufe 1 ergebnislos (Flat-Policy) — Stufe 2 mit BC-Warmstart vorregistriert
+
+**Entscheidung:** Der Stufe-1-Sweep (48 Läufe, alle vier Profile, beide Zeiteinheiten) ist vollständig ausgeführt und dokumentiert (`rl_trader/experiments/20261212_a28_runs001/summary_results.md`, 49 Lauf-Dokus), aber ergebnislos: **jeder** Lauf endet greedy-flat mit 0 Trades/0,00 % — es gibt keinen „besten“ Parameter-Satz mit Output; die formalen Gewinner (`base`/`baseline`) sind reine Fallback-Artefakte der Registry-Reihenfolge. Der PM hat die Ursache per `train_meta.json`-Diff verifiziert: die handelnden Referenz-Runs (z. B. `v8b_v6mid_1h`, Val +1,69 %/66 Trades) nutzten `--bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5`, Stufe 1 den Default `bc_samples=0` — alle übrigen Config-Werte identisch. Stufe 2 wird daher als neue Hypothese mit exakt diesen BC-Werten vorregistriert (`20261212_a28_runs002/sweep_registry_stufe2.md`), gleicher Kandidatenmenge plus BC-Größenvarianten (5k/50k), gleicher Val-only-Auswahl und einer Stop-Regel: bleibt Phase A2 erneut durchgehend flat, wird nicht expandiert, sondern mit Diagnose abgebrochen.
+
+**Begründung:** Ohne BC-Warmstart kollabiert die greedy Policy nach dem Training auf Flat (Smoke-Lauf mit 5 Iterationen handelte noch: 94 Val-Trades). Ein „Sweep“ über flache Läufe würde nur Reihenfolgen-Artefakte produzieren. Die BC-Änderung ist durch die Referenz-Metadaten belegt, erfolgt vor Stufe-2-Ergebnissen und bleibt durch die Stop-Regel gegen nachträgliches Fischen geschützt.
+
+**Auswirkung:** Stufe 1 ist als Negativbefund abgeschlossen (keine Profitabilitätsbehauptung). `experimenter` führt Stufe 2 aus; A28 bleibt `in Umsetzung`. Stufe-1-Dokumente werden mit diesem Eintrag committet.
+
 ## 2026-12-12: A29 — Umsetzungsstart im isolierten Baum (Serien-Gate durch Isolation ersetzt)
 
 **Entscheidung:** Auf ausdrückliche Anweisung der Projektleitung läuft A29 in einem **eigenen Verzeichnisbaum** `rl_trader/experiments/20261212_a29_ratio001/`: Die benötigten Dateien (`env.py`, `train_rl.py`, `eval_rl.py` inkl. lokaler Imports wie `mid_targets.py`, Test-Helfer) werden dorthin **kopiert**; alle Änderungen, Läufe (`runs/a29_*`), Reports (`reports/a29_report.md`, `a29_comparison.png`) bleiben im Baum. Die gemeinsamen Originalmodule werden nicht verändert (per Git-Status zu belegen) — damit ersetzt die Isolation das Serien-Gate zu A28/A26, und der `coder` startet sofort. Ein späteres Zurückkopieren in die gemeinsamen Module entscheidet der PM erst nach Review/Test.

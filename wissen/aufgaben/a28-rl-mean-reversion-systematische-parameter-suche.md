@@ -10,7 +10,7 @@ assigned_to: experimenter
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "experimenter: Stufe-1-Sweep alle Profile (vorregistriert, ZIP-Daten) — Smoke-Test und Phase A/B"
+aktuell: "experimenter: Stufe-2-Sweep mit BC-Warmstart (vorregistriert) — Phase A2/B2"
 freigabe: true
 ---
 
@@ -216,3 +216,10 @@ Die oben aufgeführten Wissensquellen sind bekannte Planungs-/Kontextdateien. Ko
 - **PM-Entscheidung zum OOT:** AAPL + AMZN, falls AMZN vollständige Profil-/Zeiteinheitenabdeckung hat; sonst vor Training den alphabetisch nächsten vollständig verfügbaren Nicht-AAPL-Ticker wählen. Auswahl nur nach Datenabdeckung, nie nach Performance.
 - **Paketstatus:** Paket-0-Inventur und Paket 1 (Config/CLI/Run-Isolation) sind abgeschlossen. Das Daten-/Profil-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` bleibt offen. Paket 2 darf als isolierte Code-Implementierung mit synthetischen Tests fortgesetzt werden; reale Feature-Generierung, Datenauswertung, Simulationen und alle Experimente bleiben bis zu neuer menschlicher Anweisung pausiert.
 - **Zusätzliche Nutzeranweisung:** Programmierung darf bis zum Abschluss der geplanten Pakete fortgesetzt werden; danach anhalten. Bis zu einer weiteren ausdrücklichen menschlichen Anweisung keine reale Daten-/Feature-Generierung, Trainings-, Evaluations-, Sweep- oder Experimentläufe starten. Isolierte Unit-Tests mit synthetischen Fixtures bleiben zulässig. Die bestehende Aufgabenfreigabe `true` hebt diese zusätzliche Laufpause nicht auf.
+
+## 2026-12-12 — experimenter — Sweep Stufe 1 (vollständig, Negativbefund)
+
+- **Ergebnis:** 48 Sweep-Läufe (Phase A: `base`/`v8b` × 4 Profile × 2 Zeiteinheiten; Phase B: 10 weitere cfg auf Fallback-Profil `baseline`; Bestätigung: Top-3-Fallback `base`/`v7a`/`v7b`, 150 Iterationen, Seeds 42+7) plus Smoke — **alle greedy-flat (0 Trades, 0,00 %, 0 KOs)**. Keine Crashes, keine Wiederholungen, nie `--allow-run-overwrite`, Test/OOT nur final für die Fallback-„Gewinner“ (ebenfalls 0 Trades). Kein profitables Parameter-Set gefunden; keine Profitabilitätsbehauptung.
+- **Ursache (PM-verifiziert per `train_meta.json`-Diff):** Referenz-Runs nutzten BC-Warmstart (`bc_samples=20000`, `bc_epochs=8`, `bc_anchor=0.5`), Stufe 1 Default `bc_samples=0`; alle übrigen Werte identisch. Ohne BC kollabiert die Policy auf Flat (Smoke bei 5 Iterationen handelte noch mit 94 Val-Trades).
+- **Folge:** Stufe 2 mit BC-Warmstart vorregistriert (`rl_trader/experiments/20261212_a28_runs002/sweep_registry_stufe2.md`) inkl. Stop-Regel bei erneut durchgehendem Flat.
+- **Belege:** `rl_trader/experiments/20261212_a28_runs001/summary_results.md`, 49 `exp_a28s_*.md`-Dokus, Runs `rl_trader/runs/a28s_*`.
