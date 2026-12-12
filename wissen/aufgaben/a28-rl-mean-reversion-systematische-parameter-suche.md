@@ -3,14 +3,14 @@ type: Task
 title: 'A28: RL Mean-Reversion & systematische Parameter-Suche'
 description: Entwickle und evaluiere eine reproduzierbare, breit angelegte Serie simulierter
   RL-Experimente auf vorhandenen CSV-Daten und den Signalprofilen ml4t_opt, basel…
-task_status: im Review
-phase: 5 Review
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
-assigned_to: reviewer
+assigned_to: experimenter
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "reviewer: prüft Paket 2 — Profile, Splits und Holdout (synthetische Tests)"
+aktuell: "experimenter: Stufe-1-Sweep baseline (vorregistriert) — Smoke-Test und Screening-Läufe"
 freigabe: true
 ---
 
