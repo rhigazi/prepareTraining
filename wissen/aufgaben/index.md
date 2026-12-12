@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](a30-ko-dauer-je-hebel-zeit-bis-knockout.md) — **geplant** (Planung abgeschlossen: 7 Pakete, 33 TDD-Testfälle T30.01–T30.33, ~22 h; Umsetzung erst nach Freigabe)
+* [A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](a30-ko-dauer-je-hebel-zeit-bis-knockout.md) — **in Umsetzung** (Freigabe durch Projektleitung in der App gesetzt; `coder` startet P1+P2 parallel)
 * [A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](a29-strategie-verhaeltnis-optimierung-reporting.md) — **zur Abnahme** (alle Pakete 1–8 abgeschlossen, Tester PASS 232 Tests; C1 val-Sieger je TF; Bericht vollständig `35a5c72` — Abnahme durch Projektleitung ausstehend)
 * [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **im Review** (Sweep Stufe 2 abgeschlossen: 1Hour `v8b`/`ml4t` Val +1,72 % / Test −0,59 % / OOT +20,23 %; 15Min negativ; Abnahme durch Projektleitung ausstehend)
 * [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)

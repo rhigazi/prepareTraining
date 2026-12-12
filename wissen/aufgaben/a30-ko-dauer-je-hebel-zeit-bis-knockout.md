@@ -2,14 +2,15 @@
 type: Task
 title: 'A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen'
 description: 'Deskriptives Experiment auf den 27 CSV-Testdaten (9 Ticker × 5Min/15Min/1Hour): hypothetischer Einstieg zum Open jeder Kerze, Long und Short getrennt, reine Preisbarriere mit Abstand 1/Hebel für Hebel 20/30/40/50; gemessen werden Kerzen und Minuten bis zum ersten Barriere-Bruch — Verteilung (Median/Mittel/p10/p90, Anteile ≤1/5/20/60 Kerzen) und Überlebenskurve je Hebel × Zeitrahmen × Richtung, zensierte Einstiege ausgewiesen. Isolierte Ablage unter rl_trader/experiments/<datum>_a30_ko001/, keine Änderung an env.py/train_rl.py/eval_rl.py.'
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: experimenter
 user_story: /projekt/user-stories/us-9-ko-dauer-je-hebel-zeit-bis-knockout.md
 feature: /features/f23-ko-dauer-je-hebel.md
 owner: ai
-aktuell: "PM: Planung abgeschlossen (7 Pakete, T30.01-T30.33); wartet auf freigabe:true der Projektleitung"
+aktuell: "coder: P1 (Dateninventur/Guard) + P2 (Kern-Messfunktion) parallel"
+freigabe: true
 ---
 
 # Ziel

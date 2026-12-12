@@ -1,3 +1,8 @@
+## 2026-12-12: A30 — Freigabe erhalten, Umsetzung gestartet (P1+P2 parallel)
+
+- **Freigabe:** Projektleitung hat `freigabe: true` in der App gesetzt (im Ticket und per API verifiziert, keine Wellen-Zuordnung → Aufgaben-Gate erfüllt). Status durch PM auf `in Umsetzung`, Phase `4 Umsetzung`.
+- **Start:** `coder` beauftragt mit P1 (Dateninventur/Guard, `ko_data.py`, T30.01–T30.08) und P2 (Kern-Messfunktion, `ko_measure.py`, T30.09–T30.20) parallel — eigene Moduldateien im isolierten Verzeichnis `rl_trader/experiments/20261212_a30_ko001/`, eingefrorene Schnittstellen aus dem Plan. P3–P7 folgen sequenziell nach den Gates.
+
 ## 2026-12-12: A30 — Planung abgeschlossen, auf `geplant` gesetzt (Freigabe ausstehend)
 
 - **Plan (planner):** 7 Pakete P1–P7 (Dateninventur/Guard `ko_data.py` → Kern-Messfunktion `ko_measure.py` → Aggregation/Perzentile → Kaplan-Meier-Überleben → Voll-Lauf 27 Dateien + Manifest → Report/Grafiken → Abnahme-Nachrechnung), alle Priorität hoch, ~22 h zuzüglich Laufzeit; P1–P4 parallelisierbar (eigene Moduldateien, eingefrorene Schnittstellen), P5–P7 sequenziell. 33 TDD-Testfälle T30.01–T30.33 mit Handwerten in der Aufgaben-Datei (keine Doppelpflege).
