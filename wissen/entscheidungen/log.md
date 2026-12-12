@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — Paket 1 Review-Befunde zurück an Coder
+
+**Entscheidung:** Paket 1 wird nach Review zur Nachbesserung an den Coder zurückgegeben. Run-Roots müssen kanonisch auf das isolierte Versuchsverzeichnis begrenzt sein (inkl. Symlink-Prüfung), Run-Veröffentlichung muss nach Fehlern ohne partielle Zielartefakte erfolgen, und jeder Run benötigt einen nachprüfbaren Code-Snapshot/Hashnachweis. Die drei Schutzkanten sind durch synthetische Tests abzudecken.
+
+**Begründung:** Der akzeptierte Parameter `--runs-root` konnte außerhalb des isolierten Codeverzeichnisses schreiben; ein Snapshot-Schreibfehler konnte ein partielles Run-Verzeichnis hinterlassen. Das vorläufige Manifest belegte zwar Hashes, aber archiverte den exakt verwendeten Code nicht per Run.
+
+**Auswirkung:** A28 steht wieder auf `in Umsetzung`, `phase: 4 Umsetzung`; menschliche Freigabe bleibt `true`. Paket 1 wird erst nach Nachbesserung, erneutem Review und Tester-Verifikation abgeschlossen. Das Profil-Daten-Gate bleibt für Paket 2 offen.
+
 ## 2026-12-12: A28 — Paket 1 starten, Profil-Daten-Gate für Paket 2 halten
 
 **Entscheidung:** Nach abgeschlossener Paket-0-Inventur darf Paket 1 (Config/CLI und Run-Isolation) starten, da es nicht von den noch fehlenden Profil-Feature-CSV-Dateien abhängt. Alle Codeversuche werden als repository-lokale, eindeutige Snapshots unter `rl_trader/experiments/<timestamp>_a28_<paket>_<config-id>/` angelegt; gemeinsame Bestandsmodule werden nicht verändert. Paket 2 und alle Simulationen bleiben bis zur kollisionsgeschützten Generierung und vollständigen Validierung der ML4T-/SMA-Features gesperrt.

@@ -2,7 +2,8 @@
 
 - **Freigabe:** Projektleitung setzte `freigabe: true` über Business Management; keine Wellenzuordnung, daher Aufgaben-Gate erfüllt.
 - **Paket 0:** Inventur abgeschlossen. Externer `/content/rl_trader/`-Pfad fehlt; repository-lokale CSVs/Profile und fehlende ML4T-/SMA-Feature-Daten sind dokumentiert.
-- **Arbeitsstatus:** A28 steht auf `in Umsetzung`, `phase: 4 Umsetzung`; `coder` beginnt Paket 1 (Config/CLI und Run-Isolation).
+- **Review:** Paket 1 hat High-Pfadescape und Medium-Partial-Run-Befunde; zurück an Coder für Pfad-/Symlinksicherheit, atomare Veröffentlichung und Code-Snapshot je Run. Coder meldete zunächst 11 isolierte Unit-Tests grün.
+- **Arbeitsstatus:** A28 steht wieder auf `in Umsetzung`, `phase: 4 Umsetzung`; Paket 1 wird nachgebessert.
 - **Schutz:** Profil-Daten-Gate bleibt vor Paket 2 offen. Keine Trainings-/Experimentläufe gestartet; bestehende Module und Daten unverändert.
 
 ## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche angelegt
