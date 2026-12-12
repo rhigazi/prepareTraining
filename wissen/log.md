@@ -1,3 +1,9 @@
+## 2026-12-12: A29 — Planung abgeschlossen, auf `geplant` gesetzt
+
+- **Plan:** 8 sequenzielle TDD-Pakete (Dateninventur/Guard → Ratio-Features → Schein/Reward → Train-Wiring/Smoke → Eval-Aggregate → Läufe 1Hour/15Min+OOT → Reporting → Abnahme), 35 Testfälle T29.* + 7 Checks R29.* in der Aufgaben-Datei.
+- **Klärungen:** Keine A29-Presets/Schwellen im Repo (opt-in Ratio-Block, keine neuen Festwerte); ml4t-Quelle `ml4t_tol2` 18/18 (15Min-`prepared_data` nur 2/18 → fail-closed Guard); OOT = AAPL+AMZN nach Datenverfügbarkeit.
+- **Status:** `geplant`, Phase `2 Planung`, `freigabe: true` (keine Welle). Coder-Start erst sequenziell nach A28/A26 (Serien-Gate, gleiche Dateien) — PM beauftragt gesondert.
+
 ## 2026-12-12: A29 — Freigabe erteilt, Planung läuft
 
 - **Freigabe:** Projektleitung setzte `freigabe: true` über den Menschen-Kanal; keine Wellenzuordnung → Aufgaben-Gate erfüllt.

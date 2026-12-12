@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A29 — Planung abgeschlossen (OOT=AMZN, Quelle ml4t_tol2, Serien-Gate)
+
+**Entscheidung:** Die `planner`-Planung für A29 (8 sequenzielle TDD-Pakete, 35 neue Testfälle T29.01–T29.65 + 7 Laufchecks R29.01–R29.07) wird übernommen. Festlegungen: Kein A29-Preset/Schwellenbestand im Repo (0 Treffer) → opt-in Ratio-Block (+8) statt neuer fester Schwellen; ml4t-Datenquelle ist `runs/eval_3ways/_data/ml4t_tol2/` (18/18 Spalten, 9 Ticker × 1Hour/15Min) — `prepared_data/*_15Min*` (nur 2/18) ist keine ml4t-Quelle, Paket 1 sichert das fail-closed; zweiter OOT-Ticker neben AAPL ist **AMZN** (nur Datenverfügbarkeit, Fallback alphabetisch). A29 steht auf `geplant`/`2 Planung` mit `freigabe: true`; der Coder-Start erfolgt erst sequenziell, wenn A28/A26 keine gemeinsamen Dateien (`env.py`, `train_rl.py`, `eval_rl.py`) mehr berühren.
+
+**Begründung:** Alle drei Klärungen sind im Code/Datenbestand belegt; erfundene Schwellen oder still neutrale Null-Signale sind ausgeschlossen. Das Serien-Gate schützt die Vergleichbarkeit der laufenden A28-Läufe.
+
+**Auswirkung:** Nächster Schritt ist die gesonderte Coder-Beauftragung durch den PM nach Freigabe der Sequenz; exakte Hauptlauf-Parameter werden vor Paket 6 im Manifest vorregistriert.
+
 ## 2026-12-12: A29 — Freigabe erteilt, Umsetzung wartet auf Plan und Sequenz
 
 **Entscheidung:** Die Projektleitung hat A29 freigegeben (`freigabe: true` in der Aufgaben-Datei über den Menschen-Kanal eingetragen; keine Wellenzuordnung, daher ist das Aufgaben-Gate allein maßgeblich). Die Freigabe hebt die Reihenfolge nicht auf: TDD-Planung durch den `planner` läuft noch, erst danach `geplant` und Coder-Start. Wegen der gemeinsam berührten Dateien (`env.py`, `train_rl.py`, `eval_rl.py`) startet die A29-Umsetzung außerdem erst sequenziell, wenn keine laufende A26-/A28-Coder-Phase dieselben Dateien verändert.
