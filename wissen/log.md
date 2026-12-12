@@ -1,3 +1,9 @@
+## 2026-12-12: A30 — Paket P2 abgeschlossen (Kern-Messfunktion), P3+P4 gestartet
+
+- **P2 (coder):** `ko_measure.py` + `tests/test_ko_measure.py` (T30.09–T30.20); Gesamtsuite 22 tests OK (PM-Nachfahren). Per-Entry-Schema mit 18 Feldern eingefroren (je Bar 8 Records: Hebel 20/30/40/50 × long/short).
+- **Plan-Korrektur (PM, nachgerechnet/acceptiert):** Zwei Erwartungswerte im Plan waren falsch — T30.13 Hebel 40 = 3 statt 2 (Low 97,9 über Barriere 97,5 in Bar 1), T30.20 Short/50 = 2 statt 3 (High 102 = Barriere, Gleichheit = KO). Fixtures unverändert, Plan-Tabelle berichtigt, Monotonie bleibt gewahrt.
+- **Start:** P3 (Aggregation/Perzentile, `ko_aggregate.py`, T30.21–T30.25) und P4 (Kaplan-Meier, `ko_survival.py`, T30.26–T30.28) parallel an `coder`; danach P5 Voll-Lauf (`experimenter`).
+
 ## 2026-12-12: A30 — Paket P1 abgeschlossen (Dateninventur/Guard), P2 läuft
 
 - **P1 (coder):** `ko_data.py` + `tests/test_ko_data.py` im isolierten Baum `rl_trader/experiments/20261212_a30_ko001/`; T30.01–T30.08 (+2 Zusatztests) grün — vom PM unabhängig nachgefahren (10 tests OK). `resolve_raw_dir` spiegelt `env._find_data_root` (Projekt-`raw_data/`), Inventur über die 9×3-Matrix mit Hash/Zählern, `load_series` nur `t,o,h,l` mit gezählter Transformation; Plausibilisierung: 27×2.000 = 54.000 Bars, 0 Drops. `env.py`/`train_rl.py`/`eval_rl.py` unverändert.
