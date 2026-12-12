@@ -1,7 +1,7 @@
 ---
 description: Erstellt und pflegt Dokumentation, README und Kommentare passend zum Projekt
 mode: subagent
-model: opencode-go/muse-ember-1.1-free
+model: opencode-go/gpt-6-luna
 color: "#ffd43b"
 permissions:
   - action: shell

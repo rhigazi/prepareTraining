@@ -1,7 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  // Projektmanager (Hauptagent) und Subagenten (planner, coder, reviewer,
-  // tester, documenter) laufen auf opencode-go/muse-ember-1.1-free.
-  // Subagenten-Modelle stehen in .opencode/agents/*.md.
+  // Modellaufteilung: Hauptagent (Projektmanager) auf
+  // opencode-go/muse-ember-1.1-free, die fünf projektdefinierten Subagenten
+  // (planner, coder, reviewer, tester, documenter) auf
+  // opencode-go/gpt-6-luna (Modelle in .opencode/agents/*.md).
   "model": "opencode-go/muse-ember-1.1-free",
 }

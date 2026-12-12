@@ -1,7 +1,7 @@
 ---
 description: Prüft Änderungen auf Korrektheit, Regressionsrisiken und Stilverstöße — rein lesend, ohne Dateien zu ändern
 mode: subagent
-model: opencode-go/muse-ember-1.1-free
+model: opencode-go/gpt-6-luna
 color: "#ff6b6b"
 permissions:
   - action: edit

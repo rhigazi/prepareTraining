@@ -1,7 +1,7 @@
 ---
 description: Implementiert Code-Änderungen sauber und konsistent zum bestehenden Projektstil
 mode: subagent
-model: opencode-go/muse-ember-1.1-free
+model: opencode-go/gpt-6-luna
 color: "#4dabf7"
 ---
 
