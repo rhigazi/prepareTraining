@@ -2,14 +2,14 @@
 type: Task
 title: 'A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen'
 description: 'Deskriptives Experiment auf den 27 CSV-Testdaten (9 Ticker × 5Min/15Min/1Hour): hypothetischer Einstieg zum Open jeder Kerze, Long und Short getrennt, reine Preisbarriere mit Abstand 1/Hebel für Hebel 20/30/40/50; gemessen werden Kerzen und Minuten bis zum ersten Barriere-Bruch — Verteilung (Median/Mittel/p10/p90, Anteile ≤1/5/20/60 Kerzen) und Überlebenskurve je Hebel × Zeitrahmen × Richtung, zensierte Einstiege ausgewiesen. Isolierte Ablage unter rl_trader/experiments/<datum>_a30_ko001/, keine Änderung an env.py/train_rl.py/eval_rl.py.'
-task_status: in Planung
+task_status: geplant
 phase: 2 Planung
 priority: hoch
 assigned_to: experimenter
 user_story: /projekt/user-stories/us-9-ko-dauer-je-hebel-zeit-bis-knockout.md
 feature: /features/f23-ko-dauer-je-hebel.md
 owner: ai
-aktuell: "planner: granulare TDD-Planung A30 (Pakete, Testfälle T30.*, Aufwand, betroffene Dateien)"
+aktuell: "PM: Planung abgeschlossen (7 Pakete, T30.01-T30.33); wartet auf freigabe:true der Projektleitung"
 ---
 
 # Ziel
@@ -20,7 +20,7 @@ Herausfinden, **wie lange es vom Einstieg bis zum Knockout dauert** — für die
 
 1. **Einstiegspunkte:** hypothetischer Einstieg zum **Open jeder Kerze**, Long und Short getrennt ausgewertet, je Hebel 20/30/40/50. Keine Strategie-Signale, keine echten Trades aus bestehenden Runs.
 2. **KO-Definition:** **reine Preisbarriere** ohne Gebühren/Spread/SL/TP/BE/Trail/Zertifikatslogik — Long-KO bei `Low ≤ Einstieg × (1 − 1/Hebel)`, Short-KO bei `High ≥ Einstieg × (1 + 1/Hebel)`. Die erste bruchende Kerze ab der Einstiegskerze entscheidet.
-3. **Daten:** **alle 27 CSV-Rohdateien** aus `rl_trader/raw_data/` — 9 Ticker (AAPL, AMZN, DIA, GOOG, JNJ, JPM, MSFT, NVDA, V) × `5Min`/`15Min`/`1Hour` (vgl. `TIMEFRAME_CHOICES` in `rl_trader/env.py`), nur lesend.
+3. **Daten:** **alle 27 CSV-Rohdateien** aus `raw_data/` (Projekt-Root, nicht `rl_trader/raw_data/` — Pfadkorrektur des planner, s. Plan §1.1) — 9 Ticker (AAPL, AMZN, DIA, GOOG, JNJ, JPM, MSFT, NVDA, V) × `5Min`/`15Min`/`1Hour` (vgl. `TIMEFRAME_CHOICES` in `rl_trader/env.py`), nur lesend.
 4. **Auswertung:** **Verteilung + Überleben**: Median, Mittelwert, p10/p25/p75/p90 der KO-Dauer (Kerzen und Minuten, nur KO-Fälle und so gekennzeichnet), Anteile KO nach ≤1/5/20/60 Kerzen, KO-Anteil und zensierter Anteil; Überlebenskurve je Hebel × Zeitrahmen (Kaplan-Meier-artig, damit Einstiege nahe dem Datenende die Kurve nicht verfälschen).
 
 **Messkonvention (vom planner als Testfälle zu pinnen):** Einstiegskerze `i` (Preis = Open von `i`) zählt mit (`bars_to_ko = j − i + 1`, KO in der Einstiegskerze selbst = 1); zusätzlich wird die verstrichene Kalenderzeit aus den Kerzenzeitstempeln berichtet (`elapsed_min`) — der planner legt Intrabar-Detailtiefe (nur OHLC, keine Tick-/Sekundendaten) und Zeitstempel-Interpretation (`t` = Kerzenstart, gegen `env.py`/`build_series` zu prüfen) verbindlich fest und testet sie.
@@ -209,9 +209,10 @@ Detailtestfälle T30.01 bis T30.33 mit handgerechneten Erwartungswerten: siehe A
 
 - Neu: `wissen/aufgaben/a30-ko-dauer-je-hebel-zeit-bis-knockout.md` (diese Datei), `wissen/projekt/user-stories/us-9-ko-dauer-je-hebel-zeit-bis-knockout.md`, `wissen/features/f23-ko-dauer-je-hebel.md`, Einträge in `wissen/features.md`, `wissen/aufgaben/index.md`, `wissen/log.md`, `wissen/entscheidungen/log.md`.
 - Neu bei Umsetzung (isoliert): `rl_trader/experiments/<datum>_a30_ko001/` (Skript, Tests, Ergebnis-/Summary-CSVs, `a30_ko_report.md`, Grafiken; genaue Namen durch planner).
-- Nur lesend: `rl_trader/raw_data/*.csv` (27 Dateien), `rl_trader/env.py` (Spalten-/Zeitrahmenbeleg).
+- Nur lesend: `raw_data/*.csv` (27 Dateien, Projekt-Root), `rl_trader/env.py` (Spalten-/Zeitrahmenbeleg).
 - Ausdrücklich unverändert: `rl_trader/env.py`, `rl_trader/train_rl.py`, `rl_trader/eval_rl.py`, alle bestehenden Runs/Reports.
 
 # Ergebnisse
 
 - 2026-12-12 (PM): Konzeption erstellt und durch die Projektleitung in 4 Punkten bestätigt (Einstieg je Kerze Long+Short; reine Preisbarriere; alle 27 Dateien; Verteilung + Überlebenskurve). Nächster Schritt: Planung durch `planner` (TDD-Pakete/Testfälle), danach Status `geplant`; Umsetzung erst nach Freigabe der Projektleitung.
+- 2026-12-12 (planner/PM): Planung abgeschlossen — 7 Pakete P1–P7 (~22 h, P1–P4 parallelisierbar, P5–P7 sequenziell), 33 TDD-Testfälle T30.01–T30.33 mit Handwerten; Festlegungen/Annahmen AN1–AN7 und Pfadkorrektur `raw_data/` (Projekt-Root) im Plan §1 dokumentiert. Status durch PM auf `geplant` gesetzt; `freigabe` weiterhin nicht gesetzt (fail-closed) — Umsetzung erst nach `freigabe: true` durch die Projektleitung.

@@ -1,3 +1,9 @@
+## 2026-12-12: A30 — Planung abgeschlossen, auf `geplant` gesetzt (Freigabe ausstehend)
+
+- **Plan (planner):** 7 Pakete P1–P7 (Dateninventur/Guard `ko_data.py` → Kern-Messfunktion `ko_measure.py` → Aggregation/Perzentile → Kaplan-Meier-Überleben → Voll-Lauf 27 Dateien + Manifest → Report/Grafiken → Abnahme-Nachrechnung), alle Priorität hoch, ~22 h zuzüglich Laufzeit; P1–P4 parallelisierbar (eigene Moduldateien, eingefrorene Schnittstellen), P5–P7 sequenziell. 33 TDD-Testfälle T30.01–T30.33 mit Handwerten in der Aufgaben-Datei (keine Doppelpflege).
+- **Klärungen:** Rohspalten einstellig real `t,o,h,l` (+ ignorierte `c,v,…`, Beleg `env.py:467-494`); **Pfadkorrektur:** Rohdaten liegen in `raw_data/` im Projekt-Root (27 Dateien × 2.000 Zeilen = 54.000 Bars → 432.000 Per-Entry-Records), nicht unter `rl_trader/raw_data/` — Loader spiegelt `_find_data_root` der `env.py`, keine Datenkopie. Konventionen: `bars_to_ko = j−i+1` inkl. Einstiegskerze, Barriere inklusiv, Zensur mit `obs_bars`, `elapsed_min` = Kalenderzeit bis Kerzenende (Annahme `t` = Kerzenstart, AN1–AN7 im Plan offengelegt).
+- **Status:** `geplant`, Phase `2 Planung`; `freigabe` weiterhin **nicht** gesetzt (fail-closed, s. Eintrag unten) — Umsetzung erst nach `freigabe: true` durch die Projektleitung in der App.
+
 ## 2026-12-12: A30 — Bitte um stellvertretendes Freigeben abgelehnt (Menschen-Recht, fail-closed)
 
 - **Projektleitung (im Chat):** Kein Zugriff auf die App vom Telefon aus; Bitte, die Freigabe stellvertretend für sie zu setzen.

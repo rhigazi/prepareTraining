@@ -12,7 +12,7 @@ Beantworten, wie lange ein Einstieg mit Hebel 20, 30, 40 oder 50 typischerweise 
 
 # Umfang
 
-- Daten: alle 27 Rohdateien in `rl_trader/raw_data/` (9 Ticker AAPL, AMZN, DIA, GOOG, JNJ, JPM, MSFT, NVDA, V × `5Min`/`15Min`/`1Hour`), nur lesend.
+- Daten: alle 27 Rohdateien in `raw_data/` im Projekt-Root (9 Ticker AAPL, AMZN, DIA, GOOG, JNJ, JPM, MSFT, NVDA, V × `5Min`/`15Min`/`1Hour`), nur lesend.
 - Einstieg: hypothetisch zum Open jeder Kerze, Long und Short getrennt, je Hebel 20/30/40/50 (8 Kombinationen je Kerze) — keine Strategie-Signale, keine echten Trades.
 - KO: reine Preisbarriere, Long bei `Low ≤ Einstieg × (1 − 1/Hebel)`, Short bei `High ≥ Einstieg × (1 + 1/Hebel)`, ab der Einstiegskerze; erste bruchende Kerze entscheidet. Keine Gebühren, kein Spread, kein SL/TP/BE/Trail, keine Zertifikatslogik, keine Änderung an `env.py`/`train_rl.py`/`eval_rl.py`.
 - Kennzahlen je Hebel × Zeitrahmen × Richtung: Anzahl Einstiege, KO-Anteil, zensierter Anteil (kein KO bis Datenende), Median/Mittel/p10/p25/p75/p90 der KO-Dauer in Kerzen und Minuten (nur KO-Fälle, so gekennzeichnet), Anteile KO nach ≤1/5/20/60 Kerzen; zusätzlich je Ticker und gepoolt.
