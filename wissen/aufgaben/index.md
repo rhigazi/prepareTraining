@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](a31-c1-auswertung-test-oot-uebernahme.md) — **offen** (Folge zu A29; angenommen & gepusht, Planung folgt — Auswertung erst nach Freigabe, Übernahme nach `rl_trader/` nur mit gesondertem Gate 2)
+* [A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](a31-c1-auswertung-test-oot-uebernahme.md) — **offen** (Freigabe erteilt `freigabe: true` = Gate 1 Auswertung; Planung läuft — Übernahme nach `rl_trader/` nur mit gesondertem Gate 2, geschlossen)
 * [A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](a30-ko-dauer-je-hebel-zeit-bis-knockout.md) — **in Umsetzung** (Freigabe durch Projektleitung in der App gesetzt; `coder` startet P1+P2 parallel)
 * [A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](a29-strategie-verhaeltnis-optimierung-reporting.md) — **zur Abnahme** (alle Pakete 1–8 abgeschlossen, Tester PASS 232 Tests; C1 val-Sieger je TF; Bericht vollständig `35a5c72` — Abnahme durch Projektleitung ausstehend)
 * [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **im Review** (Sweep Stufe 2 abgeschlossen: 1Hour `v8b`/`ml4t` Val +1,72 % / Test −0,59 % / OOT +20,23 %; 15Min negativ; Abnahme durch Projektleitung ausstehend)

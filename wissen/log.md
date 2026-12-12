@@ -1,3 +1,8 @@
+## 2026-12-12: A31 — Freigabe erteilt (Gate 1), Planung läuft
+
+- **Freigabe:** Projektleitung setzte `freigabe: true` über den Menschen-Kanal; keine Wellenzuordnung → Aufgaben-Gate erfüllt. **Gate 2 (Übernahme nach `rl_trader/`) bleibt geschlossen** — gesonderte Freigabe erforderlich.
+- **Planung:** `planner` erstellt die TDD-Pakete (Kennzahlen-Herkunft, 80x/BE-Diagnose, Bericht/Grafik, optionaler Gate-2-Block); danach PM auf `geplant` + Coder-Beauftragung nur für die Auswertung.
+
 ## 2026-12-12: A31 — Folge-Aufgabe zu A29 angelegt (C1-Auswertung test/oot, Freigabe ausstehend)
 
 - **Anlage:** A31 auf Anweisung der Projektleitung angenommen (A30 war bereits vergeben: KO-Dauer). Inhalt: Auswertung der eingefrorenen C1-Läufe (`a29_c1_1h`/`a29_c1_15m`) auf `test`/`oot` (AAPL, AMZN) je Timeframe/Ticker, Diagnose 100 % 80x / 0 BE-Stops (AAPL vs. AMZN, NVDA/GOOG/V), aktualisierter A29-Bericht + 300-DPI-Grafik mit den 4 Pflichtbausteinen.

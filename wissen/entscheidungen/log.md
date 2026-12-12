@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A31 — Gate 1 erteilt (Auswertung), Gate 2 bleibt geschlossen
+
+**Entscheidung:** Die Projektleitung hat A31 freigegeben (`freigabe: true` über den Menschen-Kanal in der Aufgaben-Datei; keine Welle). Damit ist **Gate 1** (Auswertung) erfüllt; die TDD-Planung läuft noch, die Umsetzung startet erst danach. **Gate 2** (Übernahme der Baum-Module nach `rl_trader/`) ist damit ausdrücklich **nicht** erteilt und bleibt geschlossen, bis eine gesonderte Freigabe im Entscheidungslog festgehalten wird.
+
+**Begründung:** Die beiden Gates trennen bewusst die risikoarme Auswertung im A29-Baum von der berührenden Übernahme in die gemeinsamen Module (Kollisionsschutz zu A26/A28/A30).
+
+**Auswirkung:** Nach Planungsabschluss setzt der PM A31 auf `geplant` und beauftragt die Auswertung; der Übernahme-Block wird ohne Gate 2 nicht ausgeführt.
+
 ## 2026-12-12: A31 angelegt — C1-Auswertung test/oot, Übernahme nur mit Gate 2
 
 **Entscheidung:** Die Folge-Aufgabe zu A29 wird als **A31** angelegt (A30 ist bereits die KO-Dauer-Aufgabe): diagnostische Auswertung der eingefrorenen C1-Läufe (`a29_c1_1h`/`a29_c1_15m`) auf `test`/`oot` (AAPL+AMZN) je Timeframe/Ticker inkl. Diagnose der 100-%-80x-/0-BE-Auffälligkeiten und aktualisiertem Bericht/Grafik im A29-Baum. Die Übernahme der Baum-Module nach `rl_trader/` ist ein **gesondertes Gate 2** (ausdrückliche PM-/Projektleitungs-Freigabe im Entscheidungslog + Kollisionsfreiheitsprüfung zu A26/A28/A30) und wird durch die A31-Aufgaben-Freigabe nicht abgedeckt. Keine neuen Läufe, keine Auswahl nach test/oot, keine erfundenen Werte.
