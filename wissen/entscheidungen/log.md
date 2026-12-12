@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: OKF-Skill global installiert, opencode-okf-Plugin abgelehnt
+
+**Entscheidung:** `okf-knowledge-base` wird global unter `~/.agents/skills/` installiert. Das OpenCode-Plugin `opencode-okf` (0.7.0) wird **nicht** eingeführt.
+
+**Begründung:** `definitions/verify.sh` prüft `$HOME/.agents/skills`; der Skill lag nur unter `/content/.agents/skills` und wurde deshalb als „nicht installiert" gemeldet. Die Installation per `npx skills add inkeep/open-knowledge-skills --skill okf-knowledge-base` schließt diese Lücke. Das Plugin erzwingt Log-Überschriften exakt als `## YYYY-MM-DD` und meldet gegen die in `AGENTS.md` vorgeschriebene Form `## YYYY-MM-DD: Titel` 33 Fehlalarme; die OKF-v0.2-Spec erlaubt den Zusatz ausdrücklich. Der Nutzen (kontinuierliche Prüfung) wiegt das Rauschen nicht auf.
+
+**Auswirkung:** Skill in allen Projekten verfügbar; `definitions/verify.sh` Abschnitt 6 grün; keine Änderung an Projektdateien außer diesem Log.
+
 ## 2026-12-12: Tooling — QMD und Graphify verbindlich in den Projektregeln
 
 **Entscheidung:** Die installierten Werkzeuge werden verbindlich genutzt und in `AGENTS.md` geregelt: QMD (`tools/qmd_wissen.py`, Skill `qmd-wissenssuche`) für die Wissensdatenbank `wissen/`, Graphify (`graphify`, Skill `graphify`, Graph unter `graphify-out/`) für den Programmiercode, `rg` als Fallback. Der Graph wird per `tools/graphify_setup.sh` best effort und idempotent gebaut/aktualisiert (`--code-only`, `GRAPHIFY_BACKEND=none`, nur bei fehlendem Graphen); `graphify-out/` und `.qmd/` sind gitignored. `definitions/verify.sh` meldet beide Werkzeuge als optionale Abschnitte (nur `✓`/`!`).

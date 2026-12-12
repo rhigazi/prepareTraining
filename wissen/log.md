@@ -1,3 +1,10 @@
+## 2026-12-12: QMD-Embeddings aktiviert, OKF-Skill global installiert
+
+- **Update** QMD: `qmd pull` hat die drei Modelle geladen (embeddinggemma-300M, Query-Expansion-1.7B, Qwen3-Reranker-0.6B; ca. 2,2 GB unter `~/.cache/qmd/models`); `qmd embed` erzeugt die Vektoren für die 59 Wissensdokumente. Damit stehen hybride Suche und Reranking zur Verfügung (CPU-Modus).
+- **Update** `okf-knowledge-base` liegt jetzt korrekt unter `~/.agents/skills/okf-knowledge-base` (vorher nur `/content/.agents/skills`); `definitions/verify.sh` Abschnitt 6 meldet den Skill als vorhanden.
+- **Entscheidung** Kein `opencode-okf`-Plugin: es erzwingt `## YYYY-MM-DD` ohne Titel und widerspricht damit `AGENTS.md` (33 Fehlalarme).
+- **Status** QMD-CLI 2.9.0 mit Modell-Cache; Skill-Frontmatter von `okf-knowledge-base`, `qmd-wissenssuche` und `graphify` valide. Keine Änderung an Projekt-Features oder Aufgaben.
+
 ## 2026-12-12: Tooling — QMD- und Graphify-Regeln in AGENTS.md, Setup-Skript und Verify-Abschnitte
 
 - **Update** Die installierten Werkzeuge sind jetzt verbindlich verdrahtet: `AGENTS.md` hat die Abschnitte „Wissenssuche (QMD)" (erst suchen, dann gezielt lesen; `tools/qmd_wissen.py`) und „Code-Navigation (Graphify)" (Graph nur bei vorhandenem `graphify-out/graph.json`; `query`/`path`/`explain`/`def`/`callers`/`outline`, `DATEI:NAME` bei Mehrdeutigkeit, `--update` nach Code-Änderungen, `rg` als Fallback).
