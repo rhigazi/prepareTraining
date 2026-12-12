@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)](a32-bc-dosierung-stake-hebel-reward-sweep.md) — **offen** (angenommen; Planung läuft — Umsetzung erst nach Freigabe durch die Projektleitung)
+* [A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)](a32-bc-dosierung-stake-hebel-reward-sweep.md) — **geplant** (Planung abgeschlossen — P0–P8, T1–T23; Umsetzung erst nach Freigabe)
 * [A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](a31-c1-auswertung-test-oot-uebernahme.md) — **offen** (Freigabe erteilt `freigabe: true` = Gate 1 Auswertung; Planung läuft — Übernahme nach `rl_trader/` nur mit gesondertem Gate 2, geschlossen)
 * [A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](a30-ko-dauer-je-hebel-zeit-bis-knockout.md) — **in Umsetzung** (Freigabe durch Projektleitung in der App gesetzt; `coder` startet P1+P2 parallel)
 * [A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](a29-strategie-verhaeltnis-optimierung-reporting.md) — **zur Abnahme** (alle Pakete 1–8 abgeschlossen, Tester PASS 232 Tests; C1 val-Sieger je TF; Bericht vollständig `35a5c72` — Abnahme durch Projektleitung ausstehend)

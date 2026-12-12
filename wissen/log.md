@@ -1,3 +1,9 @@
+## 2026-12-12: A32 — Planung abgeschlossen, auf `geplant` gesetzt (Freigabe ausstehend)
+
+- **Plan (planner):** TDD-Plan P0–P8 mit T1–T23 in der Aufgaben-Datei geschärft (Codebelege §1, Referenz/Stop-Regeln §2, gestaffelte Kandidatenmatrix §3 mit 48 neuen Läufen, Befehlsmuster/Run-Namen und Bericht/Grafik §5, Konflikte §6); als belegte Lücken ausgewiesen: `--trade-penalty` No-Op im KO-Pfad (kein OFAT unter `--env ko`), `--mid-target-exit` nur protokollierend, Stake-OFAT bündelt Ökonomie + Reward-Skale, `high_lev_ko_penalty` erst ab Hebel ≥ 60.
+- **Entscheidungen:** D1–D5 nach Planner-Empfehlung per Eintrag 2026-12-12 im Entscheidungslog entschieden (`v8b`, `trade_penalty`-Ausschluss, gestaffelt 48 statt ~144, Screening 60, Hebel {22,30}/{60,80}/{30}); D6 Freigabe nur Projektleitung, offen.
+- **Status:** `geplant`, Phase `2 Planung`; `freigabe` weiterhin **nicht** gesetzt (fail-closed) — Umsetzung erst nach `freigabe: true` durch die Projektleitung. Keine Läufe ausgeführt, kein Code geändert.
+
 ## 2026-12-12: A31 — Freigabe erteilt (Gate 1), Planung läuft
 
 - **Freigabe:** Projektleitung setzte `freigabe: true` über den Menschen-Kanal; keine Wellenzuordnung → Aufgaben-Gate erfüllt. **Gate 2 (Übernahme nach `rl_trader/`) bleibt geschlossen** — gesonderte Freigabe erforderlich.

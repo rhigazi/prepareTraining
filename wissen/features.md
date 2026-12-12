@@ -23,7 +23,7 @@ tags: [features, steuerung]
 * [Experiment V9: Gezielte KO-/Gebühren-Begrenzung bei NVDA, GOOG und V](features/f19-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität **hoch** · [A26](aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md) (Welle 1 / V9; Umsetzung erst nach Freigabe)
 * [KO-Dauer je Hebel — Zeit bis zum Knockout über alle Zeitrahmen](features/f23-ko-dauer-je-hebel.md) — offen · Priorität **hoch** · [A30](aufgaben/a30-ko-dauer-je-hebel-zeit-bis-knockout.md) (Umsetzung erst nach Freigabe)
 * [Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](features/f24-c1-test-oot-auswertung.md) — offen · Priorität **hoch** · [A31](aufgaben/a31-c1-auswertung-test-oot-uebernahme.md) (Folge zu A29; Übernahme nur mit Gate 2)
-* [BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte](features/f25-bc-dosierung-stake-hebel-reward-sweep.md) — offen · Priorität **hoch** · [A32](aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md) (Lücken aus A28 Stufe 2/A29; Umsetzung erst nach Freigabe)
+* [BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte](features/f25-bc-dosierung-stake-hebel-reward-sweep.md) — offen · Priorität **hoch** · [A32](aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md) (Lücken aus A28 Stufe 2/A29; Planung abgeschlossen, Umsetzung erst nach Freigabe)
 
 # Umgesetzte Features
 
