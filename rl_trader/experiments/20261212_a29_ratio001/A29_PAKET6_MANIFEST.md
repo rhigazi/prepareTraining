@@ -392,3 +392,84 @@ Neue Hashes der 14 hinzugekommenen (a28t) Dateien:
 - Einzige formale Abweichung: Abschnitt 5/6/7 wurden wie vorgesehen erst nach den Läufen ergänzt; Abschnitt 4 (Hashes VORHER) und alle Kommandos/Parameter unverändert belassen. Die Platzhalterzeile zu Abschnitt 5 wurde durch diesen Anhang ersetzt.
 - Parallelbetrieb: fremde `a28t_*`-Schreibzugriffe ins Original-`runs/` während des A29-Fensters (s. Abschnitt 6) — kein A29-Einfluss, dokumentiert statt ignoriert.
 - Frontmatter der Aufgaben-Datei wurde nicht geändert (nur gelesen).
+
+## 8. Wiederherstellung der verlorenen A29-C1-Läufe (2026-12-12, exakte Replikation §2)
+
+- **Zweck/Auftrag:** Wiederherstellung der verlorenen C1-Trainingsläufe durch exakte Replikation der vorregistrierten Kommandos aus Abschnitt 2. Keine Parameteränderung, keine neue Auswahl. Additiv C0 wurde NICHT neu gefahren (`runs/a29_c0_1h`, `runs/a29_c0_15m` existieren nicht).
+- **Arbeitsverzeichnis:** `rl_trader/experiments/20261212_a29_ratio001/`; Schreibzugriffe nur in `runs/`, `reports/` und diesem Manifest-Abschnitt 8. Keine Codeänderung, kein Commit (macht PM), keine Frontmatter-Änderung in `wissen/`.
+- **Datum/Zeitfenster (UTC):** 2026-12-12T14:08:38Z (Sicherung) bis 2026-12-12T14:37:51Z (Generator-Ende).
+
+### 8.1 Sicherung der committeten Reports (vor Smoke)
+
+| Datei | SHA-256 (committet = Backup = regeneriert) | Bytes |
+|---|---|---:|
+| `reports/a29_report.md` | `cbcb9ba9b96d318675f7e4838a3e44da65c8021f1add1e853732cfef2b7bdf7a` | 6071 |
+| `reports/a29_comparison.png` | `e7582bf536e77da4b96a84f763c4aa966f5d7c81b216f105e7250dcd5de11a18` | 328663 |
+
+Backup-Kopien: `runs/restore_backup_committed/a29_report.md`, `runs/restore_backup_committed/a29_comparison.png` (SHA-256 identisch zu oben). Vor den Hauptläufen geprüft: `runs/a29_c1_1h` und `runs/a29_c1_15m` existierten nicht (kein `--allow-run-overwrite` verwendet).
+
+### 8.2 Ausgeführte Kommandos, Zeiten, Exit-Codes (exakt §2, sequenziell)
+
+Smoke §2.1 (ohne `--a29-ratio`, je 1 Iteration):
+
+```bash
+python3 train_rl.py --profile ml4t --env ko --mid-mode v6 --mid-target-exit --mr-only --position-size 200 --trade-fee 10 --initial-cash 10000 --iterations 1 --seed 42 --oot-tickers AAPL,AMZN --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 --timeframes 1Hour --run-name a29_smoke_p6_1h
+python3 train_rl.py --profile ml4t --env ko --mid-mode v6 --mid-target-exit --mr-only --position-size 200 --trade-fee 10 --initial-cash 10000 --iterations 1 --seed 42 --oot-tickers AAPL,AMZN --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 --timeframes 15Min --run-name a29_smoke_p6_15m
+```
+
+Hauptläufe C1 §2.3 (mit `--a29-ratio`, 100 Iterationen, sonst keine weiteren Flags):
+
+```bash
+python3 train_rl.py --profile ml4t --env ko --mid-mode v6 --mid-target-exit --mr-only --position-size 200 --trade-fee 10 --initial-cash 10000 --iterations 100 --seed 42 --oot-tickers AAPL,AMZN --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 --a29-ratio --timeframes 1Hour --run-name a29_c1_1h
+python3 train_rl.py --profile ml4t --env ko --mid-mode v6 --mid-target-exit --mr-only --position-size 200 --trade-fee 10 --initial-cash 10000 --iterations 100 --seed 42 --oot-tickers AAPL,AMZN --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 --a29-ratio --timeframes 15Min --run-name a29_c1_15m
+```
+
+Eval §2.4 nur C1:
+
+```bash
+python3 eval_rl.py --run-name a29_c1_1h --splits val,test,oot
+python3 eval_rl.py --run-name a29_c1_15m --splits val,test,oot
+```
+
+Generator §2.5 nur bei Match (s. 8.4), nur C1-Paar mit expliziten `--eval-dir`:
+
+```bash
+python3 generate_a29_report.py --eval-dir runs/a29_c1_1h/eval --eval-dir runs/a29_c1_15m/eval --out-md reports/a29_report.md --out-png reports/a29_comparison.png
+```
+
+| Lauf | Start (UTC) | Ende (UTC) | Real-Dauer | Train-`elapsed_sec` / Log-`Done` | Eval-Dauer (Log) | Exit | obs_dim | a29_ratio |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| `a29_smoke_p6_1h` | 2026-12-12T14:08:49Z | 2026-12-12T14:09:43Z | 54.5 s | 46.8 s | — | 0 | 68 | False |
+| `a29_smoke_p6_15m` | 2026-12-12T14:09:45Z | 2026-12-12T14:10:38Z | 53.1 s | 43.6 s | — | 0 | 68 | False |
+| `a29_c1_1h` (Train) | 2026-12-12T14:10:43Z | 2026-12-12T14:20:40Z | 597.3 s | 588.6 s | — | 0 | 76 | True |
+| `a29_c1_15m` (Train) | 2026-12-12T14:20:45Z | 2026-12-12T14:33:26Z | 761.1 s | 745.2 s | — | 0 | 76 | True |
+| `a29_c1_1h` (Eval) | 2026-12-12T14:33:29Z | 2026-12-12T14:35:31Z | 122.6 s | — | 105.2 s | 0 | 76 | True |
+| `a29_c1_15m` (Eval) | 2026-12-12T14:35:31Z | 2026-12-12T14:37:30Z | 118.4 s | — | 96.7 s | 0 | 76 | True |
+| Generator §2.5 | 2026-12-12T14:37:47Z | 2026-12-12T14:37:51Z | 4.3 s | — | — | 0 | — | — |
+
+Hinweis Dauer: C1-15m-Train fiel mit 745.2 s (`elapsed_sec`) länger aus als die alte Messung in §5.0 (532.5 s); Parameter/Kommando unverändert, kein Eingriff.
+
+Erzeugte Artefakte je Hauptlauf: `checkpoint.pt`, `train_meta.json`, `learning_curve.csv`, `learning_curve.png`, `training_run.log`, `eval/` mit je 40 Dateien (gesamt 80 Eval-Dateien für C1-1h + C1-15m).
+
+### 8.3 Abgleich je Split (Soll §5.1 vs. Ist `eval_metrics.json`, Agent `rl_agent`)
+
+Zähler exakt, USD auf 0.01 gerundet. Alle geprüften Kernaggregate (Netto/Gross/Fees, Trades closed/open, Win, KO, Mid-Exits, Ø Hold, MeanMaxDD) stimmen überein:
+
+| Lauf | Split | Netto $ Ist | Netto $ Soll §5.1 | Gross $ Ist/Soll | Fees $ Ist/Soll | Trades Ist/Soll | Match |
+|---|---|---:|---:|---:|---:|---|---|
+| `a29_c1_1h` | val | 2146.69 | 2146.69 | 2856.69 / 2856.69 | 710.00 / 710.00 | 42 (38/4) / 42 (38/4) | ja |
+| `a29_c1_1h` | test | 14.50 | 14.50 | 754.50 / 754.50 | 740.00 / 740.00 | 49 (48/1) / 49 (48/1) | ja |
+| `a29_c1_1h` | oot | 3209.00 | 3209.00 | 4229.00 / 4229.00 | 1020.00 / 1020.00 | 67 (67/0) / 67 (67/0) | ja |
+| `a29_c1_15m` | val | -349.18 | -349.18 | 500.82 / 500.82 | 850.00 / 850.00 | 46 (41/5) / 46 (41/5) | ja |
+| `a29_c1_15m` | test | -623.34 | -623.34 | 16.66 / 16.66 | 640.00 / 640.00 | 36 (32/4) / 36 (32/4) | ja |
+| `a29_c1_15m` | oot | -82.24 | -82.24 | 947.76 / 947.76 | 1030.00 / 1030.00 | 57 (55/2) / 57 (55/2) | ja |
+
+Zusätzlich geprüft ohne Differenz: Win-Raten (1h val/test/oot 0.476/0.327/0.328; 15m 0.413/0.389/0.474), KO-Zahlen (13/24/32 bzw. 7/8/11), Mid-Exits (16/13/20 bzw. 15/9/21), Ø Hold und MeanMaxDD lt. §5.1. Die TF-Tabellen des committeten `reports/a29_report.md` (gerundete USD) entsprechen ebenfalls diesen Ist-Werten.
+
+**Ergebnis Abgleich: MATCH ja (alle 6 Split-Aggregate exakt).**
+
+### 8.4 Generator-Ergebnis
+
+- Da Match: Generator §2.5 ausgeführt, Exit 0, Ausgabe „Vollständig: True | Fehlstellen: 0“, „3 Panels, 300 DPI“.
+- Regeneriert vs. Backup `runs/restore_backup_committed/`: `a29_report.md` byte-identisch (MD-Diff leer, SHA-256 `cbcb9ba9b96d318675f7e4838a3e44da65c8021f1add1e853732cfef2b7bdf7a`, 6071 Byte); `a29_comparison.png` byte-identisch (SHA-256 `e7582bf536e77da4b96a84f763c4aa966f5d7c81b216f105e7250dcd5de11a18`, 328663 Byte, 4800×1350 px, DPI 299.9994 ≈300).
+- Abweichung: keine. Keine Parameteränderung, keine neue Auswahl, C0 nicht neu gefahren.
