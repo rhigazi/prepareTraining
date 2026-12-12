@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A31 angelegt — C1-Auswertung test/oot, Übernahme nur mit Gate 2
+
+**Entscheidung:** Die Folge-Aufgabe zu A29 wird als **A31** angelegt (A30 ist bereits die KO-Dauer-Aufgabe): diagnostische Auswertung der eingefrorenen C1-Läufe (`a29_c1_1h`/`a29_c1_15m`) auf `test`/`oot` (AAPL+AMZN) je Timeframe/Ticker inkl. Diagnose der 100-%-80x-/0-BE-Auffälligkeiten und aktualisiertem Bericht/Grafik im A29-Baum. Die Übernahme der Baum-Module nach `rl_trader/` ist ein **gesondertes Gate 2** (ausdrückliche PM-/Projektleitungs-Freigabe im Entscheidungslog + Kollisionsfreiheitsprüfung zu A26/A28/A30) und wird durch die A31-Aufgaben-Freigabe nicht abgedeckt. Keine neuen Läufe, keine Auswahl nach test/oot, keine erfundenen Werte.
+
+**Begründung:** A29 ist methodisch abgeschlossen (zur Abnahme); die test/oot-Diagnose ist die von der Projektleitung gewünschte Vertiefung der Paket-6-Auffälligkeiten, ohne die eingefrorenen Läufe zu verändern. Die Trennung der Gates verhindert eine versehentliche Übernahme in die gemeinsamen Module während laufender A26/A28-Arbeiten.
+
+**Auswirkung:** A31 steht auf `offen`/`1 Konzeption`; als Nächstes folgt die TDD-Planung durch den `planner`, danach `geplant`. Anlage wird sofort committet/gepusht. Telegram-Konfiguration (`config.json`) fehlt → Meldung im Chat.
+
 ## 2026-12-12: A29 — Paket 6 Hauptläufe vorregistriert (C0/C1 je Timeframe)
 
 **Entscheidung:** Nach Re-Review (freigegeben) und Re-Test (232 passed) startet Paket 6 im isolierten Baum mit vorab fixierten Parametern: **C0** = `v6_mid_base` ohne `--a29-ratio` (Basiskontrolle), **C1** = mit `--a29-ratio`, je getrennt für `1Hour` und `15Min` (4 Trainingsläufe, 100 Iterationen, Seed 42, Profil `ml4t`, 200 $ Einsatz, 10 $/Order, `--env ko --mid-mode v6 --mid-target-exit --mr-only`, BC-Warmstart `--bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5` wie die handelnden Referenz-Runs, OOT-Ticker AAPL+AMZN). Evaluation je Lauf für `val,test,oot`; die C0-vs.-C1-Einordnung erfolgt ausschließlich über `val`, Test/OOT werden nur final berichtet und steuern keine Auswahl. Für den Pflichtbericht (Generator) werden ausschließlich die eingefrorenen C1-Finalläufe je Timeframe übergeben (kein Summieren gleicher TFs aus C0+C1). Vorher Hash-Gegenprobe der bestehenden Runs (R29.07) und Smoke je Timeframe (R29.01); exakte Kommandos werden vor Laufbeginn in `A29_PAKET6_MANIFEST.md` im Baum festgehalten.

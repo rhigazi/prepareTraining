@@ -1,3 +1,9 @@
+## 2026-12-12: A31 — Folge-Aufgabe zu A29 angelegt (C1-Auswertung test/oot, Freigabe ausstehend)
+
+- **Anlage:** A31 auf Anweisung der Projektleitung angenommen (A30 war bereits vergeben: KO-Dauer). Inhalt: Auswertung der eingefrorenen C1-Läufe (`a29_c1_1h`/`a29_c1_15m`) auf `test`/`oot` (AAPL, AMZN) je Timeframe/Ticker, Diagnose 100 % 80x / 0 BE-Stops (AAPL vs. AMZN, NVDA/GOOG/V), aktualisierter A29-Bericht + 300-DPI-Grafik mit den 4 Pflichtbausteinen.
+- **Gates:** Gate 1 = A31-Freigabe (fehlt, fail-closed) für die Auswertung; Gate 2 = gesonderte Freigabe für jede Übernahme nach `rl_trader/` (wird nicht mit erteilt). Keine neuen Läufe, Bestandsschutz inkl. P0-Golden.
+- **Status:** `offen`, Phase `1 Konzeption`; Planung durch `planner` folgt. Telegram-Konfiguration (`config.json`) fehlt → Meldung im Chat.
+
 ## 2026-12-12: A30 — Pakete P3+P4 abgeschlossen (Aggregation + Kaplan-Meier), P5 gestartet
 
 - **P3 (coder):** `ko_aggregate.py` + Tests T30.21–T30.25 (5 OK); Summary-Ebenen Primär (24) / je Ticker (216) / gepoolt Kerzen (8) mit Feld-Konstanten (`PRIMARY_FIELDS` etc.), Anteilen mit Nenner `n_einstiege` und KO-only-Lagewerten (`None` bei `n_ko=0` bzw. gepoolten Minuten).

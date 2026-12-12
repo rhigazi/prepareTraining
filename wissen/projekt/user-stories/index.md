@@ -11,6 +11,7 @@ Vom Projektmanager aus den Anforderungen abgeleitet. Je Story eine Datei (`type:
 * [US-5: Experiment V9 — Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](us-5-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität hoch
 * [US-7: RL Mean-Reversion & systematische Parameter-Suche](us-7-rl-mean-reversion-parameter-suche.md) — offen · Priorität hoch
 * [US-8: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](us-8-strategie-verhaeltnis-optimierung-reporting.md) — offen · Priorität hoch
+* [US-10: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](us-10-c1-auswertung-test-oot.md) — offen · Priorität hoch
 * [US-9: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](us-9-ko-dauer-je-hebel-zeit-bis-knockout.md) — offen · Priorität hoch
 
 # Umgesetzte User Stories
