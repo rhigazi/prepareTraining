@@ -1,3 +1,10 @@
+## 2026-12-12: A29 — Paket 6/8 abgeschlossen, zur Abnahme vorgelegt
+
+- **Paket 6:** 4 Hauptläufe (C0/C1 × 1Hour/15Min, 100 Iterationen, Seed 42, BC-Warmstart, OOT AAPL+AMZN) Exit 0, kein Flat-Kollaps; Auswahl nur über `val`: C1 (Ratio an) gewinnt je TF (1Hour +2146.69 vs. +2060.08 $; 15Min −349.18 vs. −465.76 $). Test/OOT gemischt (OOT zugunsten C0), ohne Gegensteuerung dokumentiert. Scheine überall 100 % 80x, BE-Stops 0.
+- **Paket 8:** Tester PASS (232 Tests, 40 Eval-Dateien je Lauf, Manifest-Werte exakt, Generator `Vollständig: True` Exit 0, PNG 4800×1350 @ ~300 DPI, Hash-Probe 122/122 Bestandsdateien unverändert). Manifest+Reports committet: `35a5c72`; Run-Artefakte gitignored im Baum.
+- **Status:** `zur Abnahme` — Abnahme durch die Projektleitung ausstehend. Zurückkopieren der Baum-Module nach `rl_trader/` ist eine gesonderte Entscheidung (nicht Teil von A29).
+- **Meldung:** Telegram-Konfiguration (`config.json`) fehlt → Status im Chat.
+
 ## 2026-12-12: A29 — Re-Review/Re-Test PASS, Paket 6 Hauptläufe gestartet
 
 - **Re-Review:** Alle K1/K2/M1–M5/G1–G3-Befunde geschlossen → freigegeben für Pakete 1–5/7 (nur Kosmetik-Reste).

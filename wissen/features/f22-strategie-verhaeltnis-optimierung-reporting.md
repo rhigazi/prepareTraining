@@ -2,7 +2,7 @@
 type: Feature
 title: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik
 description: RL-Lauf auf Basis von v6_mid_base, der kausale Verhältnisgrößen im State nutzt (KO-Puffer/ATR, Restweg zu Mitte/SMA-Cross zu PnL/Gebühren, Haltedauer, Drawdown), Ziel-Exits an Mitte/SMA-Cross lernt und getrennt nach 1Hour/15Min sowie Out-of-Ticker (AAPL + weiterer Ticker) mit Pflicht-Reporting (a29_report.md + 3-Panel-Grafik, 300 DPI) ausgewertet wird.
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 
