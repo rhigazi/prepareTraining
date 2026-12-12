@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](a29-strategie-verhaeltnis-optimierung-reporting.md) — **geplant** (Planung abgeschlossen: 8 Pakete, 35 Testfälle T29.* + R29.*; Freigabe erteilt `freigabe: true`, keine Welle — Coder-Start sequenziell nach A28 wegen gleicher Dateien)
+* [A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](a29-strategie-verhaeltnis-optimierung-reporting.md) — **in Umsetzung** (isolierter Baum `rl_trader/experiments/20261212_a29_ratio001/`; `coder` startet Paket 1 — gemeinsame Module bleiben unberührt)
 * [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **in Umsetzung** (Stufe-1-Sweep `baseline`, vorregistriert; Auswahl nur über Validation, Test/OOT erst final)
 * [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)
 

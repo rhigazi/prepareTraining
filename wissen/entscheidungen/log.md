@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A29 — Umsetzungsstart im isolierten Baum (Serien-Gate durch Isolation ersetzt)
+
+**Entscheidung:** Auf ausdrückliche Anweisung der Projektleitung läuft A29 in einem **eigenen Verzeichnisbaum** `rl_trader/experiments/20261212_a29_ratio001/`: Die benötigten Dateien (`env.py`, `train_rl.py`, `eval_rl.py` inkl. lokaler Imports wie `mid_targets.py`, Test-Helfer) werden dorthin **kopiert**; alle Änderungen, Läufe (`runs/a29_*`), Reports (`reports/a29_report.md`, `a29_comparison.png`) bleiben im Baum. Die gemeinsamen Originalmodule werden nicht verändert (per Git-Status zu belegen) — damit ersetzt die Isolation das Serien-Gate zu A28/A26, und der `coder` startet sofort. Ein späteres Zurückkopieren in die gemeinsamen Module entscheidet der PM erst nach Review/Test.
+
+**Begründung:** Die Isolation verhindert Konflikte mit dem laufenden A28-Sweep und der geplanten A26-Umsetzung; die Planungsreihenfolge (Paket 1 → 8) und alle Testfälle T29.*/R29.* gelten im Baum unverändert, nur die Pfade liegen unter dem Baum.
+
+**Auswirkung:** A29 steht auf `in Umsetzung`/`4 Umsetzung`; der `coder` legt den Baum an, kopiert die Dateien, setzt Paket 1 (Daten-Guard) und danach die Pakete 2–5/7 per TDD um; Hauptläufe (Paket 6) erst nach PM-Beauftragung nach Review/Test. Originale `rl_trader/*.py`, A28-Bäume und bestehende Runs bleiben unberührt.
+
 ## 2026-12-12: A29 — Planung abgeschlossen (OOT=AMZN, Quelle ml4t_tol2, Serien-Gate)
 
 **Entscheidung:** Die `planner`-Planung für A29 (8 sequenzielle TDD-Pakete, 35 neue Testfälle T29.01–T29.65 + 7 Laufchecks R29.01–R29.07) wird übernommen. Festlegungen: Kein A29-Preset/Schwellenbestand im Repo (0 Treffer) → opt-in Ratio-Block (+8) statt neuer fester Schwellen; ml4t-Datenquelle ist `runs/eval_3ways/_data/ml4t_tol2/` (18/18 Spalten, 9 Ticker × 1Hour/15Min) — `prepared_data/*_15Min*` (nur 2/18) ist keine ml4t-Quelle, Paket 1 sichert das fail-closed; zweiter OOT-Ticker neben AAPL ist **AMZN** (nur Datenverfügbarkeit, Fallback alphabetisch). A29 steht auf `geplant`/`2 Planung` mit `freigabe: true`; der Coder-Start erfolgt erst sequenziell, wenn A28/A26 keine gemeinsamen Dateien (`env.py`, `train_rl.py`, `eval_rl.py`) mehr berühren.

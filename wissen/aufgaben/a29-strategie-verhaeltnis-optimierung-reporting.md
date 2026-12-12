@@ -2,14 +2,14 @@
 type: Task
 title: 'A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik'
 description: 'RL-Aufgabe auf Basis von v6_mid_base (ml4t, 200 $, 10 $/Order, --mid-mode v6 --mid-target-exit --mr-only): kausale Verhältnis-Features im State (KO-Puffer/ATR, Restweg zu Mitte/SMA-Cross zu PnL/Gebühren, Haltedauer, Drawdown), Schein-Wahl 22x/30x/60x/80x, getrennte Auswertung 1Hour vs. 15Min und Out-of-Ticker (AAPL + weiterer Ticker), Pflicht-Reporting a29_report.md + a29_comparison.png (300 DPI) unter rl_trader/runs/a29_*.'
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-8-strategie-verhaeltnis-optimierung-reporting.md
 feature: /features/f22-strategie-verhaeltnis-optimierung-reporting.md
 owner: ai
-aktuell: "PM: Planung abgeschlossen (8 Pakete, 35 Testfälle), Freigabe erteilt; Coder-Start sequenziell nach A28 (Serien-Gate)"
+aktuell: "coder: Umsetzung im isolierten Baum rl_trader/experiments/20261212_a29_ratio001/ (Paket 1 Daten-Guard, dann Pakete 2–5/7 TDD)"
 freigabe: true
 ---
 

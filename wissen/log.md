@@ -1,3 +1,9 @@
+## 2026-12-12: A29 — Umsetzung gestartet (isolierter Baum, Coder beauftragt)
+
+- **Anweisung:** A29 in eigenem Verzeichnisbaum mit kopierten Dateien umsetzen und sofort starten.
+- **Baum:** `rl_trader/experiments/20261212_a29_ratio001/` — Kopien von `env.py`/`train_rl.py`/`eval_rl.py` (+ lokale Imports/Test-Helfer); Originale und A28-Bäume unberührt. Läufe/Reports im Baum (`runs/a29_*`, `reports/`).
+- **Status:** `in Umsetzung`, Phase `4 Umsetzung`, `freigabe: true`; Serien-Gate durch Isolation ersetzt (Entscheidungslog). `coder` beginnt mit Paket 1 (Daten-Guard, T29.01–T29.04), dann Pakete 2–5/7 per TDD; Hauptläufe (Paket 6) erst nach Review/Test und gesonderter PM-Beauftragung.
+
 ## 2026-12-12: A29 — Planung abgeschlossen, auf `geplant` gesetzt
 
 - **Plan:** 8 sequenzielle TDD-Pakete (Dateninventur/Guard → Ratio-Features → Schein/Reward → Train-Wiring/Smoke → Eval-Aggregate → Läufe 1Hour/15Min+OOT → Reporting → Abnahme), 35 Testfälle T29.* + 7 Checks R29.* in der Aufgaben-Datei.
