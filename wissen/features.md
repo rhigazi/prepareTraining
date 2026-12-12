@@ -18,7 +18,6 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [Einheitliches Modell für Projekt-Subagenten](features/f20-subagenten-modell.md) — offen · Priorität **mittel** · [A27](aufgaben/a27-subagenten-auf-gpt-6-luna-umstellen.md)
 * [Experiment V9: Gezielte KO-/Gebühren-Begrenzung bei NVDA, GOOG und V](features/f19-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität **hoch** · [A26](aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md) (Welle 1 / V9; Umsetzung erst nach Freigabe)
 
 # Umgesetzte Features
@@ -41,3 +40,4 @@ tags: [features, steuerung]
 * [Experiment V8A: Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](features/f16-experiment-v8a-mr-ko-gate-risiko-zyklus.md) — umgesetzt · Priorität **hoch** · [A23](aufgaben/a23-v8a-mr-ko-gate-risiko-zyklus.md) (nachtestsgeprüft: A23.T1–T22 22 passed, Suite 192/0, Commit `149916e`)
 * [Experiment V8B: Späterer/Moderaterer Break-Even- & Trailing-Schutz](features/f17-experiment-v8b-spaeterer-be-trail.md) — umgesetzt · Priorität **hoch** · [A24](aufgaben/a24-v8b-spaeterer-be-trail.md)
 * [Experiment V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](features/f18-experiment-v8c-kombinierter-lauf.md) — umgesetzt · Priorität **hoch** · [A25](aufgaben/a25-v8c-kombinierter-lauf.md) (Run `v8c_v6mid_1h`: Test −1.85 % / −1483.45 $, OOT +6.92 % / +691.52 $; V8C≡V8 handelsmetrisch, nur `risk_cycle`-Diagnose ergänzt; 192 passed / 0 failed; Beleg `5afb032`)
+* [Einheitliches Modell für Projekt-Subagenten](features/f20-subagenten-modell.md) — umgesetzt · Priorität **mittel** · [A27](aufgaben/a27-subagenten-auf-gpt-6-luna-umstellen.md)

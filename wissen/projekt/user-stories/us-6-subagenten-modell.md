@@ -2,7 +2,7 @@
 type: User Story
 title: "US-6: Einheitliches Modell für Projekt-Subagenten"
 description: Die fünf projektdefinierten Subagenten verwenden das gewünschte OpenCode-Modell.
-story_status: offen
+story_status: umgesetzt
 priority: mittel
 ---
 

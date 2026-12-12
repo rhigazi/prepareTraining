@@ -4,7 +4,6 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A27: Subagenten auf gpt-6-luna umstellen](a27-subagenten-auf-gpt-6-luna-umstellen.md) — **offen** (Planung ausstehend; Umsetzung erst nach Aufgaben- und gegebenenfalls Wellen-Freigabe)
 * [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)
 
 
@@ -13,6 +12,8 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 *Noch keine.*
 
 # Abgeschlossene Aufgaben
+
+* [A27: Subagenten auf gpt-6-luna umstellen](a27-subagenten-auf-gpt-6-luna-umstellen.md) — **abgeschlossen** (T1–T4/T6 bestanden; `definitions/verify.sh` erfolgreich; Commit `f65d9c3`; T8 optional, nicht ausgeführt)
 
 * [A25: V8C: Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail](a25-v8c-kombinierter-lauf.md) — **abgeschlossen** (Run `v8c_v6mid_1h`: Test −1.85 % / −1483.45 $ / MaxDD 4.10 %, Val +0.85 % / +683 $, OOT-AAPL +6.92 % / +691.52 $; Review A25.002–005 freigegeben; 192 passed, 0 failed; Belege `f460719`, `03dad9a`, `531f025`, `5afb032`. Befund: Handelsmetriken identisch zu V8, V8C ergänzt nur die `risk_cycle`-Diagnose.)
 

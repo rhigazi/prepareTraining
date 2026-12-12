@@ -8,7 +8,7 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Begründung:** Die Modellwahl der Subagenten steht separat in `.opencode/agents/*.md`; die Anfrage bezieht sich auf die Subagenten, nicht auf den Hauptagenten.
 
-**Auswirkung:** A27 und F20 sind erfasst. **Keine Freigabe gesetzt**; Umsetzung erst nach Planung und ausdrücklicher Menschen-Freigabe über den vorgesehenen Freigabe-Kanal.
+**Auswirkung:** A27 und F20 sind umgesetzt und A27 nach Review/Test abgeschlossen (Commit `f65d9c3`). Die Projektleitung setzte nach abgeschlossener Planung `freigabe: true`. **Nachtrag:** A27.T6 prüft den Konfigurations-Diff der sechs A27-U1-Dateien separat; die zugehörige Aufgabendokumentation in `wissen/aufgaben/` ist erwarteter Prozessnachweis und zählt nicht zum Konfigurations-Diff.
 
 ## 2026-12-12: OKF-Skill global installiert, opencode-okf-Plugin abgelehnt
 

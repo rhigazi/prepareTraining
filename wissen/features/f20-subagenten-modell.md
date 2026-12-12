@@ -2,7 +2,7 @@
 type: Feature
 title: "F20: Einheitliches Modell für Projekt-Subagenten"
 description: Die fünf projektdefinierten Subagenten sind auf `opencode-go/gpt-6-luna` eingestellt.
-status: offen
+status: umgesetzt
 priority: mittel
 ---
 

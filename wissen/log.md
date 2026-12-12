@@ -1,3 +1,10 @@
+## 2026-12-12: A27 — Projekt-Subagenten auf gpt-6-luna umgestellt
+
+- **Ergebnis** F20 auf `umgesetzt` gesetzt: alle fünf projektdefinierten Subagenten verwenden `opencode-go/gpt-6-luna`; das Hauptagentmodell blieb unverändert. US-6 erfüllt.
+- **Verifikation** Tester: A27.T1–T4 PASS, T6 Scope-Abgrenzung PASS; `bash definitions/verify.sh .` erfolgreich, Abschnitt 2 bestätigt alle fünf Agentdateien. T7 bestätigt den vollständigen Endzustand ohne weitere offene Aufgabe mit Dateikonflikt; historische Einzelschritt-Atomarität ist durch den einzelnen A27-U1-Coder-Auftrag und den vollständigen finalen Diff belegt, aber unabhängig nur eingeschränkt rekonstruierbar.
+- **Abschluss** A27 nach Review und Test als abgeschlossen markiert; `duckdb-docs` global nicht installiert, nicht blockernd.
+- **Beleg** Commit `f65d9c3`.
+
 ## 2026-12-12: QMD-Embeddings aktiviert, OKF-Skill global installiert
 
 - **Update** QMD: `qmd pull` hat die drei Modelle geladen (embeddinggemma-300M, Query-Expansion-1.7B, Qwen3-Reranker-0.6B; ca. 2,2 GB unter `~/.cache/qmd/models`); `qmd embed` erzeugt die Vektoren für die 59 Wissensdokumente. Damit stehen hybride Suche und Reranking zur Verfügung (CPU-Modus).
