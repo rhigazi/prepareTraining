@@ -1,3 +1,71 @@
+## 2026-12-12: A32 P8-Sperre aufgehoben — Generator review-frei, Serie in S2
+
+- **Bestätigungs-Review:** `hlk`-Verschärfung + Ankerzähl-Gap bestätigt (Basis je TF aus geladenen Runs, Tier-1-S3-Priorität korrekt, §5-Basiszeile/Anhang tester-tauglich) — **Sperrvermerk GESCHLOSSEN**, Generator abschliessend review-frei (28 Tests PM-grün). Verbleibend nur die normale P8-Tester-Gegenprobe (hlk vs. Stufen-Doku, Panel-A/G-Sichtung).
+- **Serie:** S1 komplett, S2 Stake 50/100 je 1h fertig (`runs/a32_s2_stake*_ml4t_1h_s42`), Hebel-Teilmengen laufen; danach S3/S4/Bestätigung/Final durch den `experimenter`, dann `tester` P8.
+
+## 2026-12-12: A32 `hlk`-Verschärfung fertig — 28 Tests grün, Serie in S2
+
+- **Generator:** `hlk`-Status je TF aus Hebel*-Basis (voll → `missing`+Banner bei Fehlen, Teilmenge → bedingt mit Basis-Ausweis, unbestimmbar → `unresolved` fail-closed) + Ankerzähl-Gap (<4 Anker → Lücke/`incomplete`). Tests 22→28, PM-Nachlauf **28 passed**; nur Generator/Tests geändert. `reviewer` bestätigt die Sperr-Schließung knapp; P8-Tester-Gegenprobe gegen Stufen-Doku bleibt als zweite Absicherung.
+- **Serie:** S1 abgeschlossen (`s1_bc_summary.md` liegt vor), S2 folgt. Telegram-Status an Projektleitung.
+
+## 2026-12-12: A32 Kurz-Review FREIGEGEBEN MIT HINWEISEN — `hlk`-Verschärfung als P8-Sperre beauftragt
+
+- **Kurz-Review:** W1–W3/K1/K3/K4/H1/H3 bestätigt, echter Registry-Parser 4/4 Anker; Pool-Ausschluss ohne Meta fail-closed akzeptabel; Zwischenstand ehrlich `UNVOLLSTÄNDIG`. Einzige Sperre für die finale P8-Vollständigkeitsaussage: `hlk` nicht ausnahmslos bedingt führen.
+- **PM:** `coder` verschärft `hlk` per Code (volle Hebel*-Basis → fehlendes `hlk` = `missing`+Banner; Teilbasis → bedingt; Basis unbestimmbar → `unresolved`) + Ankerzähl-Gap (<4 geparste Anker → Gap); P8-Tester prüft `hlk` zusätzlich gegen die `experimenter`-Stufen-Doku, zählt §3-Ankerzeilen (=4), Panel-A/G-Sichtung. Serie läuft unverändert (S1/15Min).
+
+## 2026-12-12: A32 Generator-Nachbesserung fertig — 22 Tests grün, Kurz-Review läuft
+
+- **Coder-Rücklauf erledigt:** W1–W3 + K1–K4 + H1/H3 im Generator gefixt (Platzhalter-Auflösung/bedingt≠missing, Winner-Pool nur Screening Seed 42/60, §6 nur S4, `eval_final`-Gaps im Banner, Ankerwerte in MD/Panel A, Exit-Mismatch/`n/a (fehlt)`/korruptes-JSON-Lücken). Tests 7→22, PM-Nachlauf **22 passed**; nur Generator/Tests geändert, Serie/`runs/a32_*` unberührt.
+- **Parallel:** `experimenter` S1/1Hour fertig (bc0/2k/10k), 15Min läuft; `reviewer` Kurz-Bestätigung der Nachbesserung (inkl. Urteil zu „hlk immer bedingt“ + Pool-Konservativismus). Telegram-Status an Projektleitung gesendet.
+
+## 2026-12-12: Telegram freigegeben — Statusmeldungen an die Projektleitung
+
+- **Anweisung der Projektleitung (Chat):** „schick mir eine Telegram Message wenn du was brauchst, gib mir zwischendurch einen Status“ — damit ist die Nutzung der vorhandenen Konfiguration (`/content/config.json`, per `--config` an `tools/telegram_send.py`; `prepareTraining/config.json` fehlt weiterhin) freigegeben. Erste Status-Telegramm zur A32-Serie gesendet (Erfolg). Weiterhin offen: Blockierende Fragen/Entscheidungen und Meilensteine (Serienende, Testergebnis, Abnahme-Reife) per Telegram; Zwischenstände bei Phasenwechseln.
+- **A32-Stand zum Zeitpunkt:** `experimenter` in S1 (bc0/1h fertig+dokumentiert, bc2k/1h läuft), `coder`-Rücklauf (Review-Fix W1–W3) parallel.
+
+## 2026-12-12: A32-Review NACHBESSERUNG NÖTIG (Generator) — `coder`-Rücklauf parallel zur Serie
+
+- **Review (`reviewer`, lesend, PM-verifiziert):** Registry/Hashes/Inventur/Anker/Smoke ohne Befund. Generator-Befunde: W1 Platzhalter/bedingte Läufe ewig `missing` → falsches `UNVOLLSTÄNDIG`; W2 Gewinner-Pool ohne Filter (Smoke/C1 können gewinnen — im Zwischenbericht bereits der Fall); W3 §6 Profilvergleich ungefiltert; K1 fehlendes `eval_final` ohne Banner, K2 externe Ankerwerte fehlen in MD/PNG, K3 Exit-Probe ohne Bewertung/`cert_stats`-Nullen, K4 korruptes JSON = Traceback; H1/H3 Hinweise. 7 Tests grün.
+- **Rücklauf (`coder`):** Fix W1–W3 + K1–K4 + H1/H3 vor P8, nur Generator/Tests im A32-Baum, parallel zur unverändert laufenden `experimenter`-Serie (Rohdaten unberührt). H2 offen (folgenlos im vollständigen Endbericht).
+
+## 2026-12-12: A30 — Abnahme durch die Projektleitung, abgeschlossen
+
+- **Abnahme:** Projektleitung hat A30 abgenommen → `task_status: abgeschlossen`, Phase `8 Abgeschlossen`, `aktuell` geleert; F23 auf `umgesetzt`, Index-Eintrag nach „Abgeschlossene Aufgaben" verschoben. Commit `ed58c40` (P6+P7-Artefakte) war bereits gepusht.
+
+## 2026-12-12: A30 — P7 BESTANDEN (Abnahme-Nachrechnung), zur Abnahme vorgelegt
+
+- **P7 (tester):** Alle 7 Prüfpunkte BESTANDEN (Protokoll `reports/a30_acceptance.md`): Inventur 27/27 Hash-gleich; unabhängige Gegenmessung `AAPL_5Min` komplett (16.000) + `NVDA_1Hour`-Stichprobe (32), 0 Abweichungen; Summenprobe 24/24 exakt; Determinismus-Zweitlauf byte-identisch (7/7); Isolation Diff 0 Bytes auf `env.py`/`train_rl.py`/`eval_rl.py`.
+- **PM-Re-Baseline (B1/B2 erledigt):** Während P7 wurde der Report parallel überarbeitet — finale Fassung 298 Zeilen/4 Figuren (inkl. Median-Minuten) ist das Soll (SHA-256 `6a94cbcc…`); PM-Rerun byte-identisch, **43 Tests OK**. Der P6-Eintrag unten (293 Zeilen/3 Figuren) ist durch diese Fassung ersetzt.
+- **Status:** `zur Abnahme` (Phase 7) — Abnahme durch die Projektleitung ausstehend. Commit/Push nur der A30-Artefakte im Experimentbaum (parallele Session schreibt an A26/A31/A32/`wissen/` und wird nicht mit-committet); `a30_per_entry.csv` bleibt uncommitted (SHA-256 `0bfa4358…` im Protokoll).
+
+## 2026-12-12: A32 P0–P2 abgeschlossen — `experimenter`-Serie P3–P7 startet, Review parallel
+
+- **P0–P2 (`coder`, PM-geprüft):** Registry (49 Namen, 0 Duplikate), Modul-Hashes eingefroren + PM-Gegenprobe, Dateninventur je 27 CSVs, 4 A28-Anker-Dokus transkribiert (Checkpoints fehlen = Lücke, doku-basierte Anker per PM-Entscheid akzeptiert). Generator `make_a32_report.py`: T4–T8, 7 Tests grün (PM-Nachlauf bestätigt). P2: Suite-Bereinigungslauf 300 passed (Originalbefehl durch vorbestehende A29-Conftest-Kollision blockiert, als Baseline dokumentiert), Smoke `a32_smokeP2_ml4t_1h` exakt (BC 512, certs 22/30/60/80, n_actions 18), Overwrite-Guard + Bestandsschutz belegt.
+- **Start:** `experimenter` P3–P7 strikt sequenziell (S1 BC → S2 Stake/Hebel → S3 Reward-OFAT → S4 Profil → Bestätigung + `eval_final` nur Gewinner, 6-h-Stopp, Hash-Gate je Stufe); `reviewer` prüft parallel lesend den P1-Generator/die Registry. `assigned_to: experimenter`.
+
+## 2026-12-12: A31 — Gate-1-Auswertung abgeschlossen (Review+Tester PASS), zur Abnahme
+
+- **Umsetzung (coder, nur A29-Baum):** P1–P7 (Zellmatrix Split×TF×Ticker, Kennzahlenmatrix mit Quellen-Legende, Diagnosen 80x/BE + TF-Vergleich, 3-Panel-Grafik split-erweitert, Bericht mit 4 Pflichtbausteinen, Ausgabepfad-Guard) + Review-Rücklauf M1 (keine TF-Teilsummen) / M2 (A31-Plots nur C1) / G1 / G2 mit 5 Regressionstests. Baum-Suite **267 passed** (232 + 35 A31/R31), MD `2186026d…`, PNG `8cbc2f5e…` (4800×1350 @ ~300 DPI), 80/80 C1-eval-Hashes unverändert, keine `rl_trader/`-Schreibzugriffe (Gate 2 geschlossen, P8 nur Checkliste).
+- **Tester (Finalprüfung):** PASS — Suite 267, byte-identische Reproduktion in beiden Dir-Reihenfolgen, alle Zahlen-Stichproben Soll=Ist. Kern: test +14,50 $ (1H) / −623,34 $ (15M), oot +3.209,00 $ (1H) / −82,24 $ (15M); 80x 100 % + BE 0 in allen 18 test/oot-Zellen, AMZN-15Min-OOT −556,84 $ als einzige negative OOT-Zelle.
+- **Status:** A31 `zur Abnahme` (Abnahme Projektleitung ausstehend). Telegram-`config.json` fehlt → Meldung im Chat.
+
+## 2026-12-12: A32 gestartet — `coder` P0–P2, danach `experimenter`-Serie
+
+- **Freigabe:** `freigabe: true` der Projektleitung liegt in [A32](aufgaben/a32-bc-dosierung-stake-hebel-reward-sweep.md) vor (Startanweisung „starteA32"); PM setzt `in Umsetzung` / `4 Umsetzung`. Die KI hat `freigabe` nicht gesetzt.
+- **Beauftragung:** `coder` P0 (Registry/Hashes/Anker) → P1 (Berichtsgenerator TDD T4–T8) → P2 (Suite/Guard/Smoke T9–T12); erst bei Grün danach `experimenter` P3–P7 (S1–S4 + Bestätigung, nur Validation im Screening, final Test/OOT nur Gewinner, 6-h-Stopp-Regel). Alle Artefakte nur `rl_trader/experiments/20261212_a32_sweep001/` + `rl_trader/runs/a32_*`, Module `env.py`/`train_rl.py`/`eval_rl.py` bleiben unverändert.
+- Telegram-`config.json` fehlt im Projektroot → Statusmeldung im Chat.
+
+## 2026-12-12: A30 — Paket P6 abgeschlossen (Report/Grafiken), P7 läuft
+
+- **P6 (experimenter, vom PM nachgefahren):** `make_a30_report.py` (nur CSVs/Manifest, keine Neumessung) + `reports/a30_ko_report.md` (293 Zeilen) + 3 Grafiken @300 DPI (Überleben 6 Panels, Median-Kerzen, KO-Anteil). Kernzahlen mit Nennern: 5Min/Long 20x 7.336/18.000 KO (Median 508 Kerzen) vs. 50x 10.991/18.000 (173); Extrem 50x/1Hour/Short 17.116/18.000 = 95,09 % (Median 28 Kerzen); Short-KO-Anteil in allen 12 Hebel×TF-Paaren über Long. Abschnitt 5.1 (Projektleitungs-Nachtrag): Einordnung für A29-Ratio-Features/A32, keine 1:1-Übertragung (A30 20/30/40/50 vs. Scheine 22x/30x/60x/80x). Summenprobe 432.000 Zeilen/24 Gruppen OK, Report byte-identisch regeneriert, 39 Tests OK.
+- **Start:** P7 Abnahme-Nachrechnung an `tester` (unabhängige Gegenmessung an Realdateien, Summenprobe, Determinismus-Zweitlauf, Isolation) — Protokoll `reports/a30_acceptance.md`; Commit/Push des A30-Baums erst nach grünem P7.
+
+## 2026-12-12: A28 + A29 — Abnahme durch die Projektleitung
+
+- **A28:** `abgeschlossen` (Phase 8) — Sweep Stufe 2 abgeschlossen (1Hour `v8b`/`ml4t` Val +1,72 % / Test −0,59 % / OOT +20,23 %; 15Min negativ, keine Empfehlung, kein Profitnachweis). Folgelücken (BC-Dosierung, Stake/Hebel/Reward) → A32.
+- **A29:** `abgeschlossen` (Phase 8) — Pakete 1–8, Tester PASS 232 (`35a5c72`); die parallel laufende Tester-Nachprüfung war bei der Abnahme noch nicht abgeschlossen (Wiederöffnung bei Mangel vermerkt). Baum-Übernahme bleibt A31-Gate 2.
+- **Features/Index:** F21 auf `umgesetzt` (F22 bereits umgesetzt), Aufgabenindex angepasst. Kein Commit/Push in dieser Runde — parallele PM-Session schreibt uncommittet an A26/A31/A32; deren Stand wird hier nicht mit-committet.
+
 ## 2026-12-12: Projektleitungs-Hinweis Verhältnisse/Risiko — A29/A31/A32 zugeordnet, 4 Lücken vermerkt
 
 - **Zuordnung (PM-Prüfung):** State-Verhältnisse (KO-Puffer/ATR, Restweg vs. Gebühren/PnL, Haltedauer, Drawdown) → A29 (Baum, Gate-2-Übernahme offen); Hebel/Stake/Exit/Reward/BC-Dosierung → A32 (geplant, ohne Freigabe gesperrt); TF-getrennte + OOT-Auswertung → A29/A31/A32 (Auswahl nur Validation). Entscheidung im [Entscheidungslog](/entscheidungen/log.md) festgehalten; **keine** Änderung an A30-Scope/`env.py`.
