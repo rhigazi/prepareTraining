@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — Programmierung fortsetzen, Läufe pausieren
+
+**Entscheidung:** Gemäß neuer Nutzeranweisung werden die noch offenen Programmierpakete mit synthetischen Unit-Tests fortgesetzt. Nach Abschluss der Programmierung wird angehalten. Bis zu einer weiteren ausdrücklichen menschlichen Anweisung erfolgen keine reale Daten-/Feature-Generierung, Trainings-, Evaluations-, Sweep- oder Experimentläufe. Die bereits menschlich gesetzte `freigabe: true` für A28 bleibt unverändert, gilt aber nicht als Aufhebung dieser spezifischen Laufpause.
+
+**Begründung:** Der Nutzer möchte die Programmierung abschließen, Training und Experimentlauf aber später gemeinsam starten. Das Profil-Daten-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` ist außerdem noch offen.
+
+**Auswirkung:** Paket 1 ist programmiert, reviewed, durch 21 isolierte Tests geprüft und mit Commit `e2a3177` gepusht. Paket 2 wird als Codeänderung mit synthetischen Tests fortgesetzt; reale Profil-Datengenerierung und alle Training-/Experimentläufe bleiben pausiert.
+
 ## 2026-12-12: A28 — Quellmanifest-Drift als Paket-1-Gate
 
 **Entscheidung:** Paket 1 wird für einen letzten mittleren Review-Befund an den Coder zurückgegeben: Run-Erzeugung muss die gespeicherten `source_manifest.json`-Hashes gegen die tatsächlichen Quellbytes prüfen und bei Drift vor Veröffentlichung fail-closed abbrechen; ein Regressionstest muss dies belegen.

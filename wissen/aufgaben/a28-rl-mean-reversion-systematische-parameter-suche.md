@@ -3,14 +3,14 @@ type: Task
 title: 'A28: RL Mean-Reversion & systematische Parameter-Suche'
 description: Entwickle und evaluiere eine reproduzierbare, breit angelegte Serie simulierter
   RL-Experimente auf vorhandenen CSV-Daten und den Signalprofilen ml4t_opt, basel…
-task_status: im Test
-phase: 6 Test
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
-assigned_to: tester
+assigned_to: coder
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "tester: verifiziert Paket 1 isolierte Unit-Tests und Seiteneffektfreiheit"
+aktuell: "coder: Paket 2 — Profil-/Split-Pipeline mit synthetischen Tests; keine echten Datenläufe"
 freigabe: true
 ---
 
@@ -198,6 +198,15 @@ Die oben aufgeführten Wissensquellen sind bekannte Planungs-/Kontextdateien. Ko
 - **Offene Punkte:** Profil-Daten-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` bis zur verifizierten isolierten, kollisionsgeschützten Feature-Erzeugung geschlossen halten. Vor Sweep-Beginn zweiten OOT-Ticker und Sweep-Regeln festlegen, ohne Test-/Holdout-Performance heranzuziehen.
 - **Belege:** Inventurberichte des `coder`; `/content/prepareTraining/rl_trader/` einschließlich der genannten Dateien und Tests; `/content/prepareTraining/raw_data/`; `/content/prepareTraining/prepared_data/`; `production_models/baseline_opt/active/model_config.json`; geprüfte Registry-, Generator-, Split- und Profilpfade.
 
+## 2026-12-12 — Abschluss Paket 1
+
+- **Ergebnis:** Config/CLI mit allen A28-Parametern, CLI-Overrides und Validierung sowie Run-Isolation ausschließlich unter `rl_trader/experiments/20261212_a28_p1_cfg001/` umgesetzt. Die Isolation umfasst Pfad-/Symlinkschutz, atomare No-Replace-Staging, vollständigen Code-Snapshot, SHA-256-Manifest und fail-closed Prüfung statischer Manifest-Hashes vor dem Schreiben.
+- **Review:** Nach zwei Nachbesserungsrunden sind alle codebezogenen Befunde geschlossen. Die PM-Prüfung bestätigte repositoryweit keine getrackten Änderungen außerhalb des Paketverzeichnisses; Paketdateien sind gepusht committed. Das Profil-Daten-Gate bleibt offen.
+- **Tester:** PASS mit `PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s rl_trader/experiments/20261212_a28_p1_cfg001/tests -p 'test_*.py' -v` — 21 Tests bestanden. Die Seiteneffektkontrolle ergab keine Änderungen außerhalb des Paketverzeichnisses und keine Artefaktleichen.
+- **Commit:** Codeänderung in `e2a3177` (`Add isolated A28 config and run isolation package`). Vorherige reine Statusdokumentation wurde in Folgecommits gepusht; als Codebeleg gilt ausschließlich `e2a3177`.
+- **Abgrenzung/offene Punkte:** Es wurden keine Trainings-, Evaluations-, Daten-/Feature-Generierungs-, Parameter-Such- oder Experimentläufe ausgeführt. Gemäß zusätzlicher bindender Nutzeranweisung wird die Programmierung fortgesetzt und danach angehalten; bis zu weiterer ausdrücklicher menschlicher Anweisung bleiben reale Daten-/Feature-Generierungen und Trainings-/Eval-/Sweep-/Experimentläufe ausgesetzt. Synthetische Unit-Tests bleiben zulässig; `freigabe: true` hebt diese Laufpause nicht auf.
+- **Belege:** Review- und Testerberichte zu Paket 1; Codecommit `e2a3177`.
+
 # Entscheidungen
 
 - Run-Isolation, Kausalität, identische Kostenannahmen, Holdout-Schutz und menschliche Freigabe sind harte Gates, nicht optionale Qualitätsziele.
@@ -205,4 +214,5 @@ Die oben aufgeführten Wissensquellen sind bekannte Planungs-/Kontextdateien. Ko
 - **PM-Entscheidung zur Aufgabenstruktur:** Vorerst keine Unteraufgaben anlegen. Die fünf Umsetzungspakete plus Inventur bleiben als strikt abhängige Pakete in A28, da konkrete Dateigrenzen unbekannt sind und mehrere Schnittstellen geteilt werden.
 - **PM-Entscheidung zum Spiegelpfad:** Da `/content/rl_trader/` fehlt und die Anforderung eine saubere Spiegelung erlaubt, neue Code-/Run-Versuche ausschließlich unter `rl_trader/experiments/<exp_id>/` im Repository anlegen. Bestehende gemeinsame Module nicht ändern.
 - **PM-Entscheidung zum OOT:** AAPL + AMZN, falls AMZN vollständige Profil-/Zeiteinheitenabdeckung hat; sonst vor Training den alphabetisch nächsten vollständig verfügbaren Nicht-AAPL-Ticker wählen. Auswahl nur nach Datenabdeckung, nie nach Performance.
-- **Paketstatus:** Paket-0-Inventur ist abgeschlossen; das Daten-/Profil-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` bleibt offen. Paket 1 (Config/CLI/Run-Isolation) ist unabhängig davon freigegeben; Paket 2 und alle Experimentläufe dürfen erst nach sicher verifizierter, vollständiger Profil-Datenbereitstellung fortfahren.
+- **Paketstatus:** Paket-0-Inventur und Paket 1 (Config/CLI/Run-Isolation) sind abgeschlossen. Das Daten-/Profil-Gate für `ml4t_opt`, `sma_auto_opt` und `all_3` bleibt offen. Paket 2 darf als isolierte Code-Implementierung mit synthetischen Tests fortgesetzt werden; reale Feature-Generierung, Datenauswertung, Simulationen und alle Experimente bleiben bis zu neuer menschlicher Anweisung pausiert.
+- **Zusätzliche Nutzeranweisung:** Programmierung darf bis zum Abschluss der geplanten Pakete fortgesetzt werden; danach anhalten. Bis zu einer weiteren ausdrücklichen menschlichen Anweisung keine reale Daten-/Feature-Generierung, Trainings-, Evaluations-, Sweep- oder Experimentläufe starten. Isolierte Unit-Tests mit synthetischen Fixtures bleiben zulässig. Die bestehende Aufgabenfreigabe `true` hebt diese zusätzliche Laufpause nicht auf.

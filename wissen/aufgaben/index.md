@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **im Test** (Paket 1: Review ohne behobenenpflichtige Befunde; Profil-Gate bleibt vor Paket 2 offen)
+* [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **in Umsetzung** (Paket 2: Profil-/Split-Pipeline nur mit synthetischen Tests; keine echten Daten-/Trainings-/Experimentläufe)
 * [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)
 
 

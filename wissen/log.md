@@ -1,3 +1,11 @@
+## 2026-12-12: A28 — Paket 1 abgeschlossen, Läufe auf Nutzerwunsch pausiert
+
+- **Ergebnis Paket 1:** Config/CLI und Run-Isolation unter `rl_trader/experiments/20261212_a28_p1_cfg001/`; Review ohne offene codebezogene Befunde, Tester 21/21 isolierte Tests PASS.
+- **Commit/Push:** `e2a3177` (`Add isolated A28 config and run isolation package`).
+- **Nutzeranweisung:** Programmierung fortsetzen und nach Fertigstellung anhalten. Bis zu weiterer ausdrücklicher Anweisung keine reale Daten-/Feature-Generierung, kein Training, keine Evaluation und keine Experimente/Sweeps. Synthetische Unit-Tests sind erlaubt.
+- **Schutz:** Profil-Daten-Gate bleibt offen; gemeinsame Module, CSVs und Runs unverändert.
+- **Nächster Schritt:** Paket 2 (isolierte Profil-/Split-Pipeline) wird nur programmatisch mit synthetischen Fixtures umgesetzt; echte Daten- und Feature-Generierung bleibt bis zu neuer menschlicher Anweisung pausiert.
+
 ## 2026-12-12: A28 — Freigabe erteilt, Paket 0 gestartet
 
 - **Freigabe:** Projektleitung setzte `freigabe: true` über Business Management; keine Wellenzuordnung, daher Aufgaben-Gate erfüllt.
