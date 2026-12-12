@@ -1,3 +1,9 @@
+## 2026-12-12: A30 — Freigabe im Chat erklärt, Gate in Datei noch nicht erfüllt (fail-closed)
+
+- **Projektleitung (im Chat):** „A30 ist freigegeben“ erklärt, jedoch **kein Zugriff auf die einzelnen Tickets** in der App.
+- **Prüfung (PM):** App-Server läuft (Port 5000, `/api/aufgaben` und `/api/file` für A30 liefern 200, A30 in der Übersicht sichtbar); in der Aufgaben-Datei ist `freigabe` aber **nicht** `true` (API: `freigabe: false`). Nach der Freigabe-Regel gilt A30 damit weiterhin als **nicht freigegeben** (fail-closed) — die KI setzt `freigabe` nie selbst und nutzt den Menschen-Kanal (`POST /api/freigabe`) nicht stellvertretend.
+- **Folge:** Planung durch `planner` läuft weiter (TDD-Pakete/Testfälle); die Umsetzung startet erst, sobald das Feld durch die Projektleitung in der App auf `freigabe: true` gesetzt ist. Die Chat-Erklärung ist hier und in der Aufgabe dokumentiert, ersetzt das Feld aber nicht.
+
 ## 2026-12-12: A30 — KO-Dauer je Hebel angelegt (Konzeption bestätigt, Freigabe ausstehend)
 
 - **Anlage:** A30 auf Anweisung der Projektleitung angenommen: Zeit bis zum Knockout für Hebel 20/30/40/50 über alle Zeitrahmen (5Min/15Min/1Hour) messen. Dazu US-9 und F23; Aufgabe `wissen/aufgaben/a30-ko-dauer-je-hebel-zeit-bis-knockout.md`.
