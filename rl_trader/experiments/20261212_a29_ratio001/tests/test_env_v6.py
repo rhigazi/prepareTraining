@@ -73,8 +73,11 @@ def test_t21_seriesdata_v6_felder_defaults_und_build_series(monkeypatch):
 
     # Modell-/Signalaufbau überspringen: hier zählt nur die Serienannotation.
     monkeypatch.setattr(env_mod, "_signals_for_profile", lambda *a, **k: {})
+    # A29 M1: build_series ist default fail-closed; dieser Bestandstest prüft
+    # bewusst den explizit deaktivierten Legacy-Fallback.
     serien = build_series(env_mod.DEFAULT_DATA_ROOT, profiles=("ml4t",),
-                          timeframes=("1Hour",))
+                          timeframes=("1Hour",),
+                          fail_on_missing_signals=False)
     assert serien
     for s in serien.values():
         assert s.mid_long is not None and s.mid_short is not None

@@ -11,10 +11,13 @@ import os
 import pandas as pd
 import pytest
 
+import inspect
+
 import env as env_mod
 from env import (
     DEFAULT_DATA_ROOT,
     PROFILE_SPECS,
+    build_series,
     check_feature_columns,
     missing_feature_columns,
     ml4t_feature_cols,
@@ -93,3 +96,13 @@ def test_t2904_meta_konsistenz_je_datei():
     assert "ml4t_tol2" in PROFILE_SPECS["ml4t"]["data_dir"]
     assert DEFAULT_DATA_ROOT and os.path.isdir(_ml4t_dir())
     assert env_mod.PROFILE_SPECS["ml4t"]["data_dir"].endswith("ml4t_tol2")
+
+
+def test_t2905_build_series_default_fail_closed(monkeypatch):
+    """M1: Default ist fail-closed; fehlende Signale werfen statt Null-Fallback."""
+    assert inspect.signature(build_series).parameters[
+        "fail_on_missing_signals"].default is True
+    monkeypatch.setattr(env_mod, "_signals_for_profile", lambda *a, **k: {})
+    with pytest.raises(FileNotFoundError, match="fail-closed"):
+        build_series(DEFAULT_DATA_ROOT, profiles=("ml4t",),
+                     timeframes=("1Hour",))

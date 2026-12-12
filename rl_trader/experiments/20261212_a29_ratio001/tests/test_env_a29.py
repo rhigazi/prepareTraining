@@ -412,3 +412,48 @@ def test_t2916_clipping_robustheit():
     assert block[2] == pytest.approx(20.0)   # mid_rest_fees geclippt
     assert block[3] == pytest.approx(20.0)   # sma_rest_fees geclippt
     assert block[4] == pytest.approx(20.0)   # rest_minus_pnl_fees geclippt
+
+
+def test_t2917_ratio_spaetere_bar_handwerte():
+    """G2: Ratio-Semantik an Bar Entry+1 nach einem echten Schritt (Handwerte).
+
+    Long 22× bei ENTRY_IDX eröffnet, ein Schritt (hold) nach Bar 42:
+    Restweg gegen das *fixierte* Einstiegsziel, unrealisierter PnL zum
+    Kurs von Bar 42, Haltedauer 1, Fortschritt 1 (Kurs am/über dem Ziel).
+    """
+    env = _env(ratio=True, episode_len=None)
+    env.reset(seed=0)
+    series = env.series
+    env.idx = ENTRY_IDX
+    assert env._open_position(ENTRY_IDX, 1, 0, 0)
+    entry = float(series.close[ENTRY_IDX])
+    ziel = float(series.mid_long[ENTRY_IDX])
+    ko_level = entry * (1.0 - (1.0 / 22.0 + env.ko_buffer))
+    env.step(0)  # hält die Position; danach steht die Env auf Bar 42
+    idx = ENTRY_IDX + 1
+    assert env.idx == idx and env.position == 1 and env.holding == 1
+
+    price = float(series.close[idx])
+    atr = _atr(series, idx)
+    assert price >= ziel  # Fortschritt-Definition: Ziel erreicht
+    mid_usd = abs(ziel - price) * 22.0 * 200.0 / price
+    unreal = 200.0 * 22.0 * (price / entry - 1.0)
+    sma_usd = (abs(float(series.sma38[idx] - series.sma80[idx]))
+               * 22.0 * 200.0 / price)
+    equity = 10000.0 - 200.0 - 10.0 + max(0.0, 200.0 + unreal)
+
+    raw = env._ratio_features(idx)
+    assert raw["ko_atr_ratio"] == pytest.approx((price - ko_level) / atr)
+    assert raw["mid_rest_atr"] == pytest.approx(abs(ziel - price) / atr)
+    assert raw["mid_rest_fees"] == pytest.approx(mid_usd / 20.0)
+    assert raw["sma_rest_fees"] == pytest.approx(sma_usd / 20.0)
+    assert raw["rest_minus_pnl_fees"] == pytest.approx((mid_usd - unreal) / 20.0)
+    assert raw["hold_norm"] == pytest.approx(0.01)
+    peak = max(10000.0, equity)  # Schritt hebt den Peak auf die neue Equity
+    assert raw["drawdown"] == pytest.approx(1.0 - equity / peak)
+    assert raw["mid_progress"] == pytest.approx(1.0)
+
+    block = env._observation()[-8:]
+    assert block[5] == pytest.approx(0.01)
+    assert block[6] == pytest.approx(np.clip(1.0 - equity / peak, 0.0, 1.0))
+    assert block[7] == pytest.approx(1.0)

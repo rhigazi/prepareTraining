@@ -534,7 +534,7 @@ def build_series(data_root: str = DEFAULT_DATA_ROOT,
                  profiles: Sequence[str] = ("ml4t",),
                  timeframes: Optional[Sequence[str]] = None,
                  mean_window: int = 20,
-                 fail_on_missing_signals: bool = False) -> Dict[Tuple[str, str], SeriesData]:
+                 fail_on_missing_signals: bool = True) -> Dict[Tuple[str, str], SeriesData]:
     """Build raw series annotated with the signals of ``profiles``.
 
     ``timeframes`` optionally restricts the build to e.g. ``["1Hour", "15Min"]``.
@@ -542,10 +542,10 @@ def build_series(data_root: str = DEFAULT_DATA_ROOT,
     Die V6-Zielfelder (``mid_long``/``mid_short``/Extrem-Indizes/Fensterstart)
     werden für jede Serie kausal aus :func:`mid_targets.mr_mid_targets` gefüllt.
 
-    A29 Paket 1: Mit ``fail_on_missing_signals=True`` (Train/Eval im Baum)
-    wirft eine fehlende Profil-Datei ``FileNotFoundError`` statt stiller
-    Null-Signale. Default ``False`` erhält das Legacy-/T2.1-Verhalten
-    (gepatchte leere Signal-Caches in Bestandstests).
+    A29 (Paket 1, Review M1): Default ``fail_on_missing_signals=True`` —
+    eine fehlende Profil-Datei wirft ``FileNotFoundError`` statt stiller
+    Null-Signale. Der explizite ``False``-Fall erhält nur noch das
+    Legacy-/T2.1-Testverhalten (gepatchte leere Signal-Caches).
     """
     for p in profiles:
         if p not in PROFILE_SPECS:

@@ -687,7 +687,11 @@ Vorfahren bis zum Projektroot (Daten nur lesend).
   `fail_on_missing_signals=True`.
 * Reporting: `python generate_a29_report.py` erzeugt
   `reports/a29_report.md` + `reports/a29_comparison.png` (3 Panels,
-  300 DPI) aus `runs/a29_*/eval/`; fehlende Artefakte werden als
+  300 DPI) aus **allen** `runs/a29_*/eval/`-Ordnern konsolidiert
+  (erwartete Splits fest `val,test,oot`; 1Hour/15Min getrennt mit
+  namentlicher Datenquelle je Timeframe; Panel 1 je Serie, Panel 2 je
+  Ticker/Timeframe, Panel 3 Exit-Gründe und Hebelverteilung in
+  getrennten Teilachsen). Fehlende oder korrupte Artefakte werden als
   UNVOLLSTÄNDIG mit Fehlstellenliste ausgewiesen.
 * Stand dieser Kopie: Pakete 1–5 und 7 umgesetzt und getestet, nur
   synthetischer Smoke-Lauf (1 Iteration); Hauptläufe (Paket 6) beauftragt
