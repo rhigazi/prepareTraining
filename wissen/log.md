@@ -1,3 +1,9 @@
+## 2026-12-12: A30 — Pakete P3+P4 abgeschlossen (Aggregation + Kaplan-Meier), P5 gestartet
+
+- **P3 (coder):** `ko_aggregate.py` + Tests T30.21–T30.25 (5 OK); Summary-Ebenen Primär (24) / je Ticker (216) / gepoolt Kerzen (8) mit Feld-Konstanten (`PRIMARY_FIELDS` etc.), Anteilen mit Nenner `n_einstiege` und KO-only-Lagewerten (`None` bei `n_ko=0` bzw. gepoolten Minuten).
+- **P4 (coder):** `ko_survival.py` + Tests T30.26–T30.28 (+Zusatztests, 7 OK); diskrete Kaplan-Meier-Tabelle (`KM_FIELDS`), Horizonte 1/5/20/60 und Median-Überleben, zensierte korrekt im Risikoset. Gesamtsuite P1–P4 vom PM nachgefahren: **34 tests OK**, `env.py`/`train_rl.py`/`eval_rl.py` unverändert.
+- **Start:** P5 (Voll-Lauf über 27 Dateien + Manifest, T30.29–T30.33) an `experimenter` — inkl. 1-Datei-Benchmark und ggf. Vektorisierung vor dem Voll-Lauf; danach P6 Report/Grafiken, P7 Abnahme-Nachrechnung (`tester`).
+
 ## 2026-12-12: A30 — Paket P2 abgeschlossen (Kern-Messfunktion), P3+P4 gestartet
 
 - **P2 (coder):** `ko_measure.py` + `tests/test_ko_measure.py` (T30.09–T30.20); Gesamtsuite 22 tests OK (PM-Nachfahren). Per-Entry-Schema mit 18 Feldern eingefroren (je Bar 8 Records: Hebel 20/30/40/50 × long/short).
