@@ -10,7 +10,7 @@ assigned_to: experimenter
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "experimenter: Stufe-1-Sweep baseline (vorregistriert) — Smoke-Test und Screening-Läufe"
+aktuell: "experimenter: Stufe-1-Sweep alle Profile (vorregistriert, ZIP-Daten) — Smoke-Test und Phase A/B"
 freigabe: true
 ---
 

@@ -70,3 +70,36 @@ Explizite Flags gewinnen gegen Presets (bestehende CLI-Semantik).
   Verzeichnis: exakter Befehl, Dauer, Seed, Val-Metriken, Beobachtung.
 - Abschluss: `summary_results.md` mit Rangfolge je Zeiteinheit,
   Bestätigungsstufe und finaler Gewinner-Auswertung (inkl. 1Hour-vs-15Min-Vergleich).
+
+---
+
+## Änderung vor dem ersten Lauf (2026-12-12, vor Einsicht in Ergebnisse)
+
+Der erste `experimenter`-Start ist ohne jeden Lauf am nicht verfügbaren
+Agenten-Modell gescheitert; es wurden keine Ergebnisse gesehen. Auf
+ausdrückliche Anweisung der Projektleitung („hole dir, was du brauchst“)
+wurden die fehlenden Daten aus `prepareTraining_all_20261129_0729.zip`
+wiederhergestellt: `runs/eval_3ways/_data/ml4t_tol2/` und
+`runs/eval_3ways/_data/sma5_tol2/` (je 27 CSVs). Verifiziert am 2026-12-12:
+`ml4t` 18/18, `sma_auto` 11/11, `baseline` 16/16 Modell-Features in den
+CSV-Headern vorhanden. Das Profil-Gate ist damit für alle vier Profile
+geöffnet. Zusätzlich zwei Präzisierungen vor dem ersten Lauf:
+
+1. **Basis-Flags:** `--mr-only --mid-target-exit` gehören zur bewährten
+   V6-Basis (so in `train_meta.json` der ZIP-Runs `v7a/v7b/v8b_v6mid_1h`
+   belegt) und werden in die gemeinsame Basis aufgenommen.
+2. **Zweiphasiger Ablauf** (ersetzt die Profil-Beschränkung oben):
+   - *Phase A (Profil-Screening), je Zeiteinheit:* cfg `base` und `v8b` ×
+     Profile `baseline`, `ml4t`, `sma_auto`, `all_3` = 8 Läufe (16 gesamt),
+     Screening-Iterationen wie oben, Seed 42, Auswahl nur per Val.
+   - *Phase B (Parameter-Screening):* je Zeiteinheit das Profil mit dem
+     höchsten Phase-A-Val-Netto-Return (Tie-Break: niedrigerer MaxDD) trägt
+     die volle 12er-Kandidatenmenge; `base`/`v8b` daraus sind die
+     Phase-A-Läufe (gleiche Parameter/Seeds, keine Wiederholung nötig).
+   - Bestätigung und finale Auswertung wie oben, auf dem jeweiligen
+     Phase-B-Profil. Run-Namen: `a28s_<cfg>_<prof>_<tf>`
+     (prof ∈ `base|ml4t|sma|all3`, tf ∈ `1h|15m`).
+
+Alle übrigen Regeln (Auswahl nur über Validation, Tie-Breaks,
+kein `--allow-run-overwrite`, keine Test/OOT-Sichtung vor der finalen
+Auswertung, keine Erweiterung nach Ergebnis-Sicht) bleiben unverändert.
