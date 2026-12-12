@@ -1,3 +1,9 @@
+## 2026-12-12: A28 — Freigabe erteilt, Paket 0 gestartet
+
+- **Freigabe:** Projektleitung setzte `freigabe: true` über Business Management; keine Wellenzuordnung, daher Aufgaben-Gate erfüllt.
+- **Arbeitsstatus:** A28 steht auf `in Umsetzung`, `phase: 4 Umsetzung`; `coder` beginnt nur Paket 0 (Inventur und Schutzgates).
+- **Schutz:** Keine Trainings-/Experimentläufe, Codeänderungen oder Tests in dieser Phase.
+
 ## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche angelegt
 
 - **Planung:** Sechs sequenzielle TDD-Pakete dokumentiert; A28 steht auf `geplant`, Freigabe ausstehend. Die konkreten Code-/Daten-/Testpfade sowie Sweep-Auswahlregeln müssen vor Umsetzung inventarisiert/fixiert werden. Keine Projekt-/TDD-Tests oder Experimente wurden ausgeführt.

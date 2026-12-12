@@ -4,7 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **geplant** (sechs strikt abhängige Pakete einschließlich Inventur; Umsetzung erst nach Freigabe)
+* [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **in Umsetzung** (Paket 0: Inventur und Schutzgates; keine Experimente)
 * [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)
 
 

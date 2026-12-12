@@ -3,15 +3,15 @@ type: Task
 title: 'A28: RL Mean-Reversion & systematische Parameter-Suche'
 description: Entwickle und evaluiere eine reproduzierbare, breit angelegte Serie simulierter
   RL-Experimente auf vorhandenen CSV-Daten und den Signalprofilen ml4t_opt, basel…
-task_status: geplant
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
-freigabe: false
+aktuell: "coder: Paket 0 — Inventur und Schutzgates"
+freigabe: true
 ---
 
 # Ziel

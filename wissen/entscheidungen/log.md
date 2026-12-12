@@ -2,13 +2,21 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — Menschliche Freigabe und Start von Paket 0
+
+**Entscheidung:** Die Projektleitung hat A28 über den Business-Management-Kanal freigegeben (`freigabe: true`). Da keine Welle zugeordnet ist, ist das Aufgaben-Gate erfüllt. Begonnen wird ausschließlich mit Paket 0 (Inventur und Schutzgates); die nachfolgenden Pakete bleiben abhängig vom Inventurergebnis.
+
+**Begründung:** Die Freigabe ist ein ausschließlich menschliches Recht. Paket 0 muss tatsächliche Code-/Daten-/Testpfade, verfügbare Ticker/Zeiteinheiten, Testbefehle und bestehende Runs belegen, bevor Implementierung oder Experimente verantwortbar sind.
+
+**Auswirkung:** A28 steht auf `in Umsetzung`, `phase: 4 Umsetzung`; `aktuell` nennt Paket 0. Es sind noch keine Codeänderungen, Trainings-/Experimentläufe oder Tests gestartet.
+
 ## 2026-12-12: A28 — Planung und sequenzielle Umsetzungspakete
 
 **Entscheidung:** A28 wird mit sechs strikt abhängigen TDD-Paketen in einer Aufgabe geführt; vorerst werden keine Unteraufgaben angelegt. Konkrete Code-/Daten-/Testpfade, ausführbare Testbefehle und die Sweep-Auswahlregel werden vor der Umsetzung bzw. vor dem Sweep inventarisiert und vorab festgelegt. Die Parameterliste wurde in Aufgabe und Technischer Spec explizit gemacht.
 
 **Begründung:** Pfade und Schnittstellengrenzen sind durch die Planungsquellen nicht belegt; mehrere Pakete teilen Daten-/Simulator-/Sweep-Schnittstellen. Ein serialisierter Ablauf verhindert Dateikonflikte. Test und Holdout müssen vor jeder nachträglichen Auswahl geschützt bleiben.
 
-**Auswirkung:** A28 ist `geplant`, wartet auf menschliche Freigabe (`freigabe: false`) und bleibt in `2 Planung`. Es wurden keine Experimente, Codeänderungen oder Projekt-/TDD-Tests gestartet; lediglich die Dokumentation wurde geprüft.
+**Auswirkung:** A28 wurde zunächst auf `geplant` gesetzt und blieb bis zur nachfolgenden menschlichen Freigabe gesperrt. Es wurden zu diesem Zeitpunkt keine Experimente, Codeänderungen oder Projekt-/TDD-Tests gestartet; lediglich die Dokumentation wurde geprüft.
 
 ## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche
 
