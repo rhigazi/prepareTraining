@@ -38,3 +38,6 @@ wissen/sessions/postfach/
 # QMD-Index (projektlokal, generiert)
 .qmd/
 tools/qmd-repo/
+
+# Graphify-Code-Graph (projektlokal, generiert)
+graphify-out/
