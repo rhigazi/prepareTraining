@@ -9,7 +9,7 @@ assigned_to: coder
 user_story: /projekt/user-stories/us-8-strategie-verhaeltnis-optimierung-reporting.md
 feature: /features/f22-strategie-verhaeltnis-optimierung-reporting.md
 owner: ai
-aktuell: "coder: Umsetzung im isolierten Baum rl_trader/experiments/20261212_a29_ratio001/ (Paket 1 Daten-Guard, dann Pakete 2–5/7 TDD)"
+aktuell: "reviewer + tester: Prüfung der Pakete 1–5/7 im Baum 20261212_a29_ratio001 (Coder: 35 A29-Tests grün); Paket 6 Hauptläufe offen"
 freigabe: true
 ---
 
