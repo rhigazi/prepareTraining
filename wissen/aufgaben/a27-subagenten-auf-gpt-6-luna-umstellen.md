@@ -2,14 +2,14 @@
 type: Task
 title: "A27: Subagenten auf gpt-6-luna umstellen"
 description: Die fünf projektdefinierten OpenCode-Subagenten werden auf `opencode-go/gpt-6-luna` eingestellt.
-task_status: offen
+task_status: in Planung
 phase: 2 Planung
 priority: mittel
 assigned_to: coder
 user_story: /projekt/user-stories/us-6-subagenten-modell.md
 feature: /features/f20-subagenten-modell.md
 owner: ai
-aktuell: "PM: Aufgabe erfasst; Planung steht aus"
+aktuell: "planner: schärft TDD-Testfälle und Konfigurationsprüfung"
 ---
 
 # Ziel
