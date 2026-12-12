@@ -2,13 +2,21 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A28 — Planung und sequenzielle Umsetzungspakete
+
+**Entscheidung:** A28 wird mit sechs strikt abhängigen TDD-Paketen in einer Aufgabe geführt; vorerst werden keine Unteraufgaben angelegt. Konkrete Code-/Daten-/Testpfade, ausführbare Testbefehle und die Sweep-Auswahlregel werden vor der Umsetzung bzw. vor dem Sweep inventarisiert und vorab festgelegt. Die Parameterliste wurde in Aufgabe und Technischer Spec explizit gemacht.
+
+**Begründung:** Pfade und Schnittstellengrenzen sind durch die Planungsquellen nicht belegt; mehrere Pakete teilen Daten-/Simulator-/Sweep-Schnittstellen. Ein serialisierter Ablauf verhindert Dateikonflikte. Test und Holdout müssen vor jeder nachträglichen Auswahl geschützt bleiben.
+
+**Auswirkung:** A28 ist `geplant`, wartet auf menschliche Freigabe (`freigabe: false`) und bleibt in `2 Planung`. Es wurden keine Experimente, Codeänderungen oder Projekt-/TDD-Tests gestartet; lediglich die Dokumentation wurde geprüft.
+
 ## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche
 
 **Entscheidung:** Die neue Forschungsaufgabe wird als A28 mit zugehöriger User Story US-7 und Feature F21 geführt. Sie umfasst isolierte historische RL-/Baseline-Experimente, konfigurierbare Parameter, zeitliche Splits und Out-of-Ticker-Holdouts. `freigabe: false` bleibt gesetzt; Code-Änderungen und Experimentläufe starten erst nach ausdrücklicher Freigabe der Projektleitung.
 
 **Begründung:** Die Anforderungen verlangen eine breite, reproduzierbare Parameterstudie, während bestehende Runs geschützt und Test-/Holdout-Daten vor Optimierung bewahrt werden müssen. Positive Rendite wird nicht garantiert oder als Voraussetzung für Erfolg angenommen.
 
-**Auswirkung:** Aufgabe A28 wurde über Business Management angelegt und zunächst samt Index in Commit `fa17724` nach GitHub gepusht. Neue User-Story, Feature und technische Randbedingungen sind ergänzt; die TDD-Planung steht aus.
+**Auswirkung:** Aufgabe A28 wurde über Business Management angelegt und zunächst samt Index in Commit `fa17724` nach GitHub gepusht. User Story, Feature und technische Randbedingungen sind in Commit `9239506` ergänzt; der detaillierte TDD-Plan ist dokumentiert.
 
 ## 2026-12-12: A27 — Projekt-Subagenten auf gpt-6-luna umstellen
 

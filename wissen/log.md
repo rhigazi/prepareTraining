@@ -1,8 +1,10 @@
 ## 2026-12-12: A28 — RL Mean-Reversion & systematische Parameter-Suche angelegt
 
+- **Planung:** Sechs sequenzielle TDD-Pakete dokumentiert; A28 steht auf `geplant`, Freigabe ausstehend. Die konkreten Code-/Daten-/Testpfade sowie Sweep-Auswahlregeln müssen vor Umsetzung inventarisiert/fixiert werden. Keine Projekt-/TDD-Tests oder Experimente wurden ausgeführt.
+- **Entscheidung:** Keine Unteraufgaben vorerst, weil Datei-/Schnittstellengrenzen noch nicht belegt sind; Pakete bleiben seriell in A28.
 - **Anlage:** A28 über Business Management erstellt; Task und Index in Commit `fa17724` gepusht.
 - **Schutz:** `freigabe: false`; keine Umsetzung, Datenläufe oder Änderungen an bestehenden Runs.
-- **Projektwissen:** US-7, F21 und Randbedingungen für A28 in der Technischen Spec ergänzt; Planung folgt.
+- **Projektwissen:** US-7, F21 und Randbedingungen für A28 in der Technischen Spec ergänzt; commits `9239506` und `fa17724`.
 
 ## 2026-12-12: A27 — Projekt-Subagenten auf gpt-6-luna umgestellt
 
