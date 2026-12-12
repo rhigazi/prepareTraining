@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A27 — Projekt-Subagenten auf gpt-6-luna umstellen
+
+**Entscheidung:** A27 umfasst die fünf projektdefinierten Subagenten `planner`, `coder`, `reviewer`, `tester` und `documenter`. Sie sollen auf `opencode-go/gpt-6-luna` wechseln; das Hauptagent-Modell bleibt unverändert.
+
+**Begründung:** Die Modellwahl der Subagenten steht separat in `.opencode/agents/*.md`; die Anfrage bezieht sich auf die Subagenten, nicht auf den Hauptagenten.
+
+**Auswirkung:** A27 und F20 sind erfasst. **Keine Freigabe gesetzt**; Umsetzung erst nach Planung und ausdrücklicher Menschen-Freigabe über den vorgesehenen Freigabe-Kanal.
+
 ## 2026-12-12: OKF-Skill global installiert, opencode-okf-Plugin abgelehnt
 
 **Entscheidung:** `okf-knowledge-base` wird global unter `~/.agents/skills/` installiert. Das OpenCode-Plugin `opencode-okf` (0.7.0) wird **nicht** eingeführt.

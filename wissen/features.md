@@ -18,6 +18,7 @@ tags: [features, steuerung]
 
 # Offene Features
 
+* [Einheitliches Modell für Projekt-Subagenten](features/f20-subagenten-modell.md) — offen · Priorität **mittel** · [A27](aufgaben/a27-subagenten-auf-gpt-6-luna-umstellen.md)
 * [Experiment V9: Gezielte KO-/Gebühren-Begrenzung bei NVDA, GOOG und V](features/f19-experiment-v9-ko-gebuehren-begrenzung.md) — offen · Priorität **hoch** · [A26](aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md) (Welle 1 / V9; Umsetzung erst nach Freigabe)
 
 # Umgesetzte Features

@@ -18,6 +18,12 @@ Noch offen.
 
 Noch offen.
 
+# OpenCode-Agenten
+
+- Projektdefinierte Subagenten liegen unter `.opencode/agents/*.md`; ihr Modell wird im jeweiligen Agent-Frontmatter über `model: <provider>/<model>` gesetzt.
+- Das Hauptagent-Modell wird separat in `opencode.jsonc` über `model` festgelegt.
+- A27 ändert ausschließlich das Modell der fünf Projekt-Subagenten auf `opencode-go/gpt-6-luna`; das Hauptagent-Modell bleibt unberührt.
+
 # Build-, Start- & Test-Befehle
 
 Noch offen — Pflichtinhalt, bevor die Testphase startet: Wie wird die Anwendung gebaut, gestartet und getestet.

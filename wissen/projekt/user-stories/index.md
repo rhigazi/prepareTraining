@@ -4,6 +4,7 @@ Vom Projektmanager aus den Anforderungen abgeleitet. Je Story eine Datei (`type:
 
 # Offene User Stories
 
+* [US-6: Einheitliches Modell für Projekt-Subagenten](us-6-subagenten-modell.md) — offen · Priorität mittel
 * [US-1: Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente](us-1-pflicht-dokumentation-text-bild-wirkungsanalyse.md) — offen · Priorität hoch
 * [US-2: Experiment V8A — Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose](us-2-experiment-v8a-mr-ko-gate-risiko-zyklus.md) — offen · Priorität hoch
 * [US-3: Experiment V8B — Späterer/Moderaterer Break-Even- & Trailing-Schutz](us-3-experiment-v8b-spaeterer-be-trail.md) — offen · Priorität hoch
