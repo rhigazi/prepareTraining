@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A32 angenommen — BC-Dosierung/Stake/Hebel/Reward als Lücken-Sweep, keine Freigabe gesetzt
+
+**Entscheidung:** Die kopierbare Aufgabenbeschreibung der Projektleitung („A28 Stufe 2 — BC-Warmstart & Parameter-/Verhältnis-Suche“) wird als **A32** (US-11, F25) angenommen, strikt auf die gegenüber Bestand offenen Lücken zugeschnitten: BC-Dosierungskurve (0/2k/5k/10k/20k), Stake-Stufen (50/100/200 $), Hebel-Teilmengen und Reward-Gewichte als vorregistrierter CLI-Sweep auf der bestehenden Pipeline, danach final Test/OOT nur für Gewinner und Bericht MD+PNG (TF-Vergleich, Fee/Gross, BC-Grenzen). **Keine Freigabe gesetzt** (fail-closed, Feld fehlt) — Umsetzung erst nach `freigabe: true` durch die Projektleitung; zunächst läuft nur die `planner`-Planung.
+
+**Begründung:** Der Brief überschneidet sich weitgehend mit bereits Abgeschlossenem/Laufendem: A28 Stufe 2 lieferte BC 5k/20k/50k an `v8b`/ml4t samt Gewinnern je TF; A29 lieferte Ratio-Features + Bericht/Grafik im isolierten Baum (zur Abnahme); A31 wertet C1 auf test/oot aus (Gate 1 erteilt). Eine wörtliche Neuauflage als „A28 Stufe 2“ hätte Doppelarbeit und Kennungskollisionen erzeugt. Die vier Lücken sind dagegen von keiner der drei Aufgaben abgedeckt und per CLI ohne Code-Konflikt zu A26/A29/A30/A31 prüfbar.
+
+**Auswirkung:** A32 steht auf `offen`/`1 Konzeption`; Aufgabe, US-11 und F25 werden sofort committet und gepusht. Nach der Planung setzt der PM den Status auf `geplant`; der Start von `coder`/`experimenter` erfolgt erst nach menschlicher Freigabe. Telegram-`config.json` fehlt im Projektroot → Meldung im Chat.
+
 ## 2026-12-12: A31 — Gate 1 erteilt (Auswertung), Gate 2 bleibt geschlossen
 
 **Entscheidung:** Die Projektleitung hat A31 freigegeben (`freigabe: true` über den Menschen-Kanal in der Aufgaben-Datei; keine Welle). Damit ist **Gate 1** (Auswertung) erfüllt; die TDD-Planung läuft noch, die Umsetzung startet erst danach. **Gate 2** (Übernahme der Baum-Module nach `rl_trader/`) ist damit ausdrücklich **nicht** erteilt und bleibt geschlossen, bis eine gesonderte Freigabe im Entscheidungslog festgehalten wird.
