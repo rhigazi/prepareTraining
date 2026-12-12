@@ -22,7 +22,7 @@ python3 rl_trader/eval_rl.py --run-name a28t_v8b_be08_ml4t_15m --splits val
 - Basis: `--env ko --mid-mode v6 --mr-only --mid-target-exit --trade-fee 10 --position-size 200 --oot-tickers AAPL,AMZN --train-frac 0.70 --val-frac 0.15 --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5`
 - Profil: `--profile ml4t`; Zeiteinheit: `--timeframes 15Min`; `--seed 42`; `--iterations 60`
 - BC-Werte: bc_samples=20000, bc_epochs=8, bc_anchor=0.5 (übrige BC-Defaults des Codes unverändert)
-- Cfg-Extra: `--variant v8b --be-trigger-progress 0.8
+- Cfg-Extra: `--variant v8b --be-trigger-progress 0.8`
 - **BC-Datensatzgröße (aus Trainings-Log):** 20000 Transitions; collecting=20000, BC-Abschluss-Accuracy=0.993
 
 ## Val-Metriken (nur Validation gesichtet)

@@ -18,6 +18,14 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Auswirkung:** Stufe 1 ist als Negativbefund abgeschlossen (keine Profitabilitätsbehauptung). `experimenter` führt Stufe 2 aus; A28 bleibt `in Umsetzung`. Stufe-1-Dokumente werden mit diesem Eintrag committet.
 
+## 2026-12-12: A28 Stufe 2 abgeschlossen — Gewinner je Zeiteinheit, aber kein robuster Profitnachweis
+
+**Entscheidung:** Der vorregistrierte Stufe-2-Sweep (52 Läufe, BC-Warmstart 20000/8/0.5 bzw. 5k/50k-Varianten, Auswahl nur über Validation) ist vollständig ausgeführt und dokumentiert (`rl_trader/experiments/20261212_a28_runs002/summary_results.md`, 52 Lauf-Dokus). Bestes Profil je Zeiteinheit: `ml4t`. Gewinner 1Hour: **`v8b` auf ml4t** (Bestätigung 150 Iterationen, Mittel Val +1,72 % über Seeds 42/7; final Test −0,59 %/−411 $ bei 42,4 % KO-Rate, OOT AAPL+AMZN +20,23 %/+4.047 $). Gewinner 15Min: **`v8b_bc5k` auf ml4t** (Mittel Val −0,88 % — durchgehend negativ, keine Empfehlung; final Test −0,99 %, OOT −3,18 %). Der höchste Val-Output insgesamt ist damit 1Hour/`v8b`/`ml4t`; wegen des negativen finalen Tests und der hohen KO-Raten (≈42 %) gilt das **nicht** als robuster Profitnachweis. Feature F21/A28 bleiben offen bis zur Abnahme durch die Projektleitung.
+
+**Begründung:** Die Auswahl folgte strikt der Vorregistrierung (Validation, Tie-Breaks, Bestätigung über zwei Seeds, Test/OOT erst final). Die Profilwahl per bestem Einzel-A2-Lauf statt Profil-Mittelwert ist als Sensitivität dokumentiert (15Min: Mittelwert-Profil wäre knapp `baseline`) und wurde nicht nachträglich geändert. BC-Datensatzgrößen wurden in allen Logs gegen das Soll geprüft (47× 20.000, 3× 5.000, 2× 50.000).
+
+**Auswirkung:** Stufe-2-Dokumente und dieser Eintrag werden committet. Nächste sinnvolle Schritte (jeweils nur mit eigener Vorregistrierung): mehr Seeds/Iterationen für den 1Hour-Gewinner, KO-Reduktion (Gate/BE-Kalibrierung) bei Erhalt des Val-Outputs, gesonderte 15Min-Hypothese statt Übertragung der 1Hour-Logik. Keine Live-Orders; keine Profitabilitätsbehauptung.
+
 ## 2026-12-12: A29 — Umsetzungsstart im isolierten Baum (Serien-Gate durch Isolation ersetzt)
 
 **Entscheidung:** Auf ausdrückliche Anweisung der Projektleitung läuft A29 in einem **eigenen Verzeichnisbaum** `rl_trader/experiments/20261212_a29_ratio001/`: Die benötigten Dateien (`env.py`, `train_rl.py`, `eval_rl.py` inkl. lokaler Imports wie `mid_targets.py`, Test-Helfer) werden dorthin **kopiert**; alle Änderungen, Läufe (`runs/a29_*`), Reports (`reports/a29_report.md`, `a29_comparison.png`) bleiben im Baum. Die gemeinsamen Originalmodule werden nicht verändert (per Git-Status zu belegen) — damit ersetzt die Isolation das Serien-Gate zu A28/A26, und der `coder` startet sofort. Ein späteres Zurückkopieren in die gemeinsamen Module entscheidet der PM erst nach Review/Test.

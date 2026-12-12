@@ -3,14 +3,14 @@ type: Task
 title: 'A28: RL Mean-Reversion & systematische Parameter-Suche'
 description: Entwickle und evaluiere eine reproduzierbare, breit angelegte Serie simulierter
   RL-Experimente auf vorhandenen CSV-Daten und den Signalprofilen ml4t_opt, basel…
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: im Review
+phase: 5 Review
 priority: hoch
-assigned_to: experimenter
+assigned_to: pm
 user_story: /projekt/user-stories/us-7-rl-mean-reversion-parameter-suche.md
 feature: /features/f21-rl-mean-reversion-parameter-suche.md
 owner: ai
-aktuell: "experimenter: Stufe-2-Sweep mit BC-Warmstart (vorregistriert) — Phase A2/B2"
+aktuell: "PM: Stufe-2-Ergebnisse dokumentiert; Abnahme durch Projektleitung ausstehend"
 freigabe: true
 ---
 
@@ -223,3 +223,11 @@ Die oben aufgeführten Wissensquellen sind bekannte Planungs-/Kontextdateien. Ko
 - **Ursache (PM-verifiziert per `train_meta.json`-Diff):** Referenz-Runs nutzten BC-Warmstart (`bc_samples=20000`, `bc_epochs=8`, `bc_anchor=0.5`), Stufe 1 Default `bc_samples=0`; alle übrigen Werte identisch. Ohne BC kollabiert die Policy auf Flat (Smoke bei 5 Iterationen handelte noch mit 94 Val-Trades).
 - **Folge:** Stufe 2 mit BC-Warmstart vorregistriert (`rl_trader/experiments/20261212_a28_runs002/sweep_registry_stufe2.md`) inkl. Stop-Regel bei erneut durchgehendem Flat.
 - **Belege:** `rl_trader/experiments/20261212_a28_runs001/summary_results.md`, 49 `exp_a28s_*.md`-Dokus, Runs `rl_trader/runs/a28s_*`.
+
+## 2026-12-12 — experimenter — Sweep Stufe 2 mit BC-Warmstart (abgeschlossen)
+
+- **Ergebnis:** 52 Läufe (Phase A2 16, Phase B2 neu 24, Bestätigung 12), keine Crashes/Wiederholungen, nie `--allow-run-overwrite`, BC-Datensatzgrößen in allen Logs gegen Soll geprüft. Alle A2-Läufe handeln greedy in Validation (anders als Stufe 1). Bestes Profil je Zeiteinheit: `ml4t`.
+- **1Hour Top (Val, 60 Iter.):** `v8b_lr1e4` +2,85 % &gt; `v8b` +2,83 % &gt; `v8b_ent003` +2,11 % &gt; `base` +1,90 %. **Bestätigung (150 Iter., Mittel Seeds 42/7): Gewinner `v8b`/ml4t mit +1,72 %** (Seed 42: +2,42 %, Seed 7: +1,03 %). Final: Test −0,59 % / MaxDD 5,99 % / 66 Trades / 28 KOs (42,4 %) / Net −411 $; OOT (AAPL+AMZN) +20,23 % / MaxDD 7,97 % / 71 Trades / Net +4.047 $ (AAPL +16,91 %, AMZN +23,55 %).
+- **15Min:** Alle Kandidaten im Val-Mittel negativ. **Gewinner `v8b_bc5k`/ml4t mit −0,88 %** (knapp vor `base` −0,90 %). Final: Test −0,99 % / −695 $; OOT −3,18 % / −636 $ (AAPL +1,59 %, AMZN −7,95 %). Keine Empfehlung.
+- **Gesamt:** Höchster Val-Output = 1Hour `v8b`/ml4t. Wegen negativem finalen Test und KO-Raten ≈42 % kein robuster Profitnachweis; keine Profitabilitätsbehauptung. Sensitivität dokumentiert: Profilwahl per Einzel-A2-Bestwert (Mittelwert-Regel hätte 15Min knapp `baseline` gegeben).
+- **Belege:** `rl_trader/experiments/20261212_a28_runs002/summary_results.md`, 52 `exp_a28t_*.md`-Dokus, Runs `rl_trader/runs/a28t_*` (Gewinner mit `eval_final/`).
