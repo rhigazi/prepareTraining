@@ -4,6 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
+* [A33: PM-Tool neue Version integrieren (wissen/ unverändert)](a33-pm-tool-neue-version-integrieren.md) — **offen** (Annahme durch PM; Planung läuft, Umsetzung erst nach Freigabe der Projektleitung; Entscheidungen 2026-12-13: prepare-Modelle behalten, volle Verteilung ohne `--wissen`, QMD/Graphify-Setup darf versuchen)
 * [A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)](a32-bc-dosierung-stake-hebel-reward-sweep.md) — **zur Abnahme** (P0–P8 abgeschlossen: Sweep 47 Läufe + Finals, Bericht banner-frei, `tester` PASS 33/326 Tests — Abnahme durch Projektleitung ausstehend)
 * [A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](a31-c1-auswertung-test-oot-uebernahme.md) — **geplant** (Gate 1 erteilt; TDD-Plan R31.0/P1–P8 + T31.01–30 abgenommen, F1–F5 entschieden; wartet auf R31.0-Abgleich, dann `coder` — Übernahme nach `rl_trader/` nur mit gesondertem Gate 2, geschlossen)
 * [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)
