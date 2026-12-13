@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-13: Freigaben auch per Chat — App bleibt gleichwertig, fail-closed bleibt
+
+**Entscheidung:** Die Projektleitung darf Aufgaben- und Wellen-Freigaben (und Entzüge) ab sofort **per Chat** geben — explizit und die Aufgabe/Welle eindeutig benennend. Der PM trägt dann `freigabe: true` (bzw. Entzug) in die Datei ein und protokolliert die Chat-Freigabe hier im Entscheidungslog. Der App-Kanal (`POST /api/freigabe`) bleibt gleichwertig gültig. Die KI setzt `freigabe` weiterhin nie selbst (KI-Weg `POST /api/meta` = 403); vage Signale ohne eindeutigen Bezug sind keine Freigabe (fail-closed).
+
+**Begründung:** Anordnung der Projektleitung am 2026-12-13 per Chat („Freigaben dürfen ab jetzt auch per Chat gegeben werden, nicht nur in der App“), verbunden mit dem Auftrag, alle Regeln nachzuschärfen und Erfahrungen zu sichern, damit ein Neustart nicht bei Null beginnt. Die Chat-Nachricht der Projektleitung ist ein Menschen-Kanal wie die App; Eindeutigkeit + Protokoll ersetzen die App-Auditspur.
+
+**Auswirkung:** AGENTS.md (Freigabe-/Wellen-Gate), `wissen/projekt/phasen.md` + Vorlage in `definitions/wissen-vorlage/projekt/phasen.md` und das QMD-Skill-Beispiel sind angepasst; Historie (dieses Log, alte Aufgaben) bleibt unverändert und wird durch diese Entscheidung ab 2026-12-13 ersetzt. Neustart-/Erfahrungswissen liegt in [erfahrungen-neustart.md](/projekt/erfahrungen-neustart.md); Trainingsdaten wurden am 2026-12-13 per Zip gesichert (SHA256 dort dokumentiert). App-UI-/Docstring-Texte sind eine offene Nachschärfung.
+
 ## 2026-12-13: A19.A als isolierter RL-Lauf mit A30b-Parametern, Zero-Touch-Bestand
 
 **Entscheidung:** A19.A wird als komplett neuer, isolierter Lauf `a19a_v7b_1h` im Experimentverzeichnis `rl_trader/experiments/20261213_a19a_rl_v7_a30b/` ausgeführt (kein Overwrite, keine Core-Änderung): v7b-Basis plus `max_hold_bars=20` (A30b E7-1 Lev20/30 1Hour; KO-p25 Lev30 23/24h), schärferer Peak-Schutz (`be_trigger_progress=0.33`, `trail_atr=0.75`, `be_fee_cover_usd=30`) und Regime-Gate (0,60/1,5/2,5). Bestehende Runs/Reports (`v7b_v6mid_1h`, `v7_variants_1h.md`, `v7_regime_atr_nvda_v.md`) bleiben per SHA-256-Baseline nachweislich unverändert; nur `analyze_regime_atr.py` (additiv) und dessen Tests werden erweitert.

@@ -34,6 +34,8 @@ generated: { by: opencode/mimo-v2.6-pro, at: 2026-11-13T07:04:49Z }
 
 Es gibt keine fachliche Freigabe-Phase vor der Umsetzung: Nach der Klärung läuft die Pipeline ohne erneute Freigabe durch. Die Abnahme findet am Ende statt (siehe „Abnahme & Meilensteine"). Der Coder meldet eine abgeschlossene Aufgabe an den Reviewer, dieser an den Tester.
 
+**Menschen-Freigabe (Aufgaben-/Wellen-Gate, `freigabe: true`, fail-closed):** Vor der Beauftragung eines `coder` muss die Freigabe der Projektleitung vorliegen — über die App **oder per Chat** (explizite, Aufgabe/Welle eindeutig benennende Nachricht; der PM trägt sie ein und protokolliert sie im Entscheidungslog; vage Signale genügen nicht). Die KI setzt `freigabe` nie selbst. Maßgeblich: AGENTS.md und das Entscheidungslog des Projekts.
+
 # Projektplan & Parallelisierung
 
 Der Projektmanager hält den Projektplan und weiß jederzeit, wer was macht und wo wir stehen. Grundlage: `task_status` und `phase` aller Aufgaben-Dateien sowie die `# Ergebnisse`-Einträge. Kernaufgabe ist es, so viel wie möglich parallel laufen zu lassen, damit das Projekt schnell abgeschlossen ist.

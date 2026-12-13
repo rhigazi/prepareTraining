@@ -15,6 +15,7 @@ Einstiegspunkt für den Projektmanager. Zu Session-Beginn diese Datei und die ve
 
 # Steuerung
 
+* [Erfahrungen & Neustart](projekt/erfahrungen-neustart.md) - Neustart-Checkliste, Repo-Karte, Freigabe per Chat, Tool-Fallstricke, Sicherungsstand
 * [Features-Überblick](features.md) - Was ist umgesetzt, was ist offen, mit Verweis auf zugehörige Aufgaben
 * [Entscheidungslog](entscheidungen/log.md) - Alle Projektentscheidungen mit Begründung
 * [Aufgaben](aufgaben/index.md) - Offene, laufende und abgeschlossene Aufgaben für die Subagenten

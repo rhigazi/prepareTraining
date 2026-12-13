@@ -4,6 +4,7 @@ title: Phasenmodell & Zuständigkeiten
 description: Definiert die Pipeline jeder Aufgabe, Rollen, TDD-Regeln, DoD, Nachbesserungspfad, Abnahme und die Formate von User Stories und Aufgaben-Dateien.
 tags: [prozess, phasen, aufgaben, tdd]
 generated: { by: opencode/mimo-v2.6-pro, at: 2026-11-13T07:04:49Z }
+status: Geschlossen
 ---
 
 # Rollen
@@ -33,6 +34,8 @@ generated: { by: opencode/mimo-v2.6-pro, at: 2026-11-13T07:04:49Z }
 | 9. Abnahme | Projektleitung (human) | Abgenommen oder Änderungswünsche → neue Aufgaben |
 
 Es gibt keine fachliche Freigabe-Phase vor der Umsetzung: Nach der Klärung läuft die Pipeline ohne erneute Freigabe durch. Die Abnahme findet am Ende statt (siehe „Abnahme & Meilensteine"). Der Coder meldet eine abgeschlossene Aufgabe an den Reviewer, dieser an den Tester.
+
+**Menschen-Freigabe (Aufgaben-/Wellen-Gate, `freigabe: true`, fail-closed):** Vor der Beauftragung eines `coder` muss die Freigabe der Projektleitung vorliegen — über die App **oder per Chat** (explizite, Aufgabe/Welle eindeutig benennende Nachricht; der PM trägt sie ein und protokolliert sie im Entscheidungslog; vage Signale genügen nicht). Die KI setzt `freigabe` nie selbst. Maßgeblich: [AGENTS.md](/AGENTS.md) und Entscheidung vom 2026-12-13 im [Entscheidungslog](/entscheidungen/log.md).
 
 # Projektplan & Parallelisierung
 

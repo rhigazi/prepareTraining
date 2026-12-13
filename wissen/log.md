@@ -1,3 +1,10 @@
+## 2026-12-13: Regeln nachgeschärft — Freigabe per Chat erlaubt, Neustart-Handbuch + Trainings-Zip gesichert
+
+- **Entscheidung (Projektleitung per Chat):** Freigaben/Entzüge per App **oder per Chat** (explizit, eindeutig benannt; PM trägt ein + protokolliert); KI setzt nie selbst, fail-closed. Eingetragen im [Entscheidungslog](/entscheidungen/log.md), [AGENTS.md](/AGENTS.md), `projekt/phasen.md` (live + `definitions/wissen-vorlage/`) und QMD-Skill (`hyd:`-Beispiel).
+- **Neu:** [Erfahrungen & Neustart](/projekt/erfahrungen-neustart.md) — Neustart-Checkliste, Repo-Karte, PM-Workflow, Freigabe-Regel, Tool-Fallstricke (QMD/A33/A34), Sicherungsstand; verlinkt in `wissen/index.md`.
+- **Sicherung wegen fast erreichtem Limit:** `prepareTraining_sicherung_2026-12-13.zip` (77,8 MB, 658 Einträge, SHA256 `e277b665…fbfc8`, `testzip` OK) in `/tmp/opencode/` + `/content/` — Trainingsdaten (`raw_data`, `prepared_data`, `production_models`, `rl_trader`) + Code/Wissen, ohne `.git`/`graphify-out`.
+- **Offen vermerkt:** phasen-Spannung „keine Freigabe-Phase“ vs. AGENTS-Gate in nächster Regelrunde versöhnen; App-Texte schärfen; vorgefundenes uncommittetes `status: Geschlossen` (konzept/technische-spec) mit Projektleitung klären; A35 ohne `freigabe: true`.
+
 ## 2026-12-13: A19.A isolierter RL-Lauf a19a_v7b_1h mit A30/A30b-Parametern
 
 - **Isoliertes Experiment** `rl_trader/experiments/20261213_a19a_rl_v7_a30b/`: neuer Run `a19a_v7b_1h` (100 Iter., Seed 42, ml4t/1Hour) mit `max_hold_bars=20`, BE 0,33/Trail 0,75/Cover 30 $ und Regime-Gate 0,60/1,5/2,5; Daten isoliert aus lokalem Zip nach `/tmp/opencode/a19a_data_root`. Core-Dateien, Bestands-Runs/-Reports per SHA-256 unverändert verifiziert (`verify_checksums.py` OK).
