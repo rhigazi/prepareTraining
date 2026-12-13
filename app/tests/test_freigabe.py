@@ -433,6 +433,9 @@ def test_t20_endpunkt_inventar(client):
         "/api/welle",
         "/api/meta",
         "/api/freigabe",
+        # A49: Sessions-Reiter (Lese-API + Menschen-Kanal der Lösch-Markierung).
+        "/api/sessions",
+        "/api/session/loeschen-markieren",
     }
 
 

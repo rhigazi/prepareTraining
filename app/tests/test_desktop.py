@@ -405,3 +405,17 @@ def test_t11_bundle_bleibt_unveraendert(bundle, monkeypatch, fake_fenster, serve
 
     assert _baum_hash(bundle) == vorher
     assert sorted(p.relative_to(bundle) for p in bundle.rglob("*")) == dateien_vorher
+
+
+# --- A46-P4: Periodischer Abgleich auch im Desktop-Modus ------------------
+
+
+def test_k2_desktop_startet_den_abgleich(bundle, monkeypatch, fake_fenster, server_handle):
+    """Der Desktop-Modus startet denselben periodischen Abgleich wie ``server.main``."""
+    _startfaehig(monkeypatch, bundle)
+    gestartet = []
+    monkeypatch.setattr(server, "_starte_abgleich", lambda: gestartet.append(True))
+
+    assert desktop.main() == 0
+
+    assert gestartet == [True]

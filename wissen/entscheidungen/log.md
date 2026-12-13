@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-13: A33: PM-Tool neue Version integriert, `wissen/` geschützt
+
+**Entscheidung:** Die neue pmTool-Version wird per `setup.sh --force` **ohne** `--wissen` vollständig nach prepareTraining verteilt (`definitions/setup.sh` aus `/content/pmTool` als Single Source of Truth); `wissen/` bleibt dabei unangetastet. Erhalt-Ziel für die Modelle ist der per App gesetzte Stand aus Commit `df4441e` (nicht die pmTool-Modellwerte). Das QMD-/Graphify-Setup durfte im selben Lauf mitlaufen und wurde erfolgreich eingerichtet. Das Fremdschreiber-Artefakt aus P3 (`opencode.jsonc.bak` sowie die umformulierte `opencode.jsonc`-Kommentarzeile) wurde per `coder`-Cleanup bereinigt (`opencode.jsonc` wortgenau auf `HEAD` `df4441e` zurückgeführt) und anschließend per Delta-Review (`reviewer` P3) bestätigt; `reviewer` und `tester` (P4) sind PASS.
+
+**Begründung:** Die Verteilung kommt aus einer einzigen Quelle (pmTool), statt Änderungen von Hand in prepareTraining nachzuziehen. Der Wissensschutz ist per Hash-Snapshot der 78 `wissen/`-Dateien vor dem Lauf bewiesen: Nachher-Abweichungen gibt es nur in den ausdrücklich erlaubten Dateien (A33-Aufgabendatei PM-Statusfelder, Entscheidungslog, `features.md`, Projekt-`log.md`, Aufgaben-Index). Die prepareTraining-Eigenheiten — Agent `experimenter`, `tools/bootstrap.sh`, Trainings-Einträge in `.gitignore` und die Modellwahl aus `df4441e` — bleiben erhalten.
+
+**Auswirkung:** A33 ist umgesetzt und in Doku (P5); Abnahme durch die Projektleitung und Commit/Push durch den PM in P6 stehen aus. Künftige pmTool-Verteilungen laufen weiter ohne `--wissen` in dieses Projekt.
+
 ## 2026-12-12: A32 zur Abnahme vorgelegt — Tester PASS, Sicherungs-Commit/Push
 
 **Entscheidung:** A32 erfüllt das DoD (alle Pakete P0–P8, Review + Nachbesserungen, Tester-**PASS MIT HINWEISEN** mit Protokoll `reports/a32_acceptance.md`: T22-Nachrechnung max. 0,0048 pp Abweichung, Auswahl-Reproduktion aller Stufen, hlk-Gegenprobe, Determinismus + Panel-Sichtung, T23 Hashes/Grep sauber; Suites 33 A32-Tests + 326 bereinigt grün). Der PM setzt `zur Abnahme` / `8 Abgeschlossen`, F25 auf `umgesetzt`, und committet+pusht den Stand in dieser Runde (Sicherungs-Push nach grünem Tester). Zwei nicht-blockierende Hinweise bleiben offen vermerkt: B1 (alter Generator-SHA/Banner-Text in `summary_results.md` — per PM-Nachtrag dort als überholt ausgewiesen, Zahlen unverändert) und B2 (Panel-D-Beschriftung überlagert — optionaler `coder`-Polish vor externer Präsentation, keine neue Aufgabe ohne Weisung). Ergebnis bleibt wie berichtet (keine Profitabilitätsbehauptung): 1h Final test −0,72 % / oot +22,04 % (~40 % KO), 15m FLAT; Caveats (BC0 diagnostisch, Stake50-FLAT literal, Reward\*-15m fragil) sind dokumentierte Methodenvermerke für die Abnahme-Deutung.

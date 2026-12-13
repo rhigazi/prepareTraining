@@ -187,6 +187,7 @@ def main() -> int:
         )
         return 1
 
+    server._starte_abgleich()
     handle = _starte_server(app, port)
     url = f"http://{HOST}:{port}"
     print(f"{TITEL} startet im Desktop-Fenster: {url}", flush=True)

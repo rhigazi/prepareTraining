@@ -163,13 +163,28 @@ def _freier_port() -> int:
         return probe.getsockname()[1]
 
 
-def _umgebung(*, bundle_root: Path | str | None = None, port: int | None = None) -> dict[str, str]:
-    """Umgebung ohne geerbtes ``BUNDLE_ROOT``/``PORT``; freier Port für den Dummy-Server."""
+def _umgebung(
+    *,
+    bundle_root: Path | str | None = None,
+    port: int | None = None,
+    zusatz: dict[str, str | None] | None = None,
+) -> dict[str, str]:
+    """Umgebung ohne geerbtes ``BUNDLE_ROOT``/``PORT``; freier Port für den Dummy-Server.
+
+    ``zusatz`` überschreibt einzelne Variablen; ``None`` entfernt sie (z. B.
+    ``PYTEST_CURRENT_TEST``, damit ``start.sh`` den Code-Graphen wirklich
+    aktualisiert).
+    """
     geerbt = {"BUNDLE_ROOT", "PORT"}
     umgebung = {schlüssel: wert for schlüssel, wert in os.environ.items() if schlüssel not in geerbt}
     umgebung["PORT"] = str(port if port is not None else _freier_port())
     if bundle_root is not None:
         umgebung["BUNDLE_ROOT"] = str(bundle_root)
+    for schluessel, wert in (zusatz or {}).items():
+        if wert is None:
+            umgebung.pop(schluessel, None)
+        else:
+            umgebung[schluessel] = str(wert)
     return umgebung
 
 
@@ -217,6 +232,7 @@ def starte_im(
     eingabe: str = "",
     bundle_root: Path | str | None = None,
     port: int | None = None,
+    zusatz: dict[str, str | None] | None = None,
 ) -> subprocess.CompletedProcess:
     """Führt ``start.sh`` im Mini-Projekt aus; stdin ist eine Pipe (kein TTY)."""
     return subprocess.run(
@@ -226,7 +242,7 @@ def starte_im(
         text=True,
         timeout=120,
         input=eingabe,
-        env=_umgebung(bundle_root=bundle_root, port=port),
+        env=_umgebung(bundle_root=bundle_root, port=port, zusatz=zusatz),
     )
 
 
@@ -850,3 +866,102 @@ def test_desktop_dry_run_installiert_kein_pywebview(tmp_path):
     assert "würde installieren: flask pyyaml pytest" in ergebnis.stdout
     assert "pywebview" not in ergebnis.stdout
     assert not protokoll.exists(), protokoll.read_text(encoding="utf-8")
+
+
+# --- A44: Code-Graph beim Start (Schritt 6b) -------------------------------
+#
+# Der Graph wird nur aktualisiert, wenn Werkzeug und Graph vorhanden sind und
+# weder Trockenlauf noch Skip-Marker greifen. Die Fake-CLI protokolliert ihre
+# Aufrufe — es wird nie ein echter Graph gebaut.
+
+
+def _graphify_werkzeug() -> Path:
+    """``graphify_setup.sh`` aus der Quelle (dev: definitions/tools) oder dem Spiegel."""
+    for kandidat in (
+        PROJEKT / "definitions" / "tools" / "graphify_setup.sh",
+        PROJEKT / "tools" / "graphify_setup.sh",
+    ):
+        if kandidat.is_file():
+            return kandidat
+    raise AssertionError("graphify_setup.sh nicht gefunden")
+
+
+def _code_graph_anlegen(projekt: Path, protokoll: Path) -> Path:
+    """Verteilt das Graph-Werkzeug, legt einen Graphen und eine Fake-CLI an."""
+    (projekt / "tools").mkdir(exist_ok=True)
+    shutil.copy2(_graphify_werkzeug(), projekt / "tools" / "graphify_setup.sh")
+    (projekt / "graphify-out").mkdir()
+    (projekt / "graphify-out" / "graph.json").write_text('{"nodes":[]}\n', encoding="utf-8")
+    cli = projekt / "fake-bin" / "graphify"
+    cli.parent.mkdir()
+    cli.write_text(
+        "#!/usr/bin/env bash\n" f'printf "%s\\n" "$*" >> "{protokoll}"\n',
+        encoding="utf-8",
+    )
+    cli.chmod(0o755)
+    return cli
+
+
+def _graph_aufrufe(protokoll: Path) -> list[str]:
+    if not protokoll.exists():
+        return []
+    return protokoll.read_text(encoding="utf-8").splitlines()
+
+
+def test_start_aktualisiert_den_code_graphen(tmp_path):
+    """Mit Graph und CLI aktualisiert Schritt 6b den Graphen inkrementell."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "graphify-aufrufe.txt"
+    cli = _code_graph_anlegen(projekt, protokoll)
+
+    ergebnis = starte_im(
+        projekt,
+        "--skip-verify",
+        zusatz={"GRAPHIFY_BIN": str(cli), "PYTEST_CURRENT_TEST": None},
+    )
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _graph_aufrufe(protokoll) == ["update ."]
+    assert "Code-Graph aktualisieren" in ergebnis.stdout
+
+
+@pytest.mark.parametrize(
+    "argumente,zusatz",
+    [
+        (("--dry-run",), {}),
+        (("--skip-verify",), {"GRAPHIFY_SKIP": "1"}),
+        (("--skip-verify",), {"PYTEST_CURRENT_TEST": "test_start_skript.py::dummy"}),
+    ],
+    ids=["dry-run", "graphify-skip", "pytest"],
+)
+def test_start_aktualisiert_den_graphen_nicht(tmp_path, argumente, zusatz):
+    """Trockenlauf, ``GRAPHIFY_SKIP=1`` und Testlauf rufen die CLI nicht auf."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "graphify-aufrufe.txt"
+    cli = _code_graph_anlegen(projekt, protokoll)
+
+    ergebnis = starte_im(
+        projekt,
+        *argumente,
+        zusatz={"GRAPHIFY_BIN": str(cli), "PYTEST_CURRENT_TEST": None, **zusatz},
+    )
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _graph_aufrufe(protokoll) == []
+
+
+def test_start_ohne_graphen_ruft_nichts_auf(tmp_path):
+    """Ohne ``graphify-out/graph.json`` bleibt Schritt 6b still — kein Fehler."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "graphify-aufrufe.txt"
+    cli = _code_graph_anlegen(projekt, protokoll)
+    shutil.rmtree(projekt / "graphify-out")
+
+    ergebnis = starte_im(
+        projekt,
+        "--skip-verify",
+        zusatz={"GRAPHIFY_BIN": str(cli), "PYTEST_CURRENT_TEST": None},
+    )
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _graph_aufrufe(protokoll) == []

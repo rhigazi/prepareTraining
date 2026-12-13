@@ -1,25 +1,26 @@
 #!/usr/bin/env bash
-# Installiert Graphify (falls nötig) und baut/aktualisiert den Code-Graphen.
+# Baut den projektlokalen Code-Graphen (Graphify) — best effort und idempotent.
 #
 # Aufruf:
-#   bash tools/graphify_setup.sh [ZIEL] [--update] [--force]
-#
-# Optionen:
-#   --update   aktualisiert einen vorhandenen Graphen inkrementell (`update .`)
-#   --force    baut den Graphen neu, auch wenn er schon existiert
+#   bash tools/graphify_setup.sh [PROJEKT] [--update] [--force]
 #
 # Umgebungsvariablen:
-#   GRAPHIFY_BIN    vorhandene Graphify-CLI erzwingen
-#   GRAPHIFY_SKIP=1 Installation und Build überspringen
+#   GRAPHIFY_BIN=PFAD     vorhandene Graphify-CLI erzwingen
+#   GRAPHIFY_SKIP=1       weder installieren noch bauen
+#   GRAPHIFY_VERSION      gewünschte Version (nur Hinweistext, kein Pin)
 #
-# Graphify ist optional und läuft best effort: Fehlt die CLI oder schlägt der
-# Build fehl, endet der Aufruf mit 0 und die Code-Navigation fällt auf `rg`
-# zurück. Der Graph wird nur gebaut, wenn er fehlt (Idempotenz), immer
-# `--code-only` und mit `GRAPHIFY_BACKEND=none` (keine LLM-Credits, keine
-# API-Keys). `graphify-out/` ist generiert und gitignored.
+# Ablauf: CLI finden (bzw. per `uv tool install graphifyy` / `pipx install
+# graphifyy` installieren). Gebaut wird nur, wenn `graphify-out/graph.json`
+# fehlt oder `--force` gesetzt ist; `--update` aktualisiert inkrementell
+# (`update .`, AST-only). Der Graph ist optional: Fehlt die CLI oder schlägt der
+# Build fehl, endet das Skript mit 0 und die Code-Navigation nutzt den
+# `rg`-Fallback.
+#
+# Kein Versions-Pin und kein `graphify install`: Der Skill liegt als Snapshot
+# unter `definitions/skills/graphify/` und wird von `setup.sh` verteilt (E1).
 set -u
 
-PROJEKT="$(pwd)"
+PROJEKT=""
 UPDATE=0
 FORCE=0
 
@@ -27,27 +28,22 @@ for arg in "$@"; do
   case "$arg" in
     --update) UPDATE=1 ;;
     --force)  FORCE=1 ;;
-    -*) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
+    -*) echo "Unbekannte Option: $arg" >&2; exit 1 ;;
     *)  PROJEKT="$arg" ;;
   esac
 done
 
-info() { printf '  %s\n' "$*"; }
-ok()   { printf '  ✓ %s\n' "$*"; }
-warn() { printf '  ! %s\n' "$*" >&2; }
-
+PROJEKT="${PROJEKT:-$(pwd)}"
 if [ ! -d "$PROJEKT" ]; then
   echo "Ziel nicht gefunden: $PROJEKT" >&2
   exit 2
 fi
 PROJEKT="$(cd "$PROJEKT" && pwd -P)"
-
-if [ "${GRAPHIFY_SKIP:-0}" = "1" ] || [ -n "${PYTEST_CURRENT_TEST:-}" ]; then
-  info "Graphify übersprungen (GRAPHIFY_SKIP/PYTEST_CURRENT_TEST gesetzt)."
-  exit 0
-fi
-
 GRAPH="$PROJEKT/graphify-out/graph.json"
+
+info() { printf '  %s\n' "$*"; }
+ok()   { printf '  ✓ %s\n' "$*"; }
+warn() { printf '  ! %s\n' "$*" >&2; }
 
 mit_timeout() {
   if command -v timeout >/dev/null 2>&1; then
@@ -57,6 +53,8 @@ mit_timeout() {
   fi
 }
 
+# Reihenfolge aus E5: `uv tool install` legt die Binary nach ~/.local/bin, im
+# Container ist das nicht im PATH — daher die festen Pfade nach `command -v`.
 finde_graphify() {
   local kandidat
   if [ -n "${GRAPHIFY_BIN:-}" ]; then
@@ -69,18 +67,13 @@ finde_graphify() {
       printf '%s\n' "$kandidat"
       return 0
     fi
-    return 1
-  fi
-  kandidat="$(command -v graphify 2>/dev/null || true)"
-  if [ -n "$kandidat" ]; then
-    printf '%s\n' "$kandidat"
-    return 0
   fi
   for kandidat in \
+    "$(command -v graphify 2>/dev/null || true)" \
     "$HOME/.local/bin/graphify" \
     "$HOME/.local/share/uv/tools/graphifyy/bin/graphify" \
     "$HOME/.local/pipx/venvs/graphifyy/bin/graphify"; do
-    if [ -x "$kandidat" ]; then
+    if [ -n "$kandidat" ] && [ -x "$kandidat" ]; then
       printf '%s\n' "$kandidat"
       return 0
     fi
@@ -88,56 +81,75 @@ finde_graphify() {
   return 1
 }
 
-installiere_graphify() {
-  if command -v uv >/dev/null 2>&1; then
-    info "Installiere Graphify per uv ..."
-    if mit_timeout uv tool install graphifyy; then
-      return 0
-    fi
+installiere_mit_uv() {
+  command -v uv >/dev/null 2>&1 || return 1
+  info "Installiere Graphify per uv ..."
+  mit_timeout uv tool install graphifyy
+}
+
+installiere_mit_pipx() {
+  command -v pipx >/dev/null 2>&1 || return 1
+  info "Installiere Graphify per pipx ..."
+  mit_timeout pipx install graphifyy
+}
+
+baue_graphen() {
+  local modus="$1" status=0
+  info "Baue Code-Graph ($modus) ..."
+  ( cd "$PROJEKT" && GRAPHIFY_BACKEND=none mit_timeout "$GRAPHIFY_CLI" "$modus" . --code-only )
+  status=$?
+  if [ "$status" -eq 0 ] && [ -f "$GRAPH" ]; then
+    ok "Code-Graph gebaut: graphify-out/graph.json"
+    return 0
   fi
-  if command -v pipx >/dev/null 2>&1; then
-    info "Installiere Graphify per pipx ..."
-    if mit_timeout pipx install graphifyy; then
-      return 0
-    fi
-  fi
+  warn "Code-Graph konnte nicht gebaut werden (Exit $status) — Navigation nutzt vorerst \`rg\`."
   return 1
 }
 
-echo "→ Graphify-Code-Graph: $PROJEKT"
+aktualisiere_graphen() {
+  local status=0
+  info "Aktualisiere Code-Graph (inkrementell) ..."
+  ( cd "$PROJEKT" && GRAPHIFY_BACKEND=none mit_timeout "$GRAPHIFY_CLI" update . )
+  status=$?
+  if [ "$status" -eq 0 ]; then
+    ok "Code-Graph aktualisiert: graphify-out/graph.json"
+    return 0
+  fi
+  warn "Code-Graph konnte nicht aktualisiert werden (Exit $status) — Navigation nutzt vorerst \`rg\`."
+  return 1
+}
 
-CLI="$(finde_graphify || true)"
-if [ -z "$CLI" ]; then
-  installiere_graphify || true
-  CLI="$(finde_graphify || true)"
-fi
-if [ -z "$CLI" ]; then
-  warn "Graphify-CLI fehlt — Installation: uv tool install graphifyy (oder pipx install graphifyy)."
-  warn "Ohne CLI bleibt die Code-Navigation beim rg-Fallback."
+echo "→ Code-Graph (Graphify): $PROJEKT"
+
+if [ "${GRAPHIFY_SKIP:-0}" = "1" ] || [ -n "${PYTEST_CURRENT_TEST:-}" ]; then
+  info "Code-Graph übersprungen (GRAPHIFY_SKIP=1 / Testlauf)."
   exit 0
 fi
-ok "Graphify: $CLI"
+
+if [ "$UPDATE" -eq 0 ] && [ "$FORCE" -eq 0 ] && [ -f "$GRAPH" ]; then
+  ok "Code-Graph vorhanden: graphify-out/graph.json"
+  exit 0
+fi
+
+GRAPHIFY_CLI="$(finde_graphify || true)"
+if [ -z "$GRAPHIFY_CLI" ]; then
+  if installiere_mit_uv || installiere_mit_pipx; then
+    GRAPHIFY_CLI="$(finde_graphify || true)"
+  fi
+fi
+
+if [ -z "$GRAPHIFY_CLI" ]; then
+  warn "Graphify-CLI fehlt — Installation mit 'uv tool install graphifyy' (oder 'pipx install graphifyy')."
+  warn "Code-Navigation nutzt vorerst den Fallback \`rg\`."
+  exit 0
+fi
+
+ok "Graphify: $GRAPHIFY_CLI"
 
 if [ "$UPDATE" -eq 1 ] && [ -f "$GRAPH" ]; then
-  info "Aktualisiere den Graphen inkrementell ..."
-  if ( cd "$PROJEKT" && export GRAPHIFY_BACKEND=none && mit_timeout "$CLI" update . ); then
-    ok "Graph aktuell: graphify-out/graph.json"
-  else
-    warn "Graph-Aktualisierung fehlgeschlagen (rg-Fallback bleibt nutzbar)."
-  fi
-  exit 0
-fi
-
-if [ -f "$GRAPH" ] && [ "$FORCE" -eq 0 ]; then
-  info "Graph vorhanden: graphify-out/graph.json (--force baut neu)."
-  exit 0
-fi
-
-info "Baue den Code-Graphen (--code-only, ohne LLM) ..."
-if ( cd "$PROJEKT" && export GRAPHIFY_BACKEND=none && mit_timeout "$CLI" extract . --code-only ); then
-  ok "Graph gebaut: graphify-out/graph.json"
+  aktualisiere_graphen || true
 else
-  warn "Graph-Build fehlgeschlagen (rg-Fallback bleibt nutzbar)."
+  baue_graphen extract || true
 fi
 
 exit 0

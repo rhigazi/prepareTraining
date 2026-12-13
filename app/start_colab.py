@@ -31,16 +31,9 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parent
 SERVER = APP_DIR / "server.py"
 
-# Repo-Wurzel: im Quell-Layout liegt app/ unter ``<repo>/definitions/app/``
-# (zwei Ebenen bis zum Repo), im verteilten Layout unter ``<repo>/app/``
-# (eine Ebene). Wir wählen die Ebene, unter der ein ``wissen/``-Bundle liegt;
-# sonst die Quell-Layout-Ableitung (hält die bestehenden Tests grün).
-_kandidat_eine = APP_DIR.parent
-_kandidat_zwei = APP_DIR.parents[1]
-if (_kandidat_eine / "wissen").is_dir():
-    REPO_ROOT = _kandidat_eine
-else:
-    REPO_ROOT = _kandidat_zwei
+# Repo-Wurzel liegt zwei Ebenen über ``definitions/app/``; Bundle ist ``wissen/``
+# darunter. Damit ist der Klon-Pfad egal (z. B. auch ``/content/pmTool-test``).
+REPO_ROOT = APP_DIR.parents[1]
 BUNDLE_ROOT = REPO_ROOT / "wissen"
 PORT_STANDARD = 5000
 # Wie ``server.HOST``: geprüft wird die Adresse, an die der Server bindet.

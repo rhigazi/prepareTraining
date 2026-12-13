@@ -2,12 +2,12 @@
 type: Task
 title: 'A33: PM-Tool neue Version integrieren (wissen/ unverändert)'
 description: 'Neue Version des PM Tools aus /content/pmTool per definitions/setup.sh --force nach prepareTraining verteilen (ohne --wissen). Die bestehende Wissensdatenbank wissen/ (77 Dateien) bleibt inhaltlich unverändert — dort nur die üblichen Append-Einträge (Aufgabe, Entscheidungslog, Features, Projekt-Log). Projektspezifisches bleibt erhalten: Modellwahl (prepareTraining), Agent experimenter, tools/bootstrap.sh, Trainings-Zeilen in .gitignore, komplette Trainings-Codebasis.'
-task_status: in Umsetzung
-phase: 2 Umsetzung
+task_status: zur Abnahme
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: P0–P2 (Snapshot, Setup-Lauf, Modell-/gitignore-Korrekturen) nach Freigabe"
+aktuell: "PM: P0–P5 PASS (Reviewer + Tester grün), Commit/Push P6 — zur Abnahme durch die Projektleitung vorgelegt"
 freigabe: true
 ---
 
@@ -207,3 +207,8 @@ Granularer TDD-Plan: Die Testfälle `T33.xx` sind **vor** jeder Änderung als Er
   - `coder`: `opencode/nemotron-3.5-lightning-free`
   - `reviewer`, `tester`, `experimenter`: `opencode/deepseek-v4.1-flash-free`
 - Der PM committet diesen App-Stand vor Coder-Start als Basis (Commit-Refs im Ergebnis). P2 stellt die Modellzeilen (+ `opencode.jsonc`-Kommentar) exakt aus diesem committed Stand wieder her (`git show HEAD:<datei>` als Quelle der Zeilen), nicht aus pmTool.
+
+### Nachtrag 2026-12-13: Reviewer-Befund (Fremdschreiber) + PM-Entscheid
+
+- `reviewer` P3: **T33.15 FAIL (eng)** — einzige Nicht-Whitelist-Position ist die ungetrackte `opencode.jsonc.bak` (03:13:22, Inhalt = `HEAD`); zudem hat ein unbekannter Schreiber (laufender App-Server PID 11896 bzw. Parallel-Session; kein Schreibpfad im Repo-Code) 03:13:25 den `opencode.jsonc`-Kommentar umformuliert („Modellzuordnung … wurde in P2 wiederhergestellt“, EOF-Newline entfernt). T33.16–T33.19 **PASS** (Vollvergleich bytegleich zur pmTool-Quelle bis auf die 6 Modellzeilen; `wissen/` nur PM-Statusfelder abweichend).
+- **PM-Entscheid:** Nach grünem Tester (P4) kleiner `coder`-Cleanup: `opencode.jsonc.bak` löschen, `opencode.jsonc` wortgenau auf HEAD `df4441e` zurückführen; danach kurzer Delta-`reviewer`-Check (T33.15 + Modellzeilen + `git status -uall`). P6-Commit nur mit expliziten Pfaden (nie `git add -A`) und unmittelbarer Vorher-Prüfung (Whitelist, `wissen/`-Hashvergleich, Erhalt-Hashes, Modellzeilen). Die Projektleitung wird gebeten, bis zum Commit keine Modell-/Status-Speicherungen in der App bzw. Parallel-Session vorzunehmen.

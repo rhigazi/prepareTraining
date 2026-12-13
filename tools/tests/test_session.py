@@ -1,4 +1,4 @@
-"""Tests für das Session-CLI ``session.py`` (A45-P1/P2: Registry, Heartbeat, Ende).
+"""Tests für das Session-CLI ``session.py`` (A45-P1–P3: Registry, Heartbeat, Ende, Unter-Agenten).
 
 Alle Tests arbeiten ausschließlich auf ``tmp_path``-Bundles; ``wissen/sessions/``
 des echten Bundles wird nie beschrieben. Zeit, Prozess-Startzeit und Boot-ID
@@ -33,6 +33,8 @@ def bundle(tmp_path, monkeypatch):
     monkeypatch.setenv(BUNDLE_UMGEBUNG, str(wurzel))
     monkeypatch.setattr(session, "prozess_start", lambda pid: STARTZEIT)
     monkeypatch.setattr(session, "boot_id", lambda: BOOT)
+    # Der Halter ist der Testprozess selbst – deterministisch statt echter Ahnenkette.
+    monkeypatch.setattr(session, "halter_pid", lambda parent_map=None: os.getpid())
     return wurzel
 
 
@@ -177,6 +179,26 @@ def test_idempotenter_start(bundle, tmp_path, monkeypatch):
     assert len(list((bundle / "sessions").glob("s*.json"))) == 1
 
 
+# --- A49-H7: start erbt keine Lösch-Markierung ------------------------------
+
+
+def test_start_setzt_loesch_markierung_zurueck(bundle, tmp_path):
+    """Eine neu gestartete Instanz übernimmt keine Markierung (A49-H7)."""
+    assert _start(tmp_path) == session.EXIT_OK
+    daten = _lies(bundle)
+    daten["markiert_loeschen"] = True
+    daten["markiert_loeschen_zeit"] = "2026-12-12T09:00:00+00:00"
+    daten["markiert_loeschen_herkunft"] = "mensch"
+    _registry(bundle).write_text(json.dumps(daten), encoding="utf-8")
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    danach = _lies(bundle)
+    assert danach["markiert_loeschen"] is False
+    assert "markiert_loeschen_zeit" not in danach
+    assert "markiert_loeschen_herkunft" not in danach
+
+
 # --- T6: kaputte Registry ---------------------------------------------------
 
 
@@ -243,6 +265,8 @@ def _ignoriert(repo, pfad):
         capture_output=True,
         text=True,
     )
+    if ergebnis.returncode == 128:
+        pytest.skip("kein Git-Repository")
     return ergebnis.returncode == 0
 
 
@@ -366,3 +390,261 @@ def test_ende_idempotent(bundle, tmp_path, monkeypatch):
     assert _lies(bundle)["status"] == "beendet"
     assert _logzeilen(bundle) == zeilen
 
+
+# --- A45-P1/P2: Review-Nachbesserungen (W1, W2, K1, K2, K3) -----------------
+
+
+def test_status_ueberlebt_nicht_utf8_datei(bundle, tmp_path, capsys):
+    """W1: Eine nicht-UTF-8-Datei kippt nicht die ganze Statusliste."""
+    assert _start(tmp_path) == session.EXIT_OK
+
+    kaputt = bundle / "sessions" / "sdef.json"
+    kaputt.write_bytes(b"\xff\xfe")
+
+    assert session.main(["status"]) == session.EXIT_OK
+
+    ausgabe = capsys.readouterr().out
+    assert "sabc:" in ausgabe
+    assert "sdef.json: fehlerhaft" in ausgabe
+    assert "UTF-8" in ausgabe
+
+
+def test_bundle_root_findet_projektwurzel_von_unterverzeichnis(tmp_path, monkeypatch):
+    """W2: Ohne BUNDLE_ROOT wird aufwärts nach ``wissen/`` gesucht."""
+    wurzel = tmp_path / "projekt" / "wissen"
+    wurzel.mkdir(parents=True)
+    unter = tmp_path / "projekt" / "tools" / "tests"
+    unter.mkdir(parents=True)
+    monkeypatch.delenv(BUNDLE_UMGEBUNG, raising=False)
+    monkeypatch.chdir(unter)
+
+    assert session.bundle_root() == wurzel
+
+
+def test_bundle_root_ohne_wissen_ist_eingabefehler(tmp_path, monkeypatch, capsys):
+    """W2: Findet sich kein ``wissen/``, endet der Befehl mit Exit 2."""
+    leer = tmp_path / "leer"
+    leer.mkdir()
+    monkeypatch.delenv(BUNDLE_UMGEBUNG, raising=False)
+    monkeypatch.chdir(leer)
+
+    assert session.main(["status"]) == session.EXIT_EINGABE
+
+    assert "wissen" in capsys.readouterr().err
+    assert not (leer / "sessions").exists()
+
+
+def test_status_session_validiert_id(bundle, capsys):
+    """K1: ``status --session`` wehrt Pfad-Ausbrüche mit Exit 2 ab."""
+    assert session.main(["status", "--session", "../../x"]) == session.EXIT_EINGABE
+    assert "unzulässig" in capsys.readouterr().err
+
+
+def test_start_erzwingt_eigene_id(bundle, tmp_path):
+    """K2: Eine fremde ``id`` in der Datei erzeugt keinen zweiten Dateinamen."""
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    (sessions / "sabc.json").write_text(
+        json.dumps({"id": "fremd", "rolle": "coder"}), encoding="utf-8"
+    )
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    assert len(list(sessions.glob("s*.json"))) == 1
+    assert _lies(bundle)["id"] == "abc"
+
+
+def test_idempotenter_start_ergaenzt_fehlende_felder(bundle, tmp_path):
+    """K3: Fehlende der zwölf Felder werden aus dem Standard-Eintrag ergänzt."""
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    bestand = {
+        "id": "abc",
+        "gestartet": "2026-12-12T10:00:00+00:00",
+        "rolle": "tester",
+        # Lebendige Identität: ein toter Eintrag würde vorher aufgeräumt (A46-P4).
+        "pid": os.getpid(),
+        "prozess_start": STARTZEIT,
+        "boot_id": BOOT,
+    }
+    (sessions / "sabc.json").write_text(json.dumps(bestand), encoding="utf-8")
+
+    assert _start(tmp_path, rolle="coder") == session.EXIT_OK
+
+    daten = _lies(bundle)
+    assert set(daten) == set(session.REGISTRY_FELDER)
+    assert daten["gestartet"] == bestand["gestartet"]
+    # Bestehende Werte bleiben; --rolle wird bei Wiederholung ignoriert.
+    assert daten["rolle"] == "tester"
+    assert daten["status"] == "aktiv"
+
+
+def test_start_erneuert_toten_eigenen_eintrag(bundle, tmp_path):
+    """K1: Ein toter eigener Eintrag wird aufgeräumt und frisch registriert.
+
+    Würde ``start`` den vor dem Abgleich gelesenen Eintrag fortschreiben,
+    blieben alte ``pid``/``prozess_start``/``boot_id`` stehen und die Session
+    gälte weiter als tot (beim nächsten ``claim`` Exit 2).
+    """
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    (sessions / "sabc.json").write_text(
+        json.dumps(
+            {
+                "id": "abc",
+                "pid": 9999,
+                "prozess_start": "0.0",
+                "boot_id": "boot-alt",
+                "gestartet": "2026-12-01T10:00:00+00:00",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    dateien = list(sessions.glob("s*.json"))
+    assert len(dateien) == 1
+    daten = json.loads(dateien[0].read_text(encoding="utf-8"))
+    assert daten["id"] == "abc"
+    assert daten["pid"] == os.getpid()
+    assert daten["prozess_start"] == STARTZEIT
+    assert daten["boot_id"] == BOOT
+
+
+# --- A45-P3: unter trägt Unter-Agenten als Kinder der Arbeitssession ein ---
+
+
+def _unter(eltern, kind, rolle="coder"):
+    return session.main(["unter", eltern, "--session", kind, "--rolle", rolle])
+
+
+def test_unter_traegt_in_eltern_ein(bundle, tmp_path, monkeypatch):
+    """unter schreibt in die Eltern-Datei und legt keine Kind-Datei an."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    _zeitfolge(monkeypatch, frueh, frueh)
+    assert _start(tmp_path) == session.EXIT_OK
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    daten = _lies(bundle)
+    assert daten["unter_agenten"] == [
+        {"id": "kind1", "rolle": "coder", "seit": frueh.isoformat()}
+    ]
+    assert not _registry(bundle, "kind1").exists()
+    assert len(list((bundle / "sessions").glob("s*.json"))) == 1
+
+
+def test_unter_idempotent(bundle, tmp_path, monkeypatch):
+    """Ein zweiter Aufruf erzeugt keinen zweiten Eintrag; seit bleibt erhalten."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    spaeter = frueh + timedelta(minutes=5)
+    _zeitfolge(monkeypatch, frueh, frueh, spaeter)
+    assert _start(tmp_path) == session.EXIT_OK
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    eintraege = _lies(bundle)["unter_agenten"]
+    assert len(eintraege) == 1
+    assert eintraege[0]["seit"] == frueh.isoformat()
+
+
+def test_unter_ohne_eltern(bundle, capsys):
+    """Ohne registrierte Eltern-Session: Exit 2 und keine Datei."""
+    assert _unter("fehlt", "kind1") == session.EXIT_EINGABE
+
+    assert "nicht registriert" in capsys.readouterr().err
+    assert not (bundle / "sessions").exists()
+
+
+def test_unter_lehnt_selbst_kind_ab(bundle, tmp_path, capsys):
+    """Ein Unter-Agent kann nicht seine eigene Eltern-Session sein."""
+    assert _start(tmp_path) == session.EXIT_OK
+    vorher = _registry(bundle).read_bytes()
+
+    assert _unter("abc", "abc") == session.EXIT_EINGABE
+
+    assert "eigene Eltern-Session" in capsys.readouterr().err
+    assert _registry(bundle).read_bytes() == vorher
+
+
+def test_unter_loggt_neuen_eintrag(bundle, tmp_path, monkeypatch):
+    """Ein neuer Unter-Agent erzeugt genau eine Log-Zeile."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    _zeitfolge(monkeypatch, frueh, frueh)
+    assert _start(tmp_path) == session.EXIT_OK
+    zeilen_vorher = _logzeilen(bundle)
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    zeilen_nachher = _logzeilen(bundle)
+    assert len(zeilen_nachher) == len(zeilen_vorher) + 1
+    neu = zeilen_nachher[-1]
+    assert "Unter-Agent" in neu
+    assert "kind1" in neu
+    assert "coder" in neu
+    assert "abc" in neu
+
+
+def test_unter_loggt_idempotent_nicht_erneut(bundle, tmp_path, monkeypatch):
+    """Der zweite Aufruf für denselben Unter-Agenten loggt nicht erneut."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    spaeter = frueh + timedelta(minutes=5)
+    _zeitfolge(monkeypatch, frueh, frueh, spaeter)
+    assert _start(tmp_path) == session.EXIT_OK
+    assert _unter("abc", "kind1") == session.EXIT_OK
+    nach_erstem = _logdatei(bundle).read_bytes()
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    assert _logdatei(bundle).read_bytes() == nach_erstem
+
+
+# --- W-Befund: Halter-PID statt kurzlebiger CLI-PID (A46) -------------------
+
+
+def test_halter_pid_steigt_ueber_shells_auf():
+    """session.py ← bash ← pty ← serve ← init → der erste Nicht-Shell-Ahne (pty)."""
+    ich = os.getpid()
+    kette = {
+        ich: (90, "python3"),
+        90: (80, "bash"),
+        80: (70, "opencode-pty"),
+        70: (1, "serve"),
+        1: (0, "init"),
+    }
+
+    assert session.halter_pid(kette) == 80
+
+
+def test_halter_pid_direkter_nicht_shell_ahne():
+    """Ist der direkte Ahne keine Shell, ist er selbst der Halter."""
+    ich = os.getpid()
+    kette = {ich: (90, "python3"), 90: (1, "opencode-pty"), 1: (0, "init")}
+
+    assert session.halter_pid(kette) == 90
+
+
+def test_halter_pid_kette_endet_vor_nicht_shell():
+    """Endet die Kette (nur noch init), gilt der letzte Nicht-init-Ahne."""
+    ich = os.getpid()
+    kette = {ich: (90, "python3"), 90: (1, "bash"), 1: (0, "init")}
+
+    assert session.halter_pid(kette) == 90
+
+
+def test_halter_pid_override_gewinnt(monkeypatch):
+    """``SESSION_HALTER_PID`` überschreibt die Ahnenkette (Prozess existiert)."""
+    monkeypatch.setenv("SESSION_HALTER_PID", "777")
+
+    assert session.halter_pid({777: (1, "opencode-pty")}) == 777
+
+
+@pytest.mark.parametrize("wert", ["abc", "0", "888"])
+def test_halter_pid_ungueltiger_override(monkeypatch, wert):
+    """Keine Zahl, keine positive PID oder toter Prozess: klarer Eingabefehler."""
+    monkeypatch.setenv("SESSION_HALTER_PID", wert)
+
+    with pytest.raises(session.EingabeFehler):
+        session.halter_pid({777: (1, "opencode-pty")})

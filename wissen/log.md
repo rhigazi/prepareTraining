@@ -1,3 +1,9 @@
+## 2026-12-13: A33 PM-Tool neue Version integriert — Reviewer/Tester PASS, Doku (P5), Abnahme ausstehend
+
+- **Integration (`coder` P2, Reviewer P3 PASS nach Cleanup, Tester P4 PASS):** Volle pmTool-Verteilung per `setup.sh --force` ohne `--wissen` — u. a. `tools/session.py` + `tools/session_abgleich.py`, `app/sessions_api.py` + Sessions-UI, Skills `duckdb-docs` + `okf-knowledge-base`, neues `definitions/verify.sh`; prepare-Modelle = App-Stand aus `df4441e`, `experimenter`/`tools/bootstrap.sh` erhalten; Fremdschreiber-Artefakt (`opencode.jsonc.bak` + Kommentarzeile) bereinigt. Tester P4: `app/tests` 1677 passed/96 skipped, `tools/tests` 188 passed/38 skipped, 0 failed (Baseline 1611/79 bzw. 137/13), `verify.sh` Exit 0, Smoke `/` + `/api/sessions` 200.
+- **Wissen-Schutz:** Hashvergleich gegen Vorher-Snapshot (78 Dateien unter `wissen/`): Änderungen nur in den erlaubten Dateien (A33-PM-Statusfelder, Entscheidungslog, `features.md` F26, Projekt-Log, Aufgaben-Index) — übrige `wissen/`-Dateien hash-identisch. Doku-Einträge durch `documenter` (P5) ergänzt.
+- **Nächster Schritt:** Commit/Push durch PM in P6 (Commit folgt in P6); Abnahme durch Projektleitung ausstehend.
+
 ## 2026-12-12: A32 Tester PASS — zur Abnahme vorgelegt, Sicherungs-Commit/Push
 
 - **Tester P8 PASS MIT HINWEISEN** (Protokoll `reports/a32_acceptance.md`): T22-Nachrechnung (27 Läufe + Vollvergleich §9/Val; max 0,0048 pp), Auswahl aller Stufen reproduziert, hlk-Gegenprobe + Ankerzählung ok, Determinismus/Panels ok, T23 Hashes/Grep/Git sauber; Suites **33 + 326 passed** (Originalbefehl weiter durch A29-Conftest-Kollision blockiert, Baseline dokumentiert). Hinweise: B1 summary-SHA-Historie per PM-Nachtrag gekennzeichnet, B2 Panel-D-Beschriftung (optional, nicht blockierend).

@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import socket
 import sys
+import threading
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_from_directory
@@ -22,11 +23,17 @@ import neu_aufgabe
 import neu_welle
 import okf_bundle
 import overview
+import sessions_api
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 HOST = "0.0.0.0"
 PORT_STANDARD = 5000
+
+# A46-P4: periodischer Session-Abgleich im Server (best effort).
+ABGLEICH_INTERVALL_ENV = "SESSION_ABGLEICH_INTERVALL"
+ABGLEICH_INTERVALL_STANDARD = 60
+ABGLEICH_WARNUNG = "Warnung: Session-Abgleich fehlgeschlagen."
 
 # Deutsche Standardtexte; eigene Beschreibungen (z. B. per ``abort``) haben Vorrang.
 DEUTSCHE_MELDUNGEN = {
@@ -111,6 +118,23 @@ def create_app(bundle_root: str | os.PathLike[str]) -> Flask:
         _ohne_pfadfeld(daten)
         return jsonify(path=neu_welle.anlegen(daten))
 
+    @app.get("/api/sessions")
+    def api_sessions():
+        """Lese-API der Session-Registry (A49): Status, Sperren, Markierung."""
+        return jsonify(sessions_api.liste())
+
+    @app.post("/api/session/loeschen-markieren")
+    def api_session_loeschen_markieren():
+        """Menschen-Kanal: Lösch-Markierung setzen/entfernen (``{id, ...}``)."""
+        daten = _json_nutzdaten()
+        return jsonify(
+            sessions_api.markiere(
+                daten.get("id"),
+                entfernen=daten.get("entfernen", False),
+                bestaetigen=daten.get("bestaetigen", False),
+            )
+        )
+
     @app.post("/api/freigabe")
     def api_freigabe():
         """Menschen-Kanal: Freigabe setzen/entziehen (``{path, wert}``)."""
@@ -157,11 +181,20 @@ def _json_nutzdaten() -> dict:
 
 
 def _pflicht_pfad(daten: dict) -> str:
-    """Bundle-relativer ``path`` aus dem Body; fehlt er, ist die Eingabe ungültig."""
+    """Bundle-relativer ``path`` aus dem Body; fehlt er, ist die Eingabe ungültig.
+
+    Der Laufzeitbereich der Sessions (A45) ist über die Datei-API nie
+    schreibbar: ``markiert_loeschen`` ist ein Menschen-Kanal (A49).
+    """
     pfad = daten.get("path")
     if not isinstance(pfad, str) or not pfad.strip():
         raise okf_bundle.EingabeFehler("Feld path fehlt")
-    return pfad.strip()
+    pfad = pfad.strip()
+    # Vollständig dekodiert und aufgelöst prüfen: ``sessions%252F…`` oder ein
+    # Symlink-Alias dürfen die Sessions-Schranke nicht umgehen (A49-W1).
+    if sessions_api.ist_registry_pfad(pfad):
+        raise meta.RechteFehler(sessions_api.MELDUNG_REGISTRY)
+    return pfad
 
 
 def _ohne_pfadfeld(daten: dict) -> None:
@@ -184,6 +217,7 @@ def main() -> int:
         print(f"Start abgebrochen: Port {port} ist bereits belegt.", file=sys.stderr)
         return 1
 
+    _starte_abgleich()
     print(f"OKF Projekt-Manager startet auf http://{HOST}:{port}", flush=True)
     try:
         app.run(host=HOST, port=port, debug=False, use_reloader=False)
@@ -290,6 +324,70 @@ def _port_belegt(host: str, port: int) -> bool:
         except OSError:
             return True
     return False
+
+
+# --- A46-P4: Periodischer Session-Abgleich ---------------------------------
+
+
+def _abgleich_intervall() -> int:
+    """Intervall des periodischen Abgleichs in Sekunden (Default 60, per Env).
+
+    Ungültige oder nicht positive Werte werden gewarnt und durch den
+    Standardwert ersetzt (fail-safe statt stiller Fehlkonfiguration).
+    """
+    roh = os.environ.get(ABGLEICH_INTERVALL_ENV, "").strip()
+    if not roh:
+        return ABGLEICH_INTERVALL_STANDARD
+    try:
+        sekunden = int(roh)
+    except ValueError:
+        sekunden = 0
+    if sekunden <= 0:
+        print(
+            f"Warnung: {ABGLEICH_INTERVALL_ENV}={roh!r} ist unzulässig, "
+            f"nutze {ABGLEICH_INTERVALL_STANDARD} s.",
+            file=sys.stderr,
+        )
+        return ABGLEICH_INTERVALL_STANDARD
+    return sekunden
+
+
+def _abgleich_erlaubt() -> bool:
+    """Unter pytest keinen Hintergrundabgleich starten (Testschutz)."""
+    return not os.environ.get("PYTEST_CURRENT_TEST")
+
+
+def _abgleich_einmal() -> bool:
+    """Ein Abgleich, best effort: Fehler werden gewarnt, nie weitergereicht."""
+    try:
+        import session_abgleich
+
+        session_abgleich.aufraeumen()
+        return True
+    except Exception:
+        print(ABGLEICH_WARNUNG, file=sys.stderr)
+        return False
+
+
+def _abgleich_schleife(intervall: int, ende: threading.Event) -> None:
+    """Ruft den Abgleich periodisch auf, bis ``ende`` gesetzt ist."""
+    while not ende.wait(intervall):
+        _abgleich_einmal()
+
+
+def _starte_abgleich() -> threading.Thread | None:
+    """Startet den periodischen Abgleich als Daemon-Thread (best effort)."""
+    if not _abgleich_erlaubt():
+        return None
+    ende = threading.Event()
+    thread = threading.Thread(
+        target=_abgleich_schleife,
+        args=(_abgleich_intervall(), ende),
+        name="session-abgleich",
+        daemon=True,
+    )
+    thread.start()
+    return thread
 
 
 if __name__ == "__main__":

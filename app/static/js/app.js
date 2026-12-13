@@ -4,6 +4,7 @@ import { ladeFeaturesAnsicht } from "./features.js";
 import { initialisiereFormulare, ladeAufgabenAnsicht, ladeWellenAnsicht } from "./formulare.js";
 import { ladeUebersicht } from "./liste.js";
 import { ladeEntscheidungenAnsicht, ladeProjektAnsicht } from "./projekt.js";
+import { ladeSessionsAnsicht, montiereSessions } from "./sessions.js";
 
 const STANDARD_ANSICHT = "uebersicht";
 
@@ -16,6 +17,7 @@ const ANSICHTEN = {
   entscheidungen: "ansicht-entscheidungen",
   projekt: "ansicht-projekt",
   detail: "ansicht-detail",
+  sessions: "ansicht-sessions",
 };
 
 const ladeFunktionen = new Map();
@@ -126,6 +128,9 @@ registriereAnsicht("detail", ladeDetail);
 registriereAnsicht("entscheidungen", ladeEntscheidungenAnsicht);
 registriereAnsicht("projekt", ladeProjektAnsicht);
 
+// Sessions (A49): Navigation und Ansicht entstehen per JS (index.html bleibt).
+registriereAnsicht("sessions", ladeSessionsAnsicht);
+
 function oeffneDetail(event) {
   const zeile = event.target.closest?.("tr[data-path]");
   if (!zeile) return;
@@ -134,6 +139,7 @@ function oeffneDetail(event) {
 }
 
 function starte() {
+  montiereSessions();
   document.addEventListener("click", oeffneDetail);
   window.addEventListener("hashchange", navigiere);
   initialisiereFormulare();

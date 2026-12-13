@@ -41,3 +41,6 @@ tools/qmd-repo/
 
 # Graphify-Code-Graph (projektlokal, generiert)
 graphify-out/
+
+# Aufgaben-Sperren (A47) — Laufzeitdateien, kein OKF-Scan
+wissen/aufgaben/.sperren/

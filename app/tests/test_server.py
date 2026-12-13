@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server
 import meta
 import okf_bundle
+import session_abgleich
 
 
 @pytest.fixture()
@@ -276,3 +277,55 @@ def test_abbruch_per_tastatur_beendet_sauber(bundle, monkeypatch):
     monkeypatch.setattr(server, "_port_belegt", lambda host, port: False)
 
     assert server.main() == 0
+
+
+# --- A46-P4: Periodischer Session-Abgleich --------------------------------
+
+
+def test_a46_intervall_default_ist_60(monkeypatch):
+    monkeypatch.delenv("SESSION_ABGLEICH_INTERVALL", raising=False)
+
+    assert server._abgleich_intervall() == 60
+
+
+def test_a46_intervall_ist_konfigurierbar(monkeypatch):
+    monkeypatch.setenv("SESSION_ABGLEICH_INTERVALL", "5")
+
+    assert server._abgleich_intervall() == 5
+
+
+@pytest.mark.parametrize("wert", ["abc", "0", "-5"])
+def test_a46_unbrauchbares_intervall_warnt_und_nutzt_60(wert, monkeypatch, capsys):
+    monkeypatch.setenv("SESSION_ABGLEICH_INTERVALL", wert)
+
+    assert server._abgleich_intervall() == 60
+    assert "Warnung" in capsys.readouterr().err
+
+
+def test_a46_abgleich_ist_best_effort(monkeypatch, capsys):
+    """Ein Fehler im Abgleich bricht den Server nicht ab, sondern warnt nur."""
+
+    def kaputt(*args, **kwargs):
+        raise OSError("Abgleich kaputt")
+
+    monkeypatch.setattr(session_abgleich, "aufraeumen", kaputt)
+
+    assert server._abgleich_einmal() is False
+    assert "Warnung" in capsys.readouterr().err
+
+
+def test_a46_unter_pytest_kein_hintergrundabgleich(monkeypatch):
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "definitions/app/tests/test_server.py::test")
+
+    assert server._starte_abgleich() is None
+
+
+def test_a46_main_startet_den_abgleich(bundle, monkeypatch, unterdruecke_start):
+    monkeypatch.setenv("BUNDLE_ROOT", str(bundle))
+    monkeypatch.delenv("PORT", raising=False)
+    gestartet = []
+    monkeypatch.setattr(server, "_starte_abgleich", lambda: gestartet.append(True))
+
+    assert server.main() == 0
+
+    assert gestartet == [True]

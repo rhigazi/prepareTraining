@@ -124,29 +124,68 @@ else
   bad "App-Test-Suite fehlgeschlagen oder nicht vorhanden"
 fi
 
-# Optional: Wissenssuche und Code-Graph sind Komfort, kein Setup-Kriterium —
-# fehlen sie, bleibt der Exit-Code unverändert (nur Hinweise, kein `bad`).
 echo "8) Wissenssuche (QMD, optional)"
-[ -f "$TARGET/tools/qmd_wissen.py" ] \
-  && ok "tools/qmd_wissen.py" || warn "tools/qmd_wissen.py fehlt (setup.sh ausführen)"
-[ -f "$TARGET/.qmd/index.yml" ] \
-  && ok "Wissensindex .qmd/index.yml" || warn "Wissensindex fehlt — bash tools/qmd_setup.sh $TARGET"
-command -v qmd >/dev/null 2>&1 \
-  && ok "QMD-CLI (qmd)" || warn "QMD-CLI fehlt — Suche nutzt den rg-Fallback"
-[ -e "$TARGET/.opencode/skills/qmd-wissenssuche/SKILL.md" ] \
-  && ok "Skill qmd-wissenssuche" || warn "Skill qmd-wissenssuche fehlt"
+# QMD ist eine Beschleunigung, keine Pflicht: fehlende Teile werden als Hinweis
+# gemeldet, damit ein Setup ohne Node/Netz nicht rot wird. Der rg-Fallback bleibt.
+if [ -f "$TARGET/tools/qmd_wissen.py" ]; then
+  ok "tools/qmd_wissen.py"
+  if [ -f "$TARGET/.qmd/index.yml" ]; then
+    ok ".qmd/index.yml (projektlokaler Index)"
+  else
+    warn ".qmd/index.yml fehlt — 'bash tools/qmd_setup.sh \"$TARGET\"' ausführen"
+  fi
+  QMD_INFO="$(python3 "$TARGET/tools/qmd_wissen.py" --projekt "$TARGET" info 2>&1 || true)"
+  if printf '%s\n' "$QMD_INFO" | grep -q '^QMD: *nicht installiert'; then
+    warn "QMD-CLI nicht installiert (optional; Suche nutzt Fallback rg)"
+  elif printf '%s\n' "$QMD_INFO" | grep -q '^QMD:'; then
+    ok "QMD-CLI verfügbar"
+  fi
+else
+  warn "tools/qmd_wissen.py fehlt (QMD-Wissenssuche nicht eingerichtet)"
+fi
+if [ -f "$TARGET/.opencode/skills/qmd-wissenssuche/SKILL.md" ]; then
+  ok "Skill qmd-wissenssuche"
+else
+  warn "Skill qmd-wissenssuche fehlt (setup.sh ausführen)"
+fi
 
 echo "9) Code-Graph (Graphify, optional)"
-[ -f "$TARGET/tools/graphify_setup.sh" ] \
-  && ok "tools/graphify_setup.sh" || warn "tools/graphify_setup.sh fehlt"
-command -v graphify >/dev/null 2>&1 \
-  && ok "Graphify-CLI $(graphify --version 2>/dev/null | head -1)" \
-  || warn "Graphify-CLI fehlt — bash tools/graphify_setup.sh $TARGET"
-[ -f "$TARGET/graphify-out/graph.json" ] \
-  && ok "Code-Graph graphify-out/graph.json" \
-  || warn "Code-Graph fehlt — bash tools/graphify_setup.sh $TARGET"
-[ -e "$TARGET/.opencode/skills/graphify/SKILL.md" ] \
-  && ok "Skill graphify" || warn "Skill graphify fehlt"
+# Optional wie QMD: nur ✓/! — ein fehlender Graph macht das Setup nicht rot.
+GRAPHIFY_CLI=""
+if [ -n "${GRAPHIFY_BIN:-}" ] && [ -x "${GRAPHIFY_BIN}" ]; then
+  GRAPHIFY_CLI="$GRAPHIFY_BIN"
+else
+  GRAPHIFY_CLI="$(command -v graphify 2>/dev/null || true)"
+  if [ -z "$GRAPHIFY_CLI" ]; then
+    for kandidat in "$HOME/.local/bin/graphify" \
+      "$HOME/.local/share/uv/tools/graphifyy/bin/graphify" \
+      "$HOME/.local/pipx/venvs/graphifyy/bin/graphify"; do
+      if [ -x "$kandidat" ]; then
+        GRAPHIFY_CLI="$kandidat"
+        break
+      fi
+    done
+  fi
+fi
+GRAPHIFY_VERSION=""
+if [ -n "$GRAPHIFY_CLI" ]; then
+  GRAPHIFY_VERSION="$("$GRAPHIFY_CLI" --version 2>/dev/null | head -1)"
+fi
+if [ -n "$GRAPHIFY_VERSION" ]; then
+  ok "graphify $GRAPHIFY_VERSION"
+else
+  warn "Graphify-CLI nicht installiert (optional; Code-Navigation nutzt Fallback rg) — 'uv tool install graphifyy' oder 'bash tools/graphify_setup.sh \"$TARGET\"'"
+fi
+if [ -f "$TARGET/graphify-out/graph.json" ]; then
+  ok "graphify-out/graph.json (Code-Graph)"
+else
+  warn "graphify-out/graph.json fehlt — 'bash tools/graphify_setup.sh \"$TARGET\"' ausführen"
+fi
+if [ -f "$TARGET/.opencode/skills/graphify/SKILL.md" ]; then
+  ok "Skill graphify"
+else
+  warn "Skill graphify fehlt (setup.sh ausführen)"
+fi
 
 echo ""
 if [ "$FAIL" -eq 0 ]; then

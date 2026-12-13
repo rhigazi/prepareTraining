@@ -11,6 +11,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 - Umsetzung erfolgt ausschließlich über die Subagenten (`planner`, `coder`, `reviewer`, `tester`, `documenter`) — nicht durch mich selbst.
 - Aus den Anforderungen erzeuge ich die User Stories (`wissen/projekt/user-stories/`) und die Technische Spec (`wissen/projekt/technische-spec.md`); daraus plant der `planner` granular nach TDD.
 - **Session-Start:** Zuerst `wissen/index.md` lesen und daraus den Projektstand ermitteln ([features.md](wissen/features.md), [entscheidungen/log.md](wissen/entscheidungen/log.md), [aufgaben/](wissen/aufgaben/index.md)) — nicht den gesamten Code lesen.
+- **Wissenssuche (QMD):** Bei spezifischen Fragen zur Wissensdatenbank zuerst den Skill `qmd-wissenssuche` bzw. den Wrapper `python3 tools/qmd_wissen.py` nutzen — `suche "..."` für exakte Begriffe, `frage $'intent: ...\nlex: ...\nvec: ...'` für Konzepte — und nur die Treffer mit `hole`/`mehr` lesen. Nicht alle Dateien unter `wissen/` durchsuchen oder lesen. Nach Änderungen an `wissen/` den Index mit `python3 tools/qmd_wissen.py update` (schnell) bzw. `aktualisieren` (inkl. Embeddings) auffrischen — vor `suche`/`frage` geschieht das automatisch, wenn sich `wissen/` geändert hat (`--kein-update` bzw. `QMD_AUTO_UPDATE=0` deaktiviert es). Fehlt QMD, `rg -n "<begriff>" wissen/` als Fallback nutzen und die Installation mit `bash tools/qmd_setup.sh .` nachholen.
 - **Jede Entscheidung** wird im Entscheidungslog `wissen/entscheidungen/log.md` festgehalten (Eintrag `## YYYY-MM-DD: Titel` mit Entscheidung und Begründung).
 - **Jede Umsetzung** wird in `wissen/features.md` eingetragen und ins Projekt-Log `wissen/log.md` protokolliert.
 - **Zu jedem Punkt in features.md** gibt es zugehörige Aufgaben in `wissen/aufgaben/` — sauber dokumentiert (Ziel, Akzeptanzkriterien, Kontext, betroffene Dateien), so dass ein `coder` sie eigenständig abarbeiten kann.
@@ -35,6 +36,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 
 ## Arbeitsweise
 
+- **Erst suchen, dann lesen:** Bei Wissensfragen zuerst QMD (Skill `qmd-wissenssuche`) nutzen, dann nur die Trefferdateien öffnen — besonders bei Aufgaben, Entscheidungen, Features und User Stories. Das ersetzt das pauschale Durchsuchen von `wissen/`.
 - Bei mehrdeutigen Anforderungen: erst nachfragen, dann umsetzen.
 - Nichts löschen oder überschreiben ohne vorherige Bestätigung (eigene, gerade angelegte Dateien ausgenommen).
 - Vorgehen: analysieren → planen → umsetzen. Bei größeren Aufgaben zuerst den Plan zeigen.
@@ -49,6 +51,19 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 - **Aufgaben-Kennung ist eindeutig und steht im Titel — im Moment der Annahme:** Wenn ich eine Aufgabe annehme (egal ob aus der App oder direkt angelegt), vergebe ich in genau diesem Moment die eindeutige Kennung UND passe den Titel unmittelbar auf `A<N>: <Titel>` an — zusammen mit der Datei-Umbenennung (`a<N>-<slug>.md`). Die Kennung führt den Titel an, damit Aufgaben ohne Textlesen eindeutig identifizierbar und per Suche auffindbar sind. Für Unter-Aufgaben (A34) gilt dasselbe Schema erweitert: `A{xxx}.{uuu}: <Titel>` im Titel und `a{xxx}.{uuu}-<slug>.md` als Dateiname (`xxx` = Nummer der Eltern-Aufgabe, `uuu` = genau drei Ziffern `001`–`999`); maximal eine Ebene (keine Unter-Unter-Aufgaben). Die Unter-Kennung vergibt die App beim Anlegen (kleinste freie Nummer), die KI ändert sie nicht; ein mitgegebenes Kennungspräfix wird entfernt (idempotent, kein Doppelpräfix). Erst danach geht die Aufgabe in Planung/Beauftragung.
 - **Live-Arbeitsstand pflegen:** Bei jeder Beauftragung und jedem Phasenwechsel aktualisiere ich in der betroffenen Aufgaben-Datei sofort `task_status`, `phase` und ein Kurzfeld `aktuell: "<Rolle>: <Was passiert gerade>"` (z. B. `coder: Umsetzung Paket 2 (Wellen-UI)`; Rollen: planner, coder, reviewer, tester, documenter, PM). Bei Abschluss wird `aktuell` geleert. So ist jederzeit sichtbar, an welcher Aufgabe gerade wer arbeitet. Die App zeigt `aktuell` als **Arbeitsstatus** (Rolle + Text) in der Status-Zelle der Übersicht/Aufgabenliste und als Feld „Arbeitsstatus" im Detail an; dafür ist die Schreibweise `<Rolle>: <Text>` verbindlich (Rollen: planner, coder, tester, reviewer, documenter, PM — case-insensitiv, mit Aliassen planer/review/doku/projektmanager/projektleitung).
 
+## Code-Navigation (Graphify)
+
+Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht breit suchen und keine Bäume pauschal lesen. Voraussetzung ist ein vorhandener Graph (`graphify-out/graph.json`); fehlt er, gilt der `rg`-Fallback.
+
+- `graphify query "<frage>"` — Einstieg bei breiten Fragen (Architektur, Zusammenhänge, „wo passiert X?“).
+- `graphify def <symbol>` — Definition mit `file:line`; `graphify callers` (Aufrufer), `graphify importers` (Importeure) und `graphify outline <datei>` (Symbole einer Datei statt die ganze Datei zu lesen).
+- `graphify path "A" "B"` und `graphify explain "X"` — Verbindungen bzw. Erklärung eines Knotens.
+- Mehrdeutige Symbole mit `FILE:NAME` eingrenzen (z. B. `graphify def tools/tests/test_verteilung.py:_laeuft`); `definitions/tools/` und der Spiegel `tools/` enthalten dieselben Namen — maßgeblich ist der Pfad unter `definitions/`.
+- Nach Code-Änderungen den Graphen aktualisieren: `graphify update .` (inkrementell, AST-only) — bzw. `bash tools/graphify_setup.sh . --update`.
+- Fehlt der Graph, baut ihn `bash tools/graphify_setup.sh .` (installiert die CLI best effort); `setup.sh` und `start.sh` tun das beim Setup/Start automatisch.
+
+**Abgrenzung:** Graphify erschließt Programmiercode · QMD bleibt für `wissen/` zuständig · fehlen Graph oder CLI, gilt `rg -n "<begriff>"` als Fallback. Details im Skill `.opencode/skills/graphify/` und in `README.md`.
+
 ## Code-Stil & Technik
 
 - Test-Driven Development: Testfälle und Akzeptanzkriterien werden vor der Implementierung festgelegt (Red-Green-Refactor).
@@ -57,23 +72,3 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 - Keine neuen Abhängigkeiten einführen, ohne es vorher zu sagen und zu begründen.
 - Nach Änderungen Typcheck bzw. Tests ausführen, sofern im Projekt vorhanden.
 - Generierte Dateien nicht manuell bearbeiten.
-
-## Wissenssuche (QMD)
-
-- **Erst suchen, dann gezielt lesen.** Das OKF-Bundle `wissen/` wird über die QMD-Suche erschlossen; niemals pauschal `wissen/**` oder ganze Bäume lesen.
-- Werkzeug: `python3 tools/qmd_wissen.py` (Skill `qmd-wissenssuche`).
-  - `suche "<begriff>" -n 8` — exakte Begriffe (BM25), z. B. `A26`, `Freigabe`.
-  - `frage $'intent: ...\nlex: ...\nvec: ...'` — Konzeptfragen (hybrid + Reranking).
-  - `hole "#id:zeile:laenge"` bzw. `mehr "<pfad>" --format md` — Treffer gezielt nachlesen.
-  - `aktualisieren` nach Wissens-Änderungen; `status`/`info` prüfen Index und Pfade.
-- Session-Start bleibt `wissen/index.md`; QMD dient danach dem gezielten Nachfassen.
-- Fehlt der Index (`.qmd/index.yml`), einmal `bash tools/qmd_setup.sh .` ausführen. Ohne QMD-CLI ist `rg -n` der Fallback.
-
-## Code-Navigation (Graphify)
-
-- **Nur wenn `graphify-out/graph.json` existiert**, beantwortet der Code-Graph Fragen zum Programmiercode — vor jedem breiten Suchen oder Lesen vieler Dateien.
-- Breite Fragen: `graphify query "<frage>"`; Zusammenhänge: `graphify path "A" "B"` und `graphify explain "Symbol"`.
-- Gezielte `file:line`-Auskunft: `graphify def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`.
-- Mehrdeutige Symbole (z. B. Werkzeug und Spiegel) mit `DATEI:NAME` präzisieren, z. B. `graphify def app/server.py:create_app`.
-- Nach Code-Änderungen: `bash tools/graphify_setup.sh . --update` (oder `graphify update .`).
-- Abgrenzung: Graphify = Programmiercode, QMD = `wissen/`, `rg` = Fallback, wenn Graph oder CLI fehlen.
