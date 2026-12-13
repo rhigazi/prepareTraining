@@ -196,3 +196,14 @@ Chat-Meldung).
 - 2026-11-29, coder: A19 abgeschlossen. Lesendes Analyse-Skript `rl_trader/analyze_regime_atr.py` (CLI: `--run-name`, `--runs-root`, `--splits`, `--tickers`, `--output`) plus Tests `tests/test_analyze_regime_atr.py` (15 passed; Gesamtsuite 116 passed). Detailausgabe `rl_trader/reports/v7_regime_atr_nvda_v.md`; Abschnitt 10 in `rl_trader/reports/v7_variants_1h.md`. Befunde: NVDA Test Net -727 $, KO 7/12 (58,3 %); V Test Net -494 $, KO 4/9 (44,4 %). KO-Trades konzentrieren sich im mittleren/hohen ATR-Perzentil (NVDA Ø 0,64 vs. Non-KO 0,41; V 0,70 vs. 0,50). Regime-Linse mit 4 Schwellen-Hypothesen für V7A/V7B/V7C dokumentiert. Bestehende Runs unverändert (Checksummen geprüft); Push/Telegram folgen.
 - 2026-11-29, reviewer: A19 freigegeben. Skript/tests konsistent mit T19.1–T19.9; Regime-Befunde als Risiko-Linse dokumentiert; keine Produktivcode-/Run-Änderungen. Checksummen v7b_v6mid_1h = add4fcdb711a724088d8b53cdf676026, v7a_v6mid_1h = b2e0f83d27d7b217a91ba75f0d6d0312 (vor/nach Lauf unverändert). Offene Punkte: OOT NVDA/V nicht verfügbar; v6_mid_base- und v7c-eval-Lücken dokumentiert.
 - 2026-11-29, tester: 15/15 A19-Tests grün, Gesamtsuite 116 passed, py_compile fehlerfrei.
+- 2026-12-13, coder (A19.A, isolierte RL-Neuaufsetzung): Neues Experiment
+  `rl_trader/experiments/20261213_a19a_rl_v7_a30b/` mit Run `a19a_v7b_1h`
+  (v7b-Basis + A30b: `max_hold_bars=20`, BE 0,33/Trail 0,75/Cover 30 $, Gate
+  0,60/1,5/2,5). Analyse-Skript additiv um `hold_vs_a30b_context` +
+  `--include-a30b-context` erweitert (Tests T19.A1–T19.A3), Core-Dateien und
+  Legacy-Reports per SHA-256 unverändert. Ergebnis Test: NVDA Net -60 $
+  (Legacy -727 $), KO 1/12 = 8,3 % (58,3 %), ØHold 10,8, MaxDD 3,49 %;
+  V Net -429 $ (-494 $), KO 2/7 = 28,6 % (44,4 %) — weiterhin Gross negativ;
+  GOOG verschlechtert (-813 $). Kleine n, kombinierter Lauf (keine
+  Attribution). Bericht: `experiments/20261213_a19a_rl_v7_a30b/reports/a19a_comparison_report.md`.
+  Tests: `cd rl_trader && python -m pytest -q` = 197 passed, Experiment-Tests 6 passed.

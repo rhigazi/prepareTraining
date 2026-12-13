@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-13",
+  "task": "A19.A",
+  "files": {
+    "rl_trader/env.py": {
+      "exists": true,
+      "sha256": "09e92f1b14197312f201a27c7d73ff22bb2e0a65121497c8755200212353894b",
+      "bytes": 101044
+    },
+    "rl_trader/train_rl.py": {
+      "exists": true,
+      "sha256": "626f1d7efc38d804088090fff115184fff345e1f44627ce246291d0aff50a3a9",
+      "bytes": 45683
+    },
+    "rl_trader/eval_rl.py": {
+      "exists": true,
+      "sha256": "e20ec2aafc56369e60da2895aaf48996345d81841ecdca8d5ef32b6ca57bc2c7",
+      "bytes": 88048
+    },
+    "rl_trader/analyze_regime_atr.py": {
+      "exists": true,
+      "sha256": "1a19f321e8d709b37a24d909039469632ba220c3b2f7dfecade23c7af0ead24f",
+      "bytes": 18627
+    },
+    "rl_trader/reports/v7_regime_atr_nvda_v.md": {
+      "exists": true,
+      "sha256": "67ce6dc5f9baa8ecb129fd3a6cbe6fa1d20eb9ec46cb3ec91c6ab0b892420d67",
+      "bytes": 6090
+    },
+    "rl_trader/reports/v7_variants_1h.md": {
+      "exists": true,
+      "sha256": "f9f5a3697bf62d9e1d379e55eec527724843dd88aaf76fdd39e531951aa1d6a8",
+      "bytes": 17358
+    },
+    "rl_trader/experiments/20261213_a30b_ko_timing/reports/a30b_timing_report.md": {
+      "exists": true,
+      "sha256": "b50a1f58032a933941487b154cd5d1b7c162b6d2afc4fac53efc62f9f16bbf1d",
+      "bytes": 31073
+    },
+    "rl_trader/tests/test_analyze_regime_atr.py": {
+      "exists": true,
+      "sha256": "b256aa5d71ca21ea61ddf453ffbde1c02f499095c4cbd7f2088cbaeaf820a3a9",
+      "bytes": 11101
+    },
+    "rl_trader/runs/": {
+      "exists": false,
+      "note": "gitignored; in diesem Checkout vor Start nicht vorhanden (0 Bestands-Runs)"
+    }
+  }
+}

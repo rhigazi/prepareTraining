@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-13: A19.A als isolierter RL-Lauf mit A30b-Parametern, Zero-Touch-Bestand
+
+**Entscheidung:** A19.A wird als komplett neuer, isolierter Lauf `a19a_v7b_1h` im Experimentverzeichnis `rl_trader/experiments/20261213_a19a_rl_v7_a30b/` ausgeführt (kein Overwrite, keine Core-Änderung): v7b-Basis plus `max_hold_bars=20` (A30b E7-1 Lev20/30 1Hour; KO-p25 Lev30 23/24h), schärferer Peak-Schutz (`be_trigger_progress=0.33`, `trail_atr=0.75`, `be_fee_cover_usd=30`) und Regime-Gate (0,60/1,5/2,5). Bestehende Runs/Reports (`v7b_v6mid_1h`, `v7_variants_1h.md`, `v7_regime_atr_nvda_v.md`) bleiben per SHA-256-Baseline nachweislich unverändert; nur `analyze_regime_atr.py` (additiv) und dessen Tests werden erweitert.
+
+**Begründung:** A30b liefert aktive Handelsstunden-Horizonte (KO-p25, MFE→KO-p25 = 8h bei Lev40/1Hour), die gegen `holding_bars` der A19-Trades gelesen werden müssen — das ist eine neue Parametrisierung (max_hold/Peak-Fenster), kein reiner Report-Anhang am alten Lauf. Ein kombinierter Kandidaten-Lauf bündelt Cap + BE + Gate; dafür wird explizit keine Einzelfaktor-Attribution behauptet.
+
+**Auswirkung:** Test NVDA KO 8,3 % statt 58,3 % (Net -60 $ statt -727 $, n=12), V KO 28,6 % statt 44,4 % (Net -429 $ statt -494 $, Gross weiter negativ), GOOG schlechter (-813 $); Gesamt-KO-Rate 15,0 % bei Fee/Gross 1,00. Kleine Stichproben und fehlende Legacy-Run-Ordner (runs/ gitignored) bleiben dokumentierte Lücken; Folgeentscheidungen (z. B. Lev40/50-5h-Cap, V-spezifischer Filter) brauchen eigene Läufe.
+
 ## 2026-12-13: A33: PM-Tool neue Version integriert, `wissen/` geschützt
 
 **Entscheidung:** Die neue pmTool-Version wird per `setup.sh --force` **ohne** `--wissen` vollständig nach prepareTraining verteilt (`definitions/setup.sh` aus `/content/pmTool` als Single Source of Truth); `wissen/` bleibt dabei unangetastet. Erhalt-Ziel für die Modelle ist der per App gesetzte Stand aus Commit `df4441e` (nicht die pmTool-Modellwerte). Das QMD-/Graphify-Setup durfte im selben Lauf mitlaufen und wurde erfolgreich eingerichtet. Das Fremdschreiber-Artefakt aus P3 (`opencode.jsonc.bak` sowie die umformulierte `opencode.jsonc`-Kommentarzeile) wurde per `coder`-Cleanup bereinigt (`opencode.jsonc` wortgenau auf `HEAD` `df4441e` zurückgeführt) und anschließend per Delta-Review (`reviewer` P3) bestätigt; `reviewer` und `tester` (P4) sind PASS.

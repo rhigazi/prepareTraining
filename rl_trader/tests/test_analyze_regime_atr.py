@@ -314,3 +314,110 @@ def test_t19_9_hypotheses_section(tmp_path):
     ara.write_analysis_outputs(df, out_path, tickers=["NVDA", "V"], include_hypotheses=True)
     txt = out_path.read_text()
     assert "Regime-Linse" in txt or "Schwellen" in txt or "Hypothes" in txt
+
+
+# ---------------- T19.A1: A30b-Haltedauer-Kontext ----------------
+
+def _a19a_trades_df() -> pd.DataFrame:
+    base = _make_trades_df(6, seed=11)
+    # Deterministische Haltedauern: KO [30, 40], Non-KO [2, 4, 6, 24]
+    base["holding_bars"] = [30, 2, 40, 4, 6, 24]
+    base["knockout"] = [True, False, True, False, False, False]
+    base["ticker"] = ["NVDA", "NVDA", "NVDA", "V", "V", "V"]
+    base["direction"] = [1, 1, -1, 1, -1, -1]
+    return base
+
+
+def test_t19_a1_hold_context_groups_and_n():
+    ctx = ara.hold_vs_a30b_context(_a19a_trades_df())
+    assert ctx["available"] is True
+    assert ctx["gap"] is None
+    assert ctx["overall"]["n"] == 6
+    assert ctx["ko"]["n"] == 2
+    assert ctx["non_ko"]["n"] == 4
+    assert ctx["ko"]["median"] == 35.0
+    assert ctx["non_ko"]["mean"] == 9.0
+    assert ctx["ko"]["min"] == 30 and ctx["ko"]["max"] == 40
+    # Stichproben-Ausweis je Ticker
+    assert ctx["by_ticker"]["NVDA"]["n"] == 3
+    assert ctx["by_ticker"]["NVDA"]["ko"]["n"] == 2
+    assert ctx["by_ticker"]["V"]["ko"]["n"] == 0
+    assert ctx["by_ticker"]["V"]["ko"]["median"] is None
+    # Richtungs-Ausweis (Short-Risiko-Linse A30b)
+    assert ctx["by_direction"]["short"]["n"] == 3
+    assert ctx["by_direction"]["long"]["n"] == 3
+
+
+def test_t19_a1_hold_context_horizon_shares():
+    ctx = ara.hold_vs_a30b_context(_a19a_trades_df())
+    shares = ctx["shares_over_horizons"]
+    # Default-Horizonte inkl. E7-Cap 20h und p25-Anker 14/24h
+    assert 20 in shares and 24 in shares and 14 in shares
+    assert shares[20]["n_over"] == 3  # 30, 40, 24
+    assert shares[20]["share_over"] == 0.5
+    assert shares[24]["share_over"] == 2 / 6
+    assert shares[20]["ko_share_over"] == 1.0  # beide KOs ueber 20h
+    assert shares[20]["n"] == 6
+
+
+def test_t19_a1_hold_context_empty_and_missing_no_crash():
+    empty = _a19a_trades_df().iloc[0:0]
+    ctx = ara.hold_vs_a30b_context(empty)
+    assert ctx["overall"]["n"] == 0
+    assert ctx["overall"]["mean"] is None
+    assert ctx["shares_over_horizons"][20]["share_over"] == 0.0
+
+    df = _a19a_trades_df().drop(columns=["holding_bars"])
+    ctx2 = ara.hold_vs_a30b_context(df)
+    assert ctx2["available"] is False
+    assert "holding_bars" in ctx2["gap"]
+
+    df3 = _a19a_trades_df().drop(columns=["knockout"])
+    ctx3 = ara.hold_vs_a30b_context(df3)
+    assert ctx3["available"] is False
+    assert "knockout" in ctx3["gap"]
+
+    ctx4 = ara.hold_vs_a30b_context(None)
+    assert ctx4["available"] is False
+    assert ctx4["overall"]["n"] == 0
+
+
+# ---------------- T19.A2: Idempotenz & Run-Checksummen ----------------
+
+def _hash_tree(path: Path) -> dict:
+    import hashlib
+    out = {}
+    for p in sorted(path.rglob("*")):
+        if p.is_file():
+            out[str(p.relative_to(path))] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return out
+
+
+def test_t19_a2_idempotent_and_run_unchanged(tmp_path):
+    run_dir = _make_run_dir(tmp_path, name="a19a_synth_run")
+    before = _hash_tree(run_dir)
+    out1 = tmp_path / "report1.md"
+    out2 = tmp_path / "report2.md"
+    kw = dict(tickers=["NVDA", "V"], include_hypotheses=True,
+              include_a30b_context=True, run_name=run_dir.name,
+              splits=["val"], runs_root=tmp_path)
+    ara.write_analysis_outputs(None, out1, **kw)
+    ara.write_analysis_outputs(None, out2, **kw)
+    assert out1.read_text(encoding="utf-8") == out2.read_text(encoding="utf-8")
+    assert _hash_tree(run_dir) == before
+
+
+# ---------------- T19.A3: Report enthaelt Regime- + A30b-Abschnitt ----------------
+
+def test_t19_a3_report_contains_a30b_context(tmp_path):
+    df = _make_trades_df(50, seed=12)
+    out_path = tmp_path / "out_a19a.md"
+    ara.write_analysis_outputs(df, out_path, tickers=["NVDA", "V"],
+                               include_hypotheses=True, include_a30b_context=True)
+    txt = out_path.read_text(encoding="utf-8")
+    assert "Regime-Linse" in txt
+    assert "A30" in txt
+    assert "max_hold" in txt
+    assert "Giveback" in txt
+    assert "MFE" in txt
+    assert "Stichprobe" in txt or "n=" in txt or "| n |" in txt

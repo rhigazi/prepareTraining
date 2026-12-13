@@ -1,0 +1,137 @@
+{
+  "task": "A19.A",
+  "title": "RL-Neuaufsetzung v7b (1Hour) mit A30/A30b-Parametern - isoliert",
+  "date": "2026-12-13",
+  "config_version": "a19a_rl_v7_a30b-config-v1",
+  "experiment_dir": "rl_trader/experiments/20261213_a19a_rl_v7_a30b",
+  "run_name": "a19a_v7b_1h",
+  "run_dir": "rl_trader/runs/a19a_v7b_1h",
+  "isolation": {
+    "core_files_unchanged": [
+      "rl_trader/env.py",
+      "rl_trader/train_rl.py",
+      "rl_trader/eval_rl.py"
+    ],
+    "legacy_reports_unchanged_checksum": [
+      "rl_trader/reports/v7_regime_atr_nvda_v.md",
+      "rl_trader/reports/v7_variants_1h.md"
+    ],
+    "legacy_runs_untouched": [
+      "v7b_v6mid_1h",
+      "v7a_v6mid_1h",
+      "v7c_v6mid_1h",
+      "v6_mid_base"
+    ],
+    "baseline_checksums_file": "checksums_baseline.json",
+    "allowed_changed_files_by_a19a": [
+      "rl_trader/analyze_regime_atr.py (nur additive Funktion hold_vs_a30b_context + CLI-Flag, Bestand unveraendert)",
+      "rl_trader/tests/test_analyze_regime_atr.py (nur neue Tests T19.A1-T19.A3)",
+      "rl_trader/pytest.ini (neu: testpaths=tests gegen vorbestehende A29-Collections-Kollision)",
+      "rl_trader/experiments/20261213_a19a_rl_v7_a30b/** (neu)",
+      "wissen/** (nur A19.A-Nachtraege, A19-Zahlen unveraendert)"
+    ],
+    "no_overwrite_flag": true
+  },
+  "data": {
+    "profile": "ml4t",
+    "timeframes": ["1Hour"],
+    "data_root_note": "ml4t_tol2-Daten isoliert nach /tmp/opencode/a19a_data_root extrahiert (Quelle: lokales prepareTraining_all_20261129_0729.zip); RL_DATA_ROOT darauf gesetzt. rl_trader/runs/eval_3ways wurde nicht angelegt/gefuellt.",
+    "data_root_env": "RL_DATA_ROOT=/tmp/opencode/a19a_data_root",
+    "stake_usd": 200,
+    "trade_fee_usd": 10,
+    "initial_cash_usd": 10000,
+    "oot_tickers": ["AAPL"]
+  },
+  "base_reference": {
+    "run": "v7b_v6mid_1h (A17)",
+    "command": "python train_rl.py --env ko --profile ml4t --run-name v7b_v6mid_1h --timeframes 1Hour --mid-mode v6 --mid-target-exit --mr-only --variant v7b --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 --iterations 100 --n-envs 8 --rollout 128 --episode-len 256 --seed 42 --position-size 200 --trade-fee 10",
+    "note": "Der v7b-Run-Ordner liegt in diesem Checkout nicht vor (runs/ gitignored); Vergleichsdaten stammen aus rl_trader/reports/v7_regime_atr_nvda_v.md bzw. v7_variants_1h.md (A19). Keine stillschweigende Rekonstruktion."
+  },
+  "a19a_parameters": {
+    "variant": "v7b",
+    "lev_gate_explicit": true,
+    "gate_high_lev": 80.0,
+    "gate_min_ko_atr": 1.5,
+    "gate_max_atr_pct": 0.6,
+    "gate_max_dist_atr": 2.5,
+    "gate_fallback_certs": [60.0, 30.0],
+    "be_trigger_progress": 0.33,
+    "be_fee_cover_usd": 30.0,
+    "trail_atr": 0.75,
+    "max_hold_bars": 20,
+    "cert_leverages": [22.0, 30.0, 60.0, 80.0],
+    "iterations": 100,
+    "n_envs": 8,
+    "rollout": 128,
+    "episode_len": 256,
+    "seed": 42,
+    "bc_samples": 20000,
+    "bc_epochs": 8,
+    "bc_anchor": 0.5,
+    "mid_mode": "v6",
+    "mid_target_exit": true,
+    "mr_only": true
+  },
+  "a30b_anchors": {
+    "ko_trading_hours_p25_1hour": {
+      "lev30_long": 23,
+      "lev30_short": 24,
+      "lev40_long": 14,
+      "lev40_short": 15,
+      "lev50_long": 10,
+      "lev50_short": 10
+    },
+    "mfe_to_ko_p25_lev40_1hour_hours": 8,
+    "e7_1_max_hold_caps_bars_1hour": {
+      "lev20": 20,
+      "lev30": 20,
+      "lev40": 5,
+      "lev50": 5
+    },
+    "caveats": [
+      "A30b: hypothetische Einstiege je Bar, Hebel 20-50, reine Preisbarriere ohne Kosten/Spread; ueberlappend, deskriptiv.",
+      "80x-Zertifikate (v7b-Standard) sind in A30/A30b nicht gemessen; Horizonte sind Anker, keine 80x-Garantie.",
+      "Aktive Handelsstunden != Kalenderzeit (Nacht/Wochenende); 1Hour: 1 Bar = 1 Handelsstunde."
+    ]
+  },
+  "hypotheses": [
+    {
+      "id": "H-A30b-1",
+      "mechanism": "max_hold_bars=20 (E7-1 Lev20/30 1Hour; KO-p25 Lev30 23/24h) kappt den Haltedauer-Schwanz hinter dem p25-Anker.",
+      "expectation": "KO-Rate NVDA/V sinkt gegenueber v7b (Test NVDA 58,3 %, V 44,4 %); ØHold sinkt.",
+      "risk": "Fruehe Exits erzeugen Gebuehren-Churn (10 $/Order) und kappen Gewinner; Netto kann trotz weniger KOs fallen."
+    },
+    {
+      "id": "H-A30b-2",
+      "mechanism": "Frueherer/knaessigerer Peak-Schutz: be_trigger_progress 0,50->0,33, trail_atr 1,0->0,75, be_fee_cover 20->30 $ (A19-H2, gegen MFE->KO-p25-Fenster 8h).",
+      "expectation": "Weniger Giveback-Verluste nach erreichter Mitte; BE-Stops ersetzen KOs.",
+      "risk": "E7-Giveback ist brutto ohne Kosten gerechnet; zu enger Trail schliesst Gewinner vorzeitig (Fee/Gross beachten). Kein blindes Aussitzen, aber auch kein ueberenger Exit ohne Kostenpruefung."
+    },
+    {
+      "id": "H-A30b-3",
+      "mechanism": "Regime-Risiko-Linse als Gate (A19-H1): gate_max_atr_pct 0,80->0,60, gate_min_ko_atr 1,0->1,5, gate_max_dist_atr 3,0->2,5 (High-Lev-Fallback 60x/30x).",
+      "expectation": "Weniger 80x-Einstiege in High-Vol/erratischen Regimen (NVDA ATR KO 0,64 vs Non-KO 0,41); MaxDD/KO-Rate runter.",
+      "risk": "Zu restriktiv = weniger Trades/MFE (v7a-AAPL-Praezedenz); kleine n je Ticker."
+    },
+    {
+      "id": "H-A30b-4",
+      "mechanism": "Asymmetrisches Short-/1Hour-Risiko (A30b E7-2: 1Hour/Short + hohe Hebel bleiben KO-gefaehrdetste Gruppen) wird ueber Gate-Fallback + max_hold adressiert; ein Richtungs-Flag existiert in der Core-Env nicht (keine Core-Aenderung).",
+      "expectation": "Short-KO-Anteil in den Trade-Logs sinkt nicht beliebig; deskriptiv per Richtung ausweisen.",
+      "risk": "Richtungs-Effekt im kombinierten Kandidaten-Lauf nicht isolierbar (keine Einzelfaktor-Attribution)."
+    }
+  ],
+  "commands": {
+    "train": "cd rl_trader && RL_DATA_ROOT=/tmp/opencode/a19a_data_root python train_rl.py --env ko --profile ml4t --run-name a19a_v7b_1h --timeframes 1Hour --mid-mode v6 --mid-target-exit --mr-only --variant v7b --lev-gate --gate-min-ko-atr 1.5 --gate-max-atr-pct 0.6 --gate-max-dist-atr 2.5 --be-trigger-progress 0.33 --be-fee-cover-usd 30 --trail-atr 0.75 --max-hold-bars 20 --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 --iterations 100 --n-envs 8 --rollout 128 --episode-len 256 --seed 42 --position-size 200 --trade-fee 10",
+    "eval": "cd rl_trader && RL_DATA_ROOT=/tmp/opencode/a19a_data_root python eval_rl.py --run-name a19a_v7b_1h --splits val,test,oot",
+    "analyze": "cd rl_trader && python analyze_regime_atr.py --run-name a19a_v7b_1h --splits val,test,oot --tickers NVDA,V,GOOG,MSFT,AMZN,AAPL --include-a30b-context --output experiments/20261213_a19a_rl_v7_a30b/reports/a19a_hold_context.md",
+    "report": "python rl_trader/experiments/20261213_a19a_rl_v7_a30b/make_a19a_report.py",
+    "verify_checksums": "python rl_trader/experiments/20261213_a19a_rl_v7_a30b/verify_checksums.py",
+    "tests_rl": "cd rl_trader && python -m pytest -q",
+    "tests_a19a": "cd rl_trader && python -m pytest -q experiments/20261213_a19a_rl_v7_a30b/tests/"
+  },
+  "known_gaps": [
+    "rl_trader/runs/ existiert in diesem Checkout vor Start nicht (gitignored): v7b_v6mid_1h / v7a_v6mid_1h / v7c_v6mid_1h / v6_mid_base als Run-Ordner NICHT vorhanden; Legacy-Vergleich ueber A19-Report-Aggregate.",
+    "v7c_v6mid_1h ohne eval/ (A19-Befund); OOT in v7b nur AAPL (NVDA/V nicht OOT).",
+    "Kleine Stichproben: NVDA Test n=12, V Test n=9 in v7b; neue Runs je Ticker/Split mit n ausweisen."
+  ]
+}

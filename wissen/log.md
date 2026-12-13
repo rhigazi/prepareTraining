@@ -1,3 +1,10 @@
+## 2026-12-13: A19.A isolierter RL-Lauf a19a_v7b_1h mit A30/A30b-Parametern
+
+- **Isoliertes Experiment** `rl_trader/experiments/20261213_a19a_rl_v7_a30b/`: neuer Run `a19a_v7b_1h` (100 Iter., Seed 42, ml4t/1Hour) mit `max_hold_bars=20`, BE 0,33/Trail 0,75/Cover 30 $ und Regime-Gate 0,60/1,5/2,5; Daten isoliert aus lokalem Zip nach `/tmp/opencode/a19a_data_root`. Core-Dateien, Bestands-Runs/-Reports per SHA-256 unverändert verifiziert (`verify_checksums.py` OK).
+- **Ergebnis Test (Per-Ticker vs. v7b-Legacy):** NVDA Net -60 $ (alt -727 $), KO 1/12 = 8,3 % (58,3 %), MaxDD 3,49 %; V Net -429 $ (alt -494 $), KO 28,6 % (44,4 %), Gross weiter negativ; GOOG -813 $ (Verschlechterung). Gesamt Test: KO 12/80 = 15,0 %, 13 `max_hold`-Exits, Fee/Gross 1,00. Kleine n — Risiko-Linse, keine Attribution.
+- **Analyse additiv erweitert:** `hold_vs_a30b_context` + `--include-a30b-context` in `analyze_regime_atr.py`; Berichte `reports/a19a_comparison_report.md` + `a19a_hold_context.md` im Experimentordner (Legacy-Reports unverändert).
+- **Tests:** `cd rl_trader && python -m pytest -q` 197 passed (inkl. T19.A1–A19.A3), Experiment-Tests 6 passed, `py_compile` fehlerfrei.
+
 ## 2026-12-13: A34 QMD-Metadata-Frontmatter repariert — zur Abnahme (T34.04-Auslegung bestätigt)
 
 - **Update (documenter P7):** A34 abgeschlossen dokuseitig — nur die 8 `title:`-/`description:`-Zeilen single-quotiert (kein `qmd.metadata`-Block, keine Scope-Erweiterung; von Projektleitung bestätigt), YAML-Fehler 8→0, `qmd status` 0 Metadata-Fehler, `definitions/verify.sh` Exit 0; A34 auf `zur Abnahme` gesetzt. Commit/Push durch PM und Abnahme durch Projektleitung stehen aus.

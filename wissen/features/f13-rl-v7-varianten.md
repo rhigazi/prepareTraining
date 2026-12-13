@@ -60,3 +60,26 @@ Lev-Gated 114/147 (77.6 %), BE-Arming 53/147. NVDA bleibt schwächster OOT-Ticke
 MSFT-Gewinner (Net +820 $ vs. V7A +2141 $), KOs sinken nicht (vor BE-Arming).
 Report: `rl_trader/reports/v7_variants_1h.md` Abschnitt 9. Tests: 116 passed
 (A18.T1–A18.T12 grün).
+
+## A19.A (2026-12-13): Isolierte RL-Neuaufsetzung mit A30/A30b-Parametern
+
+Neuer Lauf `a19a_v7b_1h` in `rl_trader/experiments/20261213_a19a_rl_v7_a30b/`
+(100 Iterationen, Seed 42, ml4t/1Hour, 200 $/10 $): v7b-Basis plus
+`max_hold_bars=20` (A30b E7-1 Lev20/30), Peak-Schutz `be_trigger_progress=0.33`,
+`trail_atr=0.75`, `be_fee_cover_usd=30` (A19-H2) und Regime-Gate
+`gate_max_atr_pct=0.6`, `gate_min_ko_atr=1.5`, `gate_max_dist_atr=2.5` (A19-H1).
+Core (`env.py`/`train_rl.py`/`eval_rl.py`), Bestands-Runs und Legacy-Reports
+SHA-256-unverändert (`checksums_baseline.json` + `verify_checksums.py` im
+Experimentordner); Analyse additiv um `hold_vs_a30b_context` erweitert.
+
+Test (rl_agent, Per-Ticker vs. v7b-Legacy): NVDA Net -60 $ statt -727 $,
+KO 1/12 = 8,3 % statt 58,3 %, ØHold 10,8 statt 15,2, MaxDD 3,49 % statt 11,35 %;
+V Net -429 $ statt -494 $, KO 2/7 = 28,6 % statt 44,4 % (Gross bleibt negativ);
+GOOG schlechter (-813 $ statt -272 $); MSFT/AMZN weiter positiv, aber kleiner.
+Gesamt-Test KO-Rate 15,0 % (12/80), Fees 1480 $, Fee/Gross 1,00 — weniger KOs
+erkauft mit mehr Exits/Gebühren; Serienzahl abweichend (8 vs. 6), Gesamt daher
+nur per Ticker vergleichbar. Kleine n (NVDA n=12, V n=7 Test): Risiko-Linse,
+keine Einzelfaktor-Attribution (kombinierter Kandidat). Bericht:
+`experiments/20261213_a19a_rl_v7_a30b/reports/a19a_comparison_report.md`,
+Haltedauer: `a19a_hold_context.md` + `results/a19a_hold_summary.csv`.
+Tests: 197 passed (`cd rl_trader && python -m pytest -q`), 6 Experiment-Tests.
