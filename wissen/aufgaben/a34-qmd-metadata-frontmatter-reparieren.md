@@ -2,12 +2,12 @@
 type: Task
 title: 'A34: QMD-Metadata-Frontmatter reparieren (8 Dateien mit ungültigem YAML)'
 description: '8 Dateien unter wissen/ haben unquotierte title-/description-Werte mit ": " im Frontmatter; QMD kann ihre Metadaten nicht extrahieren und schließt sie von der gefilterten Suche aus. Nur diese Frontmatter-Zeilen quoten (Single Quotes), Body byte-identisch lassen; danach meldet QMD 0 Metadata-Fehler.'
-task_status: zur Abnahme
-phase: 7 Abschluss
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: mittel
 assigned_to: coder
 owner: ai
-aktuell: "PM: Coder/Reviewer/Tester PASS (T34.04 mit dokumentierter Auslegung), Commit/Push — zur Abnahme durch die Projektleitung vorgelegt"
+aktuell: ""
 freigabe: true
 ---
 
@@ -93,3 +93,4 @@ Risiken: `'`-Verdopplung (kein Backslash), versteckter zweiter `: `-Fehler hinte
 - 2026-12-13 (tester, P6): `bash definitions/verify.sh /content/prepareTraining` EXIT=0, QMD-Abschnitt alle ✓ (T34.06). Primärprobe T34.04 (`title`-eq auf us-10): EXIT=0 mit 0 Treffern — der verwendete Wert wurde gegen die Datei geprüft, kein Tippfehler. Discovery `qmd collection metadata wissen` → „No metadata found. Add qmd.metadata frontmatter and run 'qmd update'“. PM ergänzte lesend: sammlungsweit 0 nicht-leere `metadata_json`, `document_metadata_values=0`, `documents.title` von us-10 = „Story“ — QMD filtert nur `qmd.metadata`-Keys, Top-Level-`title:` ist kein Filterkey.
 - 2026-12-13 (tester, Nachtrag zu P6): `exists:false`-Probe und or-Probe (`title`-eq ODER `exists:false`) je EXIT=0; `us-10-c1-auswertung-test-oot.md` dabei als 2. von 5 Treffern (#1a7415, 0.78) — die reparierte Datei ist also nicht mehr von `--filter`-Suchen ausgeschlossen. Revidiertes Verdikt (ehrlich): **PASS im Kernzweck** (`extraction_error=0`, Datei zugelassen) **mit Einschränkung** — das positive `title`-eq-Beispiel aus T34.04 ist nicht erfüllt und ohne `qmd.metadata`-Scope nicht erfüllbar; die Auslegung wurde von der Projektleitung bestätigt (s. [Entscheidungslog](../entscheidungen/log.md), Eintrag 2026-12-13 zu A34). Kein `qmd.metadata`-Block angelegt, keine Scope-Erweiterung.
 - 2026-12-13 (documenter, P7): Doku-Appends in `wissen/entscheidungen/log.md`, `wissen/features.md` und `wissen/log.md` mit obigen echten Zahlen; diese Datei auf `task_status: zur Abnahme` / `phase: 7 Abschluss` gesetzt (übrige Frontmatter-Felder, inkl. `aktuell`, unverändert — setzt der PM danach selbst), Index-Zeile auf **zur Abnahme**. Offen: Commit/Push durch PM (kein Hash erfunden) + Abnahme durch die Projektleitung.
+- 2026-12-13 (PM, P7 Commit + Abnahme): Commit `2fd385b` (13 Whitelist-Dateien) gepusht, danach `qmd status` final 0 Metadata-Fehler / 0 Pending (Vectors 521, SQLite `extraction_error=0`). Abnahme durch die Projektleitung am 2026-12-13; PM stellt diese Datei auf `abgeschlossen` / Phase 8, `aktuell` geleert.
