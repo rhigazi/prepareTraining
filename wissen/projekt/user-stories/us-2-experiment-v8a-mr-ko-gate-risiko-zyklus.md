@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-2: Experiment V8A — Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose
+title: 'US-2: Experiment V8A — Gezieltes MR-/KO-Gate + Risiko-/Zyklus-Diagnose'
 description: V8A als isolierter Lauf auf Basis von v6_mid_base mit gezieltem MR-/KO-Gate und zustandsbehafteter Risiko-/Zyklus-Diagnose, um KO-Raten bei NVDA/GOOG/V zu senken, ohne OOT-Netto unnötig einzuschränken.
 story_status: offen
 priority: hoch

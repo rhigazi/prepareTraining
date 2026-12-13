@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-1: Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente
+title: 'US-1: Pflicht-Dokumentation mit Text + Bild & Wirkungsanalyse für Experimente'
 description: Jedes Experiment im Abschlussbericht muss Text und Visualisierung kombinieren, um die Wirkung von Eingriffen/Parametern auf PnL, Drawdown, KOs/Exits und Splits nachvollziehbar zu machen (inkl. Grenzen der Aussage).
 story_status: offen
 priority: hoch

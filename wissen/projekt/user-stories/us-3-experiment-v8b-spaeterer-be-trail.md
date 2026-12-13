@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-3: Experiment V8B — Späterer/Moderaterer Break-Even- & Trailing-Schutz
+title: 'US-3: Experiment V8B — Späterer/Moderaterer Break-Even- & Trailing-Schutz'
 description: V8B als isolierter Lauf auf Basis von v6_mid_base mit späterem/moderaterem BE/Trail-Schutz, um Rückläufer abzusichern, ohne Gewinner wie MSFT durch zu frühes BE/Trail unnötig zu begrenzen.
 story_status: offen
 priority: hoch

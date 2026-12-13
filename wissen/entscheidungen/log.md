@@ -455,3 +455,11 @@ nach Abschluss.
 **Begründung:** Die KO-Distanz je Hebel (5 %/3,33 %/2,5 %/2 %) allein sagt nicht, wie schnell sie im 5Min-Rauschen vs. 1Hour-Rahmen durchlaufen wird. Hypothetische Einstiege an jeder Kerze liefern die volle Verteilung (statt weniger Strategie-Trades) und machen Hebel × Zeitrahmen direkt vergleichbar; die reine Barriere isoliert den Preiseffekt von Gebühren- und Env-Logik.
 
 **Auswirkung:** Grundlage für realistische Hebel-/Haltedauer-Einschätzung in A26/A28/A29-Folgeentscheidungen. Umsetzung erst nach `freigabe: true` durch die Projektleitung (Menschen-Kanal); Planung durch `planner` mit TDD-Testfällen (Barriereformeln, Einstiegskerze, Zensur, Perzentile, Kaplan-Meier, Monotonie-Check, 27-Datei-Inventur).
+
+## 2026-12-13: A34 QMD-Metadata-Frontmatter repariert — T34.04-Auslegung ohne qmd.metadata-Scope
+
+**Entscheidung:** Nur die 8 betroffenen `title:`-/`description:`-Zeilen werden single-quotiert (f23 `description:`, 7 US-Dateien `title:`) — kein `qmd.metadata`-Block, keine Scope-Erweiterung; die T34.04-Auslegung ohne `qmd.metadata`-Scope ist von der Projektleitung bestätigt.
+
+**Begründung:** QMD filtert nur `qmd.metadata`-Keys (sammlungsweit 0 nicht-leere `metadata_json`, `document_metadata_values=0`); das Top-Level-`title:` ist kein Filterkey, daher ist ein positives `title`-eq-Beispiel ohne Scope-Erweiterung nicht erfüllbar. Der Kernzweck — die 8 Dateien werden nicht mehr von `--filter`-Suchen ausgeschlossen — ist durch `extraction_error=0` plus die `exists:false`-Probe belegt.
+
+**Auswirkung:** 8 Dateien repariert (YAML-Fehler 8→0), `qmd status` meldet 0 Metadata-Fehler; A34 ist zur Abnahme vorgelegt (Commit/Push durch PM, Abnahme durch die Projektleitung ausstehend).

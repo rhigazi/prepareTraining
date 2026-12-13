@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-10: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/
+title: 'US-10: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/'
 description: Die eingefrorenen C1-Läufe aus A29 werden auf test und oot (AAPL+AMZN) je Timeframe/Ticker diagnostisch ausgewertet (80x-Konzentration, 0 BE-Stops, Gebührenlast), der A29-Bericht/die Grafik werden mit Wirkungsanalyse aktualisiert — eine Übernahme der Baum-Module nach rl_trader/ erfolgt nur mit gesonderter Freigabe.
 story_status: offen
 priority: hoch

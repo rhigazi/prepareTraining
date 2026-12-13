@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-8: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik
+title: 'US-8: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik'
 description: Der RL-Agent lernt auf Basis von v6_mid_base über Verhältnisgrößen im State zügige Ziel-Exits an Mitte/SMA-Cross, begrenzt KOs/Drawdowns bei anfälligen Titeln und wird getrennt nach 1Hour/15Min sowie auf Out-of-Ticker (AAPL plus weiterem Ticker) mit Pflicht-Reporting (Text + Grafik) geprüft.
 story_status: offen
 priority: hoch

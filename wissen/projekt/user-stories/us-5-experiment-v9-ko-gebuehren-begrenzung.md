@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-5: Experiment V9 — Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V
+title: 'US-5: Experiment V9 — Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V'
 description: V9 als isolierter Lauf auf Basis von v6_mid_base, der extreme Mean-Reversion-Setups und zu geringe KO-Puffer gezielt blockt sowie Übertrading/Gebühren begrenzt, ohne gute MSFT-/AAPL-Setups breit herunterzustufen und ohne Gewinner-Upside durch einen frühen BE/Trail zu verlieren.
 story_status: offen
 priority: hoch

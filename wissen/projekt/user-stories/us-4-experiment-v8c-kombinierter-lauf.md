@@ -1,6 +1,6 @@
 ---
 type: User Story
-title: US-4: Experiment V8C — Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail
+title: 'US-4: Experiment V8C — Kombinierter Lauf Gezieltes Gate + Späterer BE/Trail'
 description: V8C als isolierter Lauf auf Basis von v6_mid_base, der gezieltes MR-/KO-Gate (V8A) und späteren/moderateren BE/Trail-Schutz (V8B) kombiniert, um MaxDD und KO-Raten zu senken, ohne OOT-Netto und Gewinner-Trades zu stark auszubremsen.
 story_status: offen
 priority: hoch
