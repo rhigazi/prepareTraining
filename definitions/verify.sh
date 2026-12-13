@@ -58,6 +58,15 @@ echo "2) Subagenten"
 for a in planner coder reviewer tester documenter; do
   [ -e "$TARGET/.opencode/agents/$a.md" ] && ok ".opencode/agents/$a.md" || bad ".opencode/agents/$a.md fehlt"
 done
+# Projektspezifische Zusatz-Agenten (z. B. experimenter in prepareTraining) mitprüfen:
+for f in "$TARGET"/.opencode/agents/*.md; do
+  [ -e "$f" ] || continue
+  a="$(basename "$f" .md)"
+  case " planner coder reviewer tester documenter " in
+    *" $a "*) ;;
+    *) ok ".opencode/agents/$a.md" ;;
+  esac
+done
 
 echo "3) Werkzeuge & Laufzeit"
 if command -v python3 >/dev/null 2>&1; then
