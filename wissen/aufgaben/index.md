@@ -4,6 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
+* [A35: QMD-frage ohne Reranking nutzbar machen (--no-rerank im Wrapper, CPU-Umgebung)](a35-qmd-frage-no-rerank-cpu.md) — **offen** (neu angelegt 2026-12-13 zur Delegation an eine neue Session; `frage` hängt im Reranking, weil das Modell im Cache fehlt; Lösung: `--no-rerank`-Flag + Auto-Fallback im Wrapper, kein `qmd pull`)
 * [A34: QMD-Metadata-Frontmatter reparieren (8 Dateien mit ungültigem YAML)](a34-qmd-metadata-frontmatter-reparieren.md) — **offen** (neu angelegt 2026-12-13 zur Delegation an eine neue Session; Ursache unquotierte `: `-Werte in `title:`/`description:`; Umsetzung erst nach Planung + Freigabe der Projektleitung)
 * [A33: PM-Tool neue Version integrieren (wissen/ unverändert)](a33-pm-tool-neue-version-integrieren.md) — **zur Abnahme** (P0–P5 umgesetzt: `reviewer` P3 PASS nach Cleanup + `tester` P4 PASS — app/tests 1677/96, tools/tests 188/38, 0 failed, `verify.sh` Exit 0; Doku P5/F26 gesetzt; PM-Commit P6 erfolgt mit diesem Stand — Abnahme durch Projektleitung ausstehend)
 * [A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)](a32-bc-dosierung-stake-hebel-reward-sweep.md) — **zur Abnahme** (P0–P8 abgeschlossen: Sweep 47 Läufe + Finals, Bericht banner-frei, `tester` PASS 33/326 Tests — Abnahme durch Projektleitung ausstehend)
