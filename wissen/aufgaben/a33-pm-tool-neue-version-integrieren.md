@@ -2,7 +2,7 @@
 type: Task
 title: 'A33: PM-Tool neue Version integrieren (wissen/ unverändert)'
 description: 'Neue Version des PM Tools aus /content/pmTool per definitions/setup.sh --force nach prepareTraining verteilen (ohne --wissen). Die bestehende Wissensdatenbank wissen/ (77 Dateien) bleibt inhaltlich unverändert — dort nur die üblichen Append-Einträge (Aufgabe, Entscheidungslog, Features, Projekt-Log). Projektspezifisches bleibt erhalten: Modellwahl (prepareTraining), Agent experimenter, tools/bootstrap.sh, Trainings-Zeilen in .gitignore, komplette Trainings-Codebasis.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
