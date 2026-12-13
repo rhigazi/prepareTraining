@@ -1,7 +1,7 @@
 ---
 description: Führt RL Training Experimente durch, parametrisiert Parameter und dokumentiert Ergebnisse selbstständig
 mode: subagent
-model: opencode-go/nemotron-3.5-lightning-free
+model: opencode/deepseek-v4.1-flash-free
 color: "#f59e0b"
 ---
 

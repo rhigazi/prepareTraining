@@ -2,12 +2,13 @@
 type: Task
 title: 'A33: PM-Tool neue Version integrieren (wissen/ unverändert)'
 description: 'Neue Version des PM Tools aus /content/pmTool per definitions/setup.sh --force nach prepareTraining verteilen (ohne --wissen). Die bestehende Wissensdatenbank wissen/ (77 Dateien) bleibt inhaltlich unverändert — dort nur die üblichen Append-Einträge (Aufgabe, Entscheidungslog, Features, Projekt-Log). Projektspezifisches bleibt erhalten: Modellwahl (prepareTraining), Agent experimenter, tools/bootstrap.sh, Trainings-Zeilen in .gitignore, komplette Trainings-Codebasis.'
-task_status: geplant
-phase: 1 Geplant
+task_status: in Umsetzung
+phase: 2 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Plan P0–P6 (T33.01–T33.32) steht, wartet auf Freigabe der Projektleitung (App)"
+aktuell: "coder: P0–P2 (Snapshot, Setup-Lauf, Modell-/gitignore-Korrekturen) nach Freigabe"
+freigabe: true
 ---
 
 # Ziel
@@ -197,3 +198,12 @@ Granularer TDD-Plan: Die Testfälle `T33.xx` sind **vor** jeder Änderung als Er
 4. **Snapshot-Zeitpunkt:** Diese Planfassung wird vom PM vor Coder-Start committet/gepusht. Der P0-Snapshot vergleicht gegen genau diesen Stand; unerklärte Dirty-Pfade = Stopp.
 5. **Session-Laufzeit nach Smoke:** Laufzeitdateien bleiben uncommitted. Taucht eine getrackte Änderung (z. B. `wissen/sessions/log.md`) auf, wird sie NICHT mitcommittet — PM entscheidet im Review (P3).
 6. **Kein Re-Smoke nach Doku:** Nach P5 genügt die Diff-/Hash-Prüfung (T33.29); keine Codeänderung, daher kein erneuter App-Smoke.
+
+### Nachtrag 2026-12-13: Freigabe + Modellstand der App
+
+- Die Projektleitung hat A33 in der App freigegeben (`freigabe: true` in dieser Datei, von der App gesetzt) und gleichzeitig per App die Modellaufteilung geändert. Dieser App-Stand ist ab jetzt das **Erhalt-Ziel** für P2 (ersetzt die ältere „nemotron überall“-Annahme oben):
+  - `opencode.jsonc` (Hauptagent/PM): `opencode-go/muse-ember-1.1-free`
+  - `planner`, `documenter`: `opencode-go/muse-ember-1.1-free`
+  - `coder`: `opencode/nemotron-3.5-lightning-free`
+  - `reviewer`, `tester`, `experimenter`: `opencode/deepseek-v4.1-flash-free`
+- Der PM committet diesen App-Stand vor Coder-Start als Basis (Commit-Refs im Ergebnis). P2 stellt die Modellzeilen (+ `opencode.jsonc`-Kommentar) exakt aus diesem committed Stand wieder her (`git show HEAD:<datei>` als Quelle der Zeilen), nicht aus pmTool.

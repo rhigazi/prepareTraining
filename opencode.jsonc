@@ -1,8 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  // Modellaufteilung: Hauptagent (Projektmanager) auf
-  // opencode-go/muse-ember-1.1-free, die fünf projektdefinierten Subagenten
-  // (planner, coder, reviewer, tester, documenter) auf
-  // opencode-go/gpt-6-luna (Modelle in .opencode/agents/*.md).
-  "model": "opencode-go/nemotron-3.5-lightning-free",
+  // Modellaufteilung: Hauptagent (Projektmanager), planner und documenter auf
+  // opencode-go/muse-ember-1.1-free, coder auf opencode/nemotron-3.5-lightning-free,
+  // reviewer, tester und experimenter auf opencode/deepseek-v4.1-flash-free
+  // (Modelle in .opencode/agents/*.md).
+  "model": "opencode-go/muse-ember-1.1-free",
 }
