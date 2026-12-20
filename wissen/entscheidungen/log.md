@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: --no-rerank als CPU-Standard für QMD-frage/query
+
+**Entscheidung:** `frage` und `suche --modus query` sind auf CPU-Umgebungen ohne LLM-Rerank nutzbar: explizit per neuem Flag `--no-rerank` sowie automatisch als Fallback mit stderr-Warnung, wenn das Reranker-Modell im QMD-Cache fehlt (Cache-Erkennung, kein Download). Gerankt wird dann per RRF statt LLM-Reranking. BM25-`suche` bleibt der schnellere Primärweg. Auf CPU-Umgebungen kein `qmd pull` und keine Modell-Downloads (Umsetzung A35).
+
+**Begründung:** Das Reranker-Modell fehlt im Cache, und auf dem 1-CPU-Kern hing `qmd query` im Reranking-Schritt, statt Ergebnisse zu liefern. Die RRF-Qualität ist für die Wissenssuche ausreichend; die Hybrid-Treffer (BM25 + Vektor) bleiben erhalten, nur das LLM-Reranking entfällt. Aufgabe A35 wurde per Chat freigegeben.
+
+**Auswirkung:** Wrapper `tools/qmd_wissen.py` akzeptiert `--no-rerank` und ergänzt es bei fehlendem Reranker-Modell automatisch mit der Warnung „Reranker-Modell fehlt im QMD-Cache — --no-rerank wird automatisch ergänzt“ (stderr, nur bei Auto-Fallback; bei explizitem Flag keine Warnung). Kein `qmd pull`, keine Modell-Downloads.
+
 ## 2026-12-20: A26 per Chat freigegeben und in Umsetzung
 
 **Entscheidung:** Die Projektleitung hat A26 („V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V“) am 2026-12-20 per Chat ausdrücklich freigegeben („mach A26“). In `wissen/aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md` steht `freigabe: true`; der bestehende planner-Plan (10 Pakete, V9.000–V9.010) ist umsetzungsreif.

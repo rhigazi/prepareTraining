@@ -1,3 +1,10 @@
+## 2026-12-20: A35 QMD-frage ohne Reranking nutzbar (--no-rerank, CPU-Standard)
+
+- **Umsetzung (pmTool-Quelle, Review FREIGEGEBEN):** `tools/qmd_wissen.py` akzeptiert `--no-rerank` für `frage` und `suche --modus query` (Durchreiche nur an `qmd query`); Auto-Fallback per Cache-Erkennung ergänzt das Flag bei fehlendem Reranker-Modell mit stderr-Warnung „Warnung: Reranker-Modell fehlt im QMD-Cache — --no-rerank wird automatisch ergänzt (RRF-Ranking statt LLM-Reranking).“ (bei explizitem Flag keine Warnung). 18 neue Tests → **59 in `test_qmd_wissen` + 16 Struktur = 75 passed**. Whitelist eingehalten (pmTool: 5 Dateien inkl. Root-Spiegel `AGENTS.md` per D1; prepareTraining: `tools/qmd_wissen.py`, `AGENTS.md`, `.opencode/skills/qmd-wissenssuche/SKILL.md`).
+- **Verteilung byte-identisch nach prepareTraining:** SHA-256 `tools/qmd_wissen.py` `400259a8…`, `AGENTS.md` `b7dd4d54…`, `SKILL.md` `2174aed5…`; altes Testfile in prepareTraining bleibt bewusst unverändert (41 Tests grün).
+- **Tester:** Alt-Tests 41 passed; **S1** explizit `--no-rerank` Exit 0 in 53 s; **S2** Auto-Fallback Exit 0 in 54 s mit exakter Warnung und `--no-rerank` im qmd-Aufruf; **S3** BM25-`suche` Exit 0 in 2,39 s ohne Warnung; **S4** `verify.sh` Exit 0 (QMD-Abschnitt grün).
+- **Befund/Abweichung T35.04 (kein A35-Codefehler):** A33-Datei nicht unter den Top-Treffern, weil der vorbestehende projektlokale Index nur 20/87 Dokumente embeddet hat (A33 ohne Vektor); `qmd embed`-Versuche liefen auf 1 CPU in 9 bzw. 25 min in einen Timeout ohne Indexänderung (kein `qmd pull`/Download); direkte `qmd query`-Gegenprobe des Testers zeigte identische Top-Treffer. Kein `qmd pull`, keine Modell-Downloads; Cache unverändert 2 Modelle.
+
 ## 2026-12-20: A30, A31, A32 durch die Projektleitung abgenommen
 
 - **Update** A30 abgeschlossen: KO-Dauer je Hebel (20/30/40/50) über alle Zeitrahmen — Abnahme durch die Projektleitung am 2026-12-20 (Chat); Pakete P1–P7, 43 Tests, Voll-Lauf 432.000 Einträge über 27 Dateien, Abnahme-Nachrechnung 7/7 bestanden; Aufgabenstatus `abgeschlossen`, Phase 8, `aktuell` geleert.
