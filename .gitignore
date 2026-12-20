@@ -44,3 +44,10 @@ graphify-out/
 
 # Aufgaben-Sperren (A47) — Laufzeitdateien, kein OKF-Scan
 wissen/aufgaben/.sperren/
+
+# Standalone-Vol-Pipeline (A36–A40): generierte Artefakte/Caches/Laufzeitdaten
+# Quellcode, Config, Tests und Fixtures bleiben getrackt.
+vol_pipeline_standalone/artifacts/
+vol_pipeline_standalone/.pytest_cache/
+vol_pipeline_standalone/**/__pycache__/
+
