@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: A26 (V9) umgesetzt und evaluiert — negatives Kalibrierergebnis, zur Abnahme
+
+**Entscheidung:** A26/V9 wird als vordefinierter Hauptlauf (V9a: MR-Block `entry_mr_ratio >= 2.67`, KO-Puffer `< 1.0` ATR, Fee-Gate `<= 20 $`, Cap aus) ohne Nachoptimierung abgeschlossen und als **negatives Kalibrierergebnis** dokumentiert; kein Threshold-Sweep, V9b (`ratio >= 2.67` UND `entry_ko_atr < 1.75`) bleibt ausschließlich vorab registrierter Fallback ohne Start. Aufgabe auf `zur Abnahme` gesetzt.
+
+**Begründung:** Test −1.89 %/−1510.11 $ (21 Trades, 11 KOs = 52.4 %, 3 Blocks = 12.5 %), Val −0.27 %/−216.45 $, OOT AAPL +5.97 %/+596.54 $ (11 Trades, 1 KO); die Kalibrierkriterien (Trades ≥50/≥25, Test-Net >−234.14 $, KO-Rate <31.6 %, OOT-Net ≥1500 $, Ticker-Ziel 2/3) wurden überwiegend verfehlt, nur attempts>0, Blockanteil 5–35 %, Fee/Gross formal und OOT-KO-Rate erfüllt. Der Agent handelte sehr wenig und nur 80x/50 %, sodass die Filter kaum auslösten (max. `entry_mr_ratio` 2.57 < 2.67; KO-Gate 0 Blocks) — Hypothese nicht bestätigt, aber auch nicht isoliert widerlegt. Umsetzung/Review/Tester/Doku sind grün (230 Tests, P0-Golden, Generator/Validator 0 Fehler).
+
+**Auswirkung:** V9-Code in `env.py`/`train_rl.py`/`eval_rl.py` (Preset `v9`, bei `v9_filter=False` bit-identisch), Tests, Lauf/Eval `rl_trader/runs/v9_v6mid_1h/` (gitignored), Report/Chart/Abschlussbericht F19, KB F19/Features/Log/Task/Index aktualisiert; Commit `4411ce9` (Code/Tests/Reports/Chart) plus Doku-Commit, Push nach GitHub `prepareTraining` (`main`). Abnahme durch die Projektleitung steht aus; ein V9b-Start oder neue Läufe bedürfen eigener Freigabe.
+
 ## 2026-12-20: --no-rerank als CPU-Standard für QMD-frage/query
 
 **Entscheidung:** `frage` und `suche --modus query` sind auf CPU-Umgebungen ohne LLM-Rerank nutzbar: explizit per neuem Flag `--no-rerank` sowie automatisch als Fallback mit stderr-Warnung, wenn das Reranker-Modell im QMD-Cache fehlt (Cache-Erkennung, kein Download). Gerankt wird dann per RRF statt LLM-Reranking. BM25-`suche` bleibt der schnellere Primärweg. Auf CPU-Umgebungen kein `qmd pull` und keine Modell-Downloads (Umsetzung A35).
@@ -503,6 +511,22 @@ nach Abschluss.
 **Begründung:** Die KO-Distanz je Hebel (5 %/3,33 %/2,5 %/2 %) allein sagt nicht, wie schnell sie im 5Min-Rauschen vs. 1Hour-Rahmen durchlaufen wird. Hypothetische Einstiege an jeder Kerze liefern die volle Verteilung (statt weniger Strategie-Trades) und machen Hebel × Zeitrahmen direkt vergleichbar; die reine Barriere isoliert den Preiseffekt von Gebühren- und Env-Logik.
 
 **Auswirkung:** Grundlage für realistische Hebel-/Haltedauer-Einschätzung in A26/A28/A29-Folgeentscheidungen. Umsetzung erst nach `freigabe: true` durch die Projektleitung (Menschen-Kanal); Planung durch `planner` mit TDD-Testfällen (Barriereformeln, Einstiegskerze, Zensur, Perzentile, Kaplan-Meier, Monotonie-Check, 27-Datei-Inventur).
+
+## 2026-12-20: A36 Standalone-Volatilitäts-/Orchestrator-/Hybrid-News-Pipeline angelegt
+
+**Entscheidung:** A36 wird als strikt entkoppelte Pipeline unter `vol_pipeline_standalone/` angelegt (AP1–AP4); AP5 (eigene RL-/Ablation) sowie alte Artefakte/Options-IV-Journal sind ausdrücklich out of scope. Verbindliche Defaults aus der Grillrunde übernommen: 27 Raw- und 27 ML4T-Dateien inkl. `5Min` mit 18 `feat_*`-Spalten; Rohdaten-Zeitstempel naiv UTC; Core-Drift per SHA-256 vor/nach statt `git diff` gegen `HEAD` (Bestand `M rl_trader/env.py`); kein Overwrite-Override; SEC EDGAR 8-K Item 2.02 als freie Standard-Event-Quelle, Alpha Vantage nur optionaler Premium-Adapter (Exit 21), `session_proxy` Mo–Fr 09:30–16:00 America/New_York; Circuit Breaker `Normal <5 %`, `Caution 5–12 % linear`, `Halt >=12 %` (ohne `caution_max_dd_pct` im Schema).
+
+**Begründung:** Recherche 2026-12-20 (Doku + Live-MCP + DuckDuckGo/Moli + Repo-Prüfung) ergab: Alpha-Vantage-Free-Tier 25 Requests/Tag und 1/s; `NEWS_SENTIMENT`/`EARNINGS` sind Premium-Endpoints, `EARNINGS_CALENDAR` frei aber nur kommende Termine; `tickers`-Batching bedeutet „simultaneously mention“; SEC-EDGAR-Submissions-API ist frei und liefert historische 8-K-2.02-Zeitpunkte; im Repo liegen 27 Raw-/27 ML4T-Dateien inkl. 5Min und `rl_trader/env.py` ist bereits uncommittet geändert. Aufgabe ist ohne `freigabe: true` angelegt (fail-closed).
+
+**Auswirkung:** Aufgaben-Datei `wissen/aufgaben/a36-standalone-vol-pipeline.md`, Index-Eintrag unter Offene Aufgaben; Umsetzung erst nach Planung und menschlicher Freigabe.
+
+## 2026-12-20: Thesis-Roadmap A37–A40 beschlossen (freie Datenquellen, QuantLib in A39)
+
+**Entscheidung:** Die Prüfung der Smolinski-These wird als Roadmap A37–A40 an A36 angehängt (A36 liefert nur die entkoppelte Infrastruktur). Daten ausschließlich aus freien Quellen: **DoltHub `post-no-preference/options` als primäre historische EOD-Optionsquelle** (täglich ab 2019-02-09, Bid/Ask/IV/Greeks/expired Contracts, kein OI/Volumen/Intraday, öffentliche SQL-API ohne Key; Provenienz/Lizenz/Qualität im Gate prüfen), **Alpaca Basic/Indicative ab Feb 2024** als Intraday-/Validierungsergänzung (5-Min-Bars/Quotes/Greeks; kein OPRA; 200 Calls/min), Yahoo Finance/`yfinance` für Multi-Jahres-OHLCV, SEC EDGAR 8-K Item 2.02 für Earnings-Events, CBOE nur VIX/Volumen (keine Chains), Alpha Vantage nur freie Endpoints; OptionsDX/Kaggle nur optional. Vorschlag Zeitraum/Universum: primäre EOD-Options-Simulation 2021-01-01–2026-11-04 mit Splits Explore 2021–2024 / Validierung 2025 / Test 2026-01–2026-11; Alpaca-Intraday ab 2024-02 als Gegenprobe; Earnings-Aktien `AAPL, AMZN, GOOG, JNJ, JPM, MSFT, NVDA, V`, Markt-Referenzen `SPY, QQQ` (`DIA` nur ETF-Referenz), OOT `AAPL, AMZN`. Strategien: S1 Pre-Earnings IV-Ramp (Long Straddle/Strangle/Debit Vertical, Exit T-1/T-2, IV-Zeit-Stopp 3–5 Tage), S2 Post-Earnings IV-Crush (Credit Vertical/Iron Condor, Short Straddle/Strangle nur mit `<1 %`-Stressnachweis, Underlying-Stopp). `QuantLib==1.44.1` (BSD-3, cp39-abi3-manylinux-Wheel, Python 3.13) wird nur in der Thesis-Linie (A39, optional A38) als Abhängigkeit gepinnt, nicht in A36. Reddit-Thread (`1rucjoq`) bestätigt: realistische Options-Backtests brauchen echte Quotes/Spreads/IV-Verschiebungen; Flat-IV-BS und Mid-Fills sind zu optimistisch; Alpaca Indicative ist eine indikative Annäherung, kein OPRA. David-Arias-/QVeris-Recherche: DoltHub-Options als Community-Mirror entdeckt; CBOE free = VIX/Volumen, nicht Chains; NSE Indien nicht relevant; Survivorship-/Lizenz-/Provenienz-Checks in A37.
+
+**Begründung:** Ohne Options-/IV-Daten ist Element 1 der These nicht historisch prüfbar; `NEWS_SENTIMENT`/`HISTORICAL_OPTIONS` bei Alpha Vantage sind Premium. Yahoo liefert live aktuelle Optionsketten mit IV/Bid/Ask, aber keine Historie; daher Proxy + Forward-Snapshot-Sammlung und ehrliches Machbarkeits-Gate. QuantLib liefert Pricing/Greeks/IV-Inversion/Stress-Repricing für A39.
+
+**Auswirkung:** A36 um Thesis-Roadmap-Abschnitt ergänzt; A37–A40 als eigene Aufgaben unter `wissen/aufgaben/` angelegt; Index/Doku-Einträge vorbereitet (Commit durch fremde Datei-Sperren blockiert, bis A35/A26 freigeben oder Menschen-Kanal bestätigt).
 
 ## 2026-12-13: A34 QMD-Metadata-Frontmatter repariert — T34.04-Auslegung ohne qmd.metadata-Scope
 

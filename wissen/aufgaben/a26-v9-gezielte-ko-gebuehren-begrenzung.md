@@ -2,14 +2,15 @@
 type: Task
 title: 'A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V auf Basis von v6_mid_base (1Hour)'
 description: Entwicklung, Testung und Evaluierung von Experiment V9 auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v9_v6mid_1h — extremes MR-Setup und zu geringer KO-Puffer werden gezielt geblockt, Übertrading/Gebühren begrenzt, ohne gute Setups breit herunterzustufen oder Gewinner per BE/Trail zu truncen.
-task_status: geplant
-phase: 2 Planung
+task_status: zur Abnahme
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-5-experiment-v9-ko-gebuehren-begrenzung.md
 feature: /features/f19-experiment-v9-ko-gebuehren-begrenzung.md
 owner: ai
-aktuell: "PM: Planung abgeschlossen, Freigabe ausstehend"
+aktuell: "PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend"
+freigabe: true
 ---
 
 # Ziel
@@ -245,7 +246,47 @@ Kein V8A-Downgrade (2,0–2,67 bleibt 80x; 60x-Band bleibt 60x) · kein 60x-Schl
 
 # Ergebnisse
 
-Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle, Ergebnis, Befunde, offene Punkte und Belege.
+## Abschluss (PM, 2026-12-20)
+
+**Status:** umgesetzt, geprüft und dokumentiert — **zur Abnahme** durch die Projektleitung. **Negatives Kalibrierergebnis** (keine Nachoptimierung, keine Threshold-Änderung, kein V9b-Start). Commits: `4411ce9` (Code, Tests, Reports, Chart) und Doku-Commit für Wissen/Aufgabe auf `main`; Push nach GitHub `prepareTraining` erfolgt.
+
+### Umsetzung (Code & Tests)
+- `rl_trader/env.py`: V9-Parameter/Defaults (`v9_filter=False`, `v9_block_mr_ratio=2.67`, `v9_min_ko_atr=0.0`, `v9_min_expected_net_usd=0.0`, `v9_max_trades_per_episode=0`), Zähler + `info`, `_v9_mr_ratio_ref` (setup-level gegen `max(cert_leverages)`), `_v9_expected_net_usd`, `_v9_entry_block` (Reihenfolge Cap→MR→KO→Fee; Fee nur bei Schwelle `>0` = „aus“, KO `<`, Fee `<=`), `step()`-Integration (genau ein Blockzähler + `v9_blocked_total`, kein Trade-Log bei Block), `bc_action()` respektiert Filter nur bei `v9_filter=True`, `reset()`, Entry-Snapshots, Trade-Log-Felder `entry_ko_dist_atr`, `v9_mr_ratio_ref`, `v9_filter`; Obs/Actions unverändert (60/68, 18); `v9_filter=False` bit-identisch/P0-Golden.
+- `rl_trader/train_rl.py`: V9-CLI-Flags mit Sentinel `None` (`--v9-filter`, `--v9-block-mr-ratio`, `--v9-min-ko-atr`, `--v9-min-expected-net-usd`, `--v9-max-trades-per-episode`), `V9_FLAG_NAMES`/`V9_FLAG_DEFAULTS`, `resolve_v9_flags`, `v9_env_kwargs`, `unused_v9_flags`, `VARIANT_PRESETS["v9"]` exakt ohne Gate-/BE-/Trail-/Risk-Cycle-Keys, `--env ko`-Pflicht für Variante und alle expliziten V9-Flags, Log `V9: filter=True ...`, Config/Checkpoint/Meta.
+- `rl_trader/eval_rl.py`: V9-Schwellen aus Checkpoint-Config nur bei `variant=="v9"` in Env-Kwargs; V9-Log/Reportblock `v9_report_block`; keine V8B/V8C-Etiketten bei V9; V9-Zähler in `ko_env_result`/`ko_aggregate`/Ticker-/Timeframe-/Per-Series-/CSV-Ausgaben (`closed_trade_count`/`open_at_end_count` konsistent); Eval-Overwrite-Guard vor Truncation bestätigt.
+- Tests: neu `rl_trader/tests/test_env_v9.py` (V9.T1–T11 inkl. Gegenproben, 60x, KO-Gleichheit, MR-Priorität); additiv `test_train_rl_v7.py` (V9.T12–T15 + R5) und `test_eval_v7.py` (V9.T16–T19).
+
+### Verifikation (PM-Nachlauf 2026-12-20)
+- `cd rl_trader && python -m py_compile env.py train_rl.py eval_rl.py` fehlerfrei.
+- `cd rl_trader && python -m pytest -q` → **230 passed** (43.83 s).
+- P0-Golden exakt: Signatur `9a98563646d172db456409c3d37c7c53b53af2ee`, 170 Trades, Equity `6393.774837543565`, Net `-3606.225162456435`, Fees `3400.0`.
+- Review: PASS mit Hinweisen (Muss-Fix Fee-Gate `0.0=aus` umgesetzt/getestet; unkritisch: BC-Fallback „nächster Cert“ nur im `mr_only`-Zweig, `v9_entries_allowed`/`v9_attempts` zählen durchgelassene Versuche, `entry_ko_dist_atr` formelgleich zu `initial_ko_dist_atr`). Tester: PASS.
+- F19-Generator: `f19_v9_net_by_ticker.png` deterministisch (SHA-256 `25b56becec06cb0ffff38fe089216c50f2db0581b956302d199e3509924911af`), `validate_report` 0 Fehler, `abschlussbericht.md` identisch zur Generatorausgabe; Zahlen gegen `eval_metrics.json`/CSVs geprüft (±1e-2).
+
+### Lauf, Daten & Ergebnis
+- Datenlücke gelöst: `runs/eval_3ways/_data/ml4t_tol2/` mit 27 CSVs (53.298 Zeilen, 0 NaNs) über temporär installierte TA-Lib 0.8.4 + ta 0.11.0 in `/tmp/opencode/pydeps` erzeugt (nicht im Repo); bei Reset neu erzeugen.
+- Smoke `rl_trader/runs/_smoke_v9_20261220_01/` grün. Voll-Lauf `rl_trader/runs/v9_v6mid_1h/` (100 Iter, Seed 42, 8 Envs, Rollout 128, Episode 256, BC 20k/8 Epochen/Anchor 0.5, 1Hour/ml4t/200 $/10 $/Order, `--mid-mode v6 --mid-target-exit --mr-only --variant v9`, Dauer 442.2 s); Config `v9_filter=True`, `block_mr_ratio=2.67`, `min_ko_atr=1.0`, `min_expected_net_usd=20.0`, `max_trades_per_episode=0`.
+- Eval `rl_trader/runs/v9_v6mid_1h/eval/` (`val,test,oot`, 40 Artefakte): **Val** 12 Trades / −0.27 % / Net −216.45 $ / MaxDD 1.72 % / KO 5 (41.7 %) / 13 Versuche, 1 Block (Fee); **Test** 21 Trades / −1.89 % / Net −1510.11 $ / MaxDD 3.32 % / KO 11 (52.4 %) / Fees 310 $ / Gross −1200.11 $ / 24 Versuche, 3 Blocks (2 MR, 1 Fee; 12.5 %); **OOT AAPL** 11 Trades / +5.97 % / Net +596.54 $ / MaxDD 4.98 % / KO 1 (9.1 %) / 0 Blocks. Alle Trades 80x/50 %; closed/open: Val 9+3=12, Test 21+0=21, OOT 11+0=11.
+- Test je Ticker (Net/Trades/KOs): AMZN −387.46/3/1; DIA −231.88/2/1; GOOG +360.88/3/0; JNJ −359.68/3/2; JPM −330.00/3/3; MSFT −85.92/3/1; NVDA −110.00/1/1; V −366.06/3/2. Ticker-Ziel 2/3 verfehlt (nur GOOG positiv/0 KO); NVDA und V negativ mit KOs.
+- **Kalibrier-/Erfolgskriterien überwiegend verfehlt** → negatives Ergebnis (keine Nachoptimierung/V9b): erreicht attempts>0, Blockanteil 12.5 % (5–35 %), Fee/Gross 0.2583 (nur formal); verfehlt Test-Trades 21<50, OOT-Trades 11<25, Test-Net −1510.11 vs. >−234.14, Test-KO 52.4 % vs. <31.6 %, OOT-Net 596.54<1500, Ticker-Ziel 1/3 statt 2/3. Agent handelt sehr wenig (12/21/11) und nur 80x/50 %; max. `entry_mr_ratio` 2.33/2.57/1.83 < 2.67, KO-Puffer-Gate löste nie aus — Filterwirkung im Voll-Lauf kaum getestet, Hypothese nicht bestätigt. V9b bleibt vorab registrierter Fallback ohne Start.
+
+### Dokumentation & Belege
+- `rl_trader/reports/v9_v6mid_1h.md`, `rl_trader/reports/figures/f19_v9_net_by_ticker.png`, `rl_trader/reports/abschlussbericht.md` (F19), `generate_experiment_charts.py`, `tests/test_generate_experiment_charts.py`, `wissen/features/f19-experiment-v9-ko-gebuehren-begrenzung.md` (umgesetzt + Ergebnisse), `wissen/features.md` (F19 umgesetzt), `wissen/log.md`, `wissen/entscheidungen/log.md`, `wissen/aufgaben/index.md` (zur Abnahme).
+- Beleg-Kommandos:
+```bash
+cd /content/prepareTraining/rl_trader
+python -m py_compile env.py train_rl.py eval_rl.py
+python -m pytest -q
+# Generator/Validator: generate_experiment_charts.py / validate_report('reports/abschlussbericht.md')
+# Voll-Lauf (historisch):
+RL_DATA_ROOT=/content/prepareTraining python train_rl.py --env ko --profile ml4t \
+  --timeframes 1Hour --mid-mode v6 --mid-target-exit --mr-only --variant v9 \
+  --iterations 100 --n-envs 8 --rollout 128 --episode-len 256 --seed 42 \
+  --position-size 200 --trade-fee 10 --bc-samples 20000 --bc-epochs 8 --bc-anchor 0.5 \
+  --run-name v9_v6mid_1h
+RL_DATA_ROOT=/content/prepareTraining python eval_rl.py --run-name v9_v6mid_1h --splits val,test,oot
+```
+- Reset-Hinweis: `rl_trader/runs/` ist gitignored; bei Verlust ml4t_tol2 neu erzeugen und Smoke/Voll/Eval wie oben fahren.
 
 # Nachträge
 

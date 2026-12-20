@@ -7,10 +7,10 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A35: QMD-frage ohne Reranking nutzbar machen (--no-rerank im Wrapper, CPU-Umgebung)](a35-qmd-frage-no-rerank-cpu.md) — **offen** (neu angelegt 2026-12-13 zur Delegation an eine neue Session; `frage` hängt im Reranking, weil das Modell im Cache fehlt; Lösung: `--no-rerank`-Flag + Auto-Fallback im Wrapper, kein `qmd pull`)
 * [A34: QMD-Metadata-Frontmatter reparieren (8 Dateien mit ungültigem YAML)](a34-qmd-metadata-frontmatter-reparieren.md) — **abgeschlossen** (8 `title:`/`description:`-Zeilen single-quotiert; YAML 8→0 Fehler, QMD 0 Metadata-Fehler, `verify.sh` Exit 0; T34.04-Auslegung ohne `qmd.metadata`-Scope von Projektleitung bestätigt; Abnahme durch Projektleitung 2026-12-13; Commit `2fd385b`)
 * [A33: PM-Tool neue Version integrieren (wissen/ unverändert)](a33-pm-tool-neue-version-integrieren.md) — **zur Abnahme** (P0–P5 umgesetzt: `reviewer` P3 PASS nach Cleanup + `tester` P4 PASS — app/tests 1677/96, tools/tests 188/38, 0 failed, `verify.sh` Exit 0; Doku P5/F26 gesetzt; PM-Commit P6 erfolgt mit diesem Stand — Abnahme durch Projektleitung ausstehend)
+* [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **zur Abnahme** (Run `v9_v6mid_1h`: Val −0.27 %/−216.45 $, Test −1.89 %/−1510.11 $/11 KOs (52.4 %)/3 Blocks (12.5 %), OOT AAPL +5.97 %/+596.54 $/1 KO; Ticker-Ziel 1/3 verfehlt → negatives Kalibrierergebnis ohne Nachoptimierung; 230 Tests grün, Review+Tester PASS, Generator/Validator 0 Fehler; Commit `4411ce9`; Abnahme durch Projektleitung ausstehend)
 
 # Laufende Aufgaben
 
-* [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **in Umsetzung** (per Chat freigegeben 2026-12-20; Pakete V9.001–V9.006 an `coder`)
 
 # Abgeschlossene Aufgaben
 
