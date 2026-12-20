@@ -1,0 +1,6 @@
+timestamp,ticker,signal,confidence,split,win,fwd_return_pct,label_max_move_atr,holding_bars,gross_pnl_usd,fees_usd,net_pnl_usd,is_ko
+2026-07-30T14:30:00Z,AAPL,1,0.8,train,1,0.5,0.4,4,120.0,5.0,110.0,0
+2026-07-31T15:00:00Z,AAPL,-1,0.7,test,0,-0.2,0.35,3,-40.0,5.0,-45.0,1
+2026-07-30T15:10:00Z,MSFT,1,0.6,train,0,-0.1,0.3,2,-20.0,5.0,-25.0,0
+2026-07-31T15:20:00Z,MSFT,1,0.9,test,1,0.15,0.45,5,10.0,5.0,5.0,0
+2026-07-30T16:00:00Z,AAPL,0,0.5,train,1,0.01,0.1,1,1.0,1.0,0.0,0

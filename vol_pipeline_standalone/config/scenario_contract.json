@@ -1,0 +1,183 @@
+{
+  "contract_version": "1.0",
+  "tool_version": "0.1.0",
+  "artifacts": [
+    "scenario_summary.csv",
+    "scenario_meta.json",
+    "scenario_report.md",
+    "scenario_manifest.json",
+    "scenario_comparison.png"
+  ],
+  "exit_codes": {
+    "OK": 0,
+    "ABT_CONFIG": 1,
+    "ABT_INVENTORY": 10,
+    "ABT_LEAKAGE": 11,
+    "ABT_OVERWRITE": 12,
+    "ABT_CAUSALITY_NEWS": 13,
+    "ABT_STRESS_BREACH": 20,
+    "ABT_AV_UNAVAILABLE": 21,
+    "ABT_TEST_REGRESSION": 30,
+    "ABT_CORE_DRIFT": 40,
+    "ABT_SINGLE_TICKER_BIAS": 50
+  },
+  "validator_exit_codes": {
+    "OK": 0,
+    "ABT_INVENTORY": 10,
+    "ABT_LEAKAGE": 11,
+    "ABT_OVERWRITE": 12,
+    "ABT_CAUSALITY_NEWS": 13
+  },
+  "stress_zones": {
+    "normal": {
+      "upper_exclusive": 5.0
+    },
+    "caution": {
+      "lower_inclusive": 5.0,
+      "upper_exclusive": 12.0,
+      "linear": true
+    },
+    "halt": {
+      "lower_inclusive": 12.0
+    }
+  },
+  "cohorts": [
+    "raw_additive_signal",
+    "in_context_aligned",
+    "out_of_or_against_context"
+  ],
+  "context_sources": [
+    "all",
+    "manual_csv",
+    "sec_earnings",
+    "alphavantage_news",
+    "session_proxy"
+  ],
+  "source_priority": [
+    "manual_csv",
+    "sec_earnings",
+    "alphavantage_news"
+  ],
+  "columns": {
+    "news": [
+      "timestamp",
+      "ticker",
+      "direction",
+      "sentiment",
+      "confidence",
+      "event_type",
+      "headline",
+      "source",
+      "available_at"
+    ],
+    "signals": [
+      "timestamp",
+      "ticker",
+      "signal",
+      "confidence",
+      "split",
+      "win",
+      "fwd_return_pct",
+      "label_max_move_atr",
+      "gross_pnl_usd",
+      "fees_usd",
+      "slippage_usd",
+      "net_pnl_usd",
+      "is_ko",
+      "holding_bars"
+    ],
+    "scenario_summary": {
+      "group_keys": [
+        "split",
+        "cohort",
+        "context_source"
+      ],
+      "optional_group_keys": [
+        "ticker"
+      ],
+      "metrics": {
+        "signal_count": "int",
+        "coverage_pct": "float",
+        "win_rate": "float",
+        "avg_fwd_return_pct": "float",
+        "avg_label_max_move_atr": "float",
+        "median_holding_bars": "float",
+        "gross_pnl_usd": "float",
+        "fees_usd": "float",
+        "slippage_usd": "float",
+        "net_pnl_usd": "float",
+        "fee_to_gross_ratio": "float",
+        "max_dd_pct": "float",
+        "ko_count": "float",
+        "ko_rate": "float"
+      },
+      "deltas": {
+        "net_pnl_delta_vs_raw": "float",
+        "win_rate_delta_vs_raw": "float",
+        "ko_rate_delta_vs_raw": "float"
+      }
+    }
+  },
+  "meta_required_keys": [
+    "tool_version",
+    "config_hash",
+    "input_hashes",
+    "counts",
+    "source_mix",
+    "exit_status",
+    "single_ticker_bias",
+    "signal_origin",
+    "core_files",
+    "core_pre_dirty_note",
+    "nan_policy",
+    "cohorts",
+    "context_sources"
+  ],
+  "manifest_fields": [
+    "manifest_version",
+    "config_hash",
+    "input_hashes",
+    "artifacts",
+    "tool_version"
+  ],
+  "session_proxy": {
+    "timezone": "America/New_York",
+    "weekdays": [0, 1, 2, 3, 4],
+    "session_start": "09:30",
+    "session_end": "16:00"
+  },
+  "merge_asof": {
+    "direction": "backward",
+    "max_lookback_minutes": 240
+  },
+  "nan_policy": {
+    "csv_nan": "empty",
+    "json_nan": null,
+    "markdown_nan": "n/a",
+    "aggregation": "skipna_without_zero_imputation",
+    "missing_metric_column": "NaN"
+  },
+  "determinism": {
+    "csv_encoding": "utf-8",
+    "csv_line_terminator": "\n",
+    "csv_float_format": "%.6f",
+    "json_sort_keys": true,
+    "json_indent": 2,
+    "json_trailing_newline": true,
+    "markdown_line_terminator": "\n",
+    "png_dpi": 300,
+    "no_wall_clock": true,
+    "no_absolute_paths": true,
+    "no_secrets": true
+  },
+  "core_files": [
+    "rl_trader/env.py",
+    "rl_trader/train_rl.py",
+    "rl_trader/eval_rl.py"
+  ],
+  "protected_paths": [
+    "rl_trader/runs",
+    "rl_trader/reports",
+    "runs"
+  ]
+}

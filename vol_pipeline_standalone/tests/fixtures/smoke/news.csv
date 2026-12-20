@@ -1,0 +1,4 @@
+timestamp,ticker,direction,sentiment,confidence,event_type,headline,source
+2026-07-30T14:00:00Z,AAPL,0,0.0,1.0,earnings_8k,AAPL 8-K Item 2.02,sec_earnings
+2026-07-30T14:15:00-04:00,AAPL,1,0.6,0.8,news,AAPL guidance raised,manual_csv
+2026-07-30T15:05:00Z,MSFT,-1,-0.4,0.7,alphavantage_news,MSFT headline,alphavantage_news

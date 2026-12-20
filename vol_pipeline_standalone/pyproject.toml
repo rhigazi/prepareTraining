@@ -1,0 +1,19 @@
+[project]
+name = "vol-pipeline-standalone"
+dynamic = ["version"]
+description = "Standalone volatility validation, orchestrator and hybrid news replay pipeline"
+requires-python = ">=3.13"
+dependencies = [
+    "pandas",
+    "numpy",
+    "PyYAML",
+    "jsonschema",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

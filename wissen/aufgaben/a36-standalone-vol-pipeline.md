@@ -2,12 +2,12 @@
 type: Task
 title: 'A36: Standalone-Volatilitäts-, Orchestrator- & Hybrid-News-Replay-Pipeline (Zero-Coupling)'
 description: 'Eigenständige, strikt entkoppelte Validierungs- und Replay-Pipeline unter vol_pipeline_standalone/: Config-/Schema-Validierung, read-only Dateninventur und Kausalitätsgate, Stresstest/Positionsgrößen-Cap und Circuit Breaker, 6-Schritt-Dry-Run mit deterministischen Exit-Codes, SEC-EDGAR-8-K-2.02-Event-Importer plus manueller News-CSV-Validator, Hybrid-A/B-Replay (News vs. session_proxy) und deterministisches Reporting. Kein Import aus Altcode, keine Änderungen an Core-Dateien oder Alt-Runs, kein neues venv, kein echter Alpha-Vantage-Aufruf in Tests.'
-task_status: geplant
-phase: 3 Umsetzung
+task_status: zur Abnahme
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+aktuell: "PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend"
 freigabe: true
 ---
 
@@ -186,13 +186,34 @@ vol_pipeline_standalone/
 # Betroffene Dateien
 
 - Neu (einziger neuer Codebereich): `vol_pipeline_standalone/**` (Quellen, Config, Schema, Tests, Fixtures, README).
-- Aufgabenverwaltung: `wissen/aufgaben/a36-standalone-vol-pipeline.md` (diese Datei), `wissen/aufgaben/index.md` (Eintrag).
+- Aufgabenverwaltung: `wissen/aufgaben/a36-standalone-vol-pipeline.md` (diese Datei); Index-Eintrag siehe Abschnitt „Dokumentation nach Umsetzung“.
 - Keine Änderungen an: `rl_trader/**`, `raw_data/**`, `prepared_data/**`, `runs/**`, `production_models/**`, bestehenden `definitions/**` oder bestehenden Aufgaben A1–A35.
-- Dokumentation nach Umsetzung (durch `documenter`): `wissen/log.md`, `wissen/entscheidungen/log.md`, ggf. `wissen/features.md`/Feature-Datei.
+- Dokumentation nach Umsetzung (durch `documenter`): siehe Abschnitt „Dokumentation nach Umsetzung“.
+
+# Dokumentation nach Umsetzung
+
+- Projekt-Log, Entscheidungslog, ggf. Feature-Übersicht und Aufgabenindex: `wissen/log.md`, `wissen/entscheidungen/log.md`, `wissen/features.md`, `wissen/aufgaben/index.md`.
 
 # Ergebnisse
 
-- _Vom `documenter` zu pflegen (Datum, Rolle, Ergebnis, Befunde, offene Punkte)._
+## 2026-12-20 — Umsetzung, Review und Tests (Runden 1–2)
+
+- **Planung (`planner`):** Granularer TDD-Plan `vol_pipeline_standalone/PLAN.md` (AP1–AP4, T36.01–T36.12, harte Scope-/Isolationsgrenzen, Bestandsaufnahme read-only).
+- **Umsetzung (`coder`, Paket 0 + AP1–AP4 + M1–M5-Fixes):** `vol_pipeline_standalone/` mit 10 Modulen unter `src/vol_pipeline/` (`config_guard`, `data_inventory`, `stress_sizing`, `orchestrator_dry_run`, `sec_edgar_events`, `av_news_fetcher`, `news_validator`, `news_ab_replay`, `demo_signals`, `reporting`), Config/Schema/Contract (`config/orchestrator_config.yaml`, `orchestrator_config.schema.json`, `scenario_contract.json`), Tests mit Fixtures (`tests/test_config_and_dry_run.py`, `test_news_validator_and_replay.py`, `test_causality_and_isolation.py`), `README.md`, `pyproject.toml`. Zero-Coupling: kein Import aus Altcode (`rl_trader`, `prepareTraining`, alte Run-Module), kein neues venv, keine neuen Abhängigkeiten (nur vorhandene `pandas`, `numpy`, `PyYAML`, `jsonschema`, `matplotlib`, `pytest`).
+- **Umgesetzte Funktionen:** Config-Guard (JSON-Schema Draft 2020-12 + Contract, Exit `1`, `prepared_data`-Trap, `overwrite_existing_runs: false`); read-only Dateninventur (27 Raw + 27 ML4T inkl. `5Min`, 18 `feat_*`, Duplikate/NaT/NaN, `meta_t == t`, deterministisches SHA-256-Manifest); Stresstest/Positionsgrößen-Cap `< 1 %` mit Drei-Zonen-Circuit-Breaker (`Normal < 5 %`, `Caution 5–12 %` linear, `Halt >= 12 %`); 6-Schritt-Dry-Run mit Overwrite-/Schutz-Guard, Core-Hash-Snapshot vor/nach, `detect_single_ticker_bias`, optionalem `--run-pytest`, `--scenario-summary`-Contract-Prüfung und Staging-Finalisierung; SEC-EDGAR-Importer (8-K Item `2.02`, `acceptanceDateTime` UTC, User-Agent, Cache, Offline-Fixtures); Alpha-Vantage-Adapter (Secret-Fallback, Einzel-Ticker-Abfragen, Premium-/Rate-Limit → Exit `21`, Secret-freie Meldungen, gemockt); News-Validator (fail-closed, strenge Ganzzahl-`direction`, explizite Zeitzone, Duplikate, Lookahead/0-Treffer); Hybrid-A/B-Replay (`merge_asof` backward, Source-Priorität News > `session_proxy` mit `America/New_York` + DST, Kohorten/Deltas, `NaN`-Politik); Demo-SMA-Signale (read-only, klar als Demo markiert); deterministisches Reporting (`scenario_summary.csv`, `scenario_meta.json`, `scenario_report.md`, `scenario_manifest.json`, 300-DPI-PNG).
+- **Exit-Codes:** `0, 1, 10, 11, 12, 13, 20, 21, 30, 40, 50` (plus argparse `2`, u. a. kein `--allow-run-overwrite`); Validator `0/10/11/12/13`; Alpha-Vantage-Premium-/Rate-Limit-Fall → `21` (gemockt).
+- **Review (`reviewer`):** Review-Bericht mit 5 mittleren Befunden **M1–M5** und **G1/G2**; alle im Rücklauf durch `coder` behoben:
+  - **M1:** Alpha-Vantage-Marker nur auf Top-Level außerhalb des `feed`-Bereichs.
+  - **M2:** Windows-Drive-Pfade (z. B. `C:\…`) werden abgelehnt.
+  - **M3:** Zentraler Schreibziel-Guard in allen schreibenden CLIs (Exit `12`).
+  - **M4:** `is_ko` als bool korrekt geparst.
+  - **M5:** Contract-Prüfung für `--scenario-summary`.
+  - **G1:** `google.colab`-Import abgesichert (guarded). **G2:** Cache-Pfad-Doku ergänzt.
+  - **Re-Review:** freigabefähig.
+- **Tests (`coder`/verifiziert):** `cd vol_pipeline_standalone && python -m pytest -q` → **211 passed**, keine Skips/xFails; `-k real_data_root_readonly_optional` → **1 passed** (read-only Probelauf gegen `/content/prepareTraining`, Exit `0`). Keine Änderungen an Core-/Bestandsdaten (`rl_trader/env.py`, `train_rl.py`, `eval_rl.py`, `raw_data/`, `prepared_data/`, `runs/`, `production_models/` unverändert), keine Secrets, kein echtes Netz in Tests.
+- **Determinismus:** `scenario_summary.csv`, `scenario_meta.json`, `scenario_report.md` und `scenario_manifest.json` sind über zwei Läufe in leere Zielordner byte-identisch; PNG (`scenario_comparison.png`) separat auf Existenz/DPI `300` geprüft.
+- **Abgrenzung:** A37–A40 (Options-/IV-Daten, Event-Study, QuantLib-Risikosimulation, Evidenz-Gate) und AP5 sind ausdrücklich nicht Teil von A36; keine Änderung an Bestandsdaten oder Core.
+- **Offene Punkte:** Abnahme durch die Projektleitung steht aus; Umsetzung von A37–A40/AP5 erfolgt in eigenen Aufgaben.
 
 # Nachträge
 

@@ -1,0 +1,4 @@
+timestamp,ticker,direction,sentiment,event_type,confidence,headline,source
+2026-07-30T13:30:00Z,AAPL,1,0.4,manual_news,0.8,AAPL steady demand,manual_csv
+2026-07-30T14:00:00+00:00,MSFT,0,0.0,earnings_8k,1.0,8-K Item 2.02,sec_earnings
+2026-07-30T14:30:00+02:00,NVDA,-1,-0.2,alphavantage_news,0.6,Chip supply concern,alphavantage_news

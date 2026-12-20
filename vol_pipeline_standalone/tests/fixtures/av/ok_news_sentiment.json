@@ -1,0 +1,35 @@
+{
+  "items": "2",
+  "feed": [
+    {
+      "title": "  Apple launches new product  ",
+      "time_published": "20260730T133000",
+      "ticker_sentiment": [
+        {
+          "ticker": "AAPL",
+          "ticker_sentiment_label": "Somewhat-Bullish",
+          "ticker_sentiment_score": "0.35",
+          "ticker_relevance_score": "0.80"
+        },
+        {
+          "ticker": "MSFT",
+          "ticker_sentiment_label": "Bearish",
+          "ticker_sentiment_score": "-0.5",
+          "ticker_relevance_score": "0.2"
+        }
+      ]
+    },
+    {
+      "title": "Apple earnings beat",
+      "time_published": "20260730T150000",
+      "ticker_sentiment": [
+        {
+          "ticker": "aapl",
+          "ticker_sentiment_label": "Bullish",
+          "ticker_sentiment_score": "1.5",
+          "ticker_relevance_score": "0.9"
+        }
+      ]
+    }
+  ]
+}

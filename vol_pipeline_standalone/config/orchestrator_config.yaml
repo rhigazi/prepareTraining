@@ -1,0 +1,71 @@
+schema_version: "1.0"
+overwrite_existing_runs: false
+release_to_prod: false
+expected_raw_file_count: 27
+expected_ml4t_file_count: 27
+tickers: [AAPL, AMZN, DIA, GOOG, JNJ, JPM, MSFT, NVDA, V]
+timeframes: [5Min, 15Min, 1Hour]
+paths:
+  raw_data_dir: raw_data
+  ml4t_source_dir: runs/eval_3ways/_data/ml4t_tol2
+  core_root: .
+  artifacts_dir: vol_pipeline_standalone/artifacts
+  cache_dir: vol_pipeline_standalone/artifacts/cache
+raw_data:
+  required_columns: [t, o, h, l]
+  timestamp_policy: naive_utc
+ml4t:
+  expected_feature_count: 18
+  feature_prefix: feat_
+  feature_columns:
+    - feat_rsi
+    - feat_rsi_diff
+    - feat_stoch_k
+    - feat_stoch_d
+    - feat_stoch_diff
+    - feat_stoch_k_diff
+    - feat_adx
+    - feat_adx_diff
+    - feat_bb_pct_b
+    - feat_bb_bw
+    - feat_bb_bw_diff
+    - feat_bb_dist_mid
+    - feat_mfi
+    - feat_mfi_diff
+    - feat_ret1
+    - feat_ret5
+    - feat_vol20
+    - feat_vol_ratio
+  forbidden_path_segments: [prepared_data]
+stress:
+  portfolio_value_usd: 100000.0
+  loss_per_contract_usd: 250.0
+  max_extreme_event_loss_pct: 1.0
+  caution_start_dd_pct: 5.0
+  halt_dd_pct: 12.0
+replay:
+  merge_direction: backward
+  max_lookback_minutes: 240
+  session_proxy:
+    timezone: America/New_York
+    weekdays: [0, 1, 2, 3, 4]
+    session_start: "09:30"
+    session_end: "16:00"
+  news_source_priority: [manual_csv, sec_earnings, alphavantage_news]
+  cohorts: [raw_additive_signal, in_context_aligned, out_of_or_against_context]
+news:
+  sec_user_agent: "vol-pipeline-standalone/0.1 (research; contact: set SEC_USER_AGENT)"
+  sec_cache_dir: artifacts/cache/sec
+  sec_min_request_interval_seconds: 0.2
+  alphavantage:
+    enabled: false
+    requests_per_minute: 60
+    requests_per_day: 25
+abort_criteria:
+  ABT_INVENTORY: 10
+  ABT_LEAKAGE: 11
+  ABT_OVERWRITE: 12
+  ABT_STRESS_BREACH: 20
+  ABT_TEST_REGRESSION: 30
+  ABT_CORE_DRIFT: 40
+  ABT_SINGLE_TICKER_BIAS: 50

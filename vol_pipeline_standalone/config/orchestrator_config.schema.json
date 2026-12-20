@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OrchestratorConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "overwrite_existing_runs",
+    "release_to_prod",
+    "expected_raw_file_count",
+    "expected_ml4t_file_count",
+    "tickers",
+    "timeframes",
+    "paths",
+    "raw_data",
+    "ml4t",
+    "stress",
+    "replay",
+    "news",
+    "abort_criteria"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "overwrite_existing_runs": {
+      "const": false
+    },
+    "release_to_prod": {
+      "const": false
+    },
+    "expected_raw_file_count": {
+      "const": 27
+    },
+    "expected_ml4t_file_count": {
+      "const": 27
+    },
+    "tickers": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{1,5}$"
+      }
+    },
+    "timeframes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "5Min",
+          "15Min",
+          "1Hour"
+        ]
+      },
+      "allOf": [
+        {
+          "contains": {
+            "const": "5Min"
+          }
+        },
+        {
+          "contains": {
+            "const": "15Min"
+          }
+        },
+        {
+          "contains": {
+            "const": "1Hour"
+          }
+        }
+      ]
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_data_dir",
+        "ml4t_source_dir",
+        "core_root",
+        "artifacts_dir",
+        "cache_dir"
+      ],
+      "properties": {
+        "raw_data_dir": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^(?:/|[A-Za-z]:|\\\\)"
+          },
+          "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+        },
+        "ml4t_source_dir": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^(?:/|[A-Za-z]:|\\\\)"
+          },
+          "pattern": "^(?!.*(?:^|/)prepared_data(?:/|$))(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+        },
+        "core_root": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^(?:/|[A-Za-z]:|\\\\)"
+          },
+          "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+        },
+        "artifacts_dir": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^(?:/|[A-Za-z]:|\\\\)"
+          },
+          "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+        },
+        "cache_dir": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^(?:/|[A-Za-z]:|\\\\)"
+          },
+          "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+        }
+      }
+    },
+    "raw_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_columns",
+        "timestamp_policy"
+      ],
+      "properties": {
+        "required_columns": {
+          "const": [
+            "t",
+            "o",
+            "h",
+            "l"
+          ]
+        },
+        "timestamp_policy": {
+          "const": "naive_utc"
+        }
+      }
+    },
+    "ml4t": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected_feature_count",
+        "feature_prefix",
+        "feature_columns",
+        "forbidden_path_segments"
+      ],
+      "properties": {
+        "expected_feature_count": {
+          "const": 18
+        },
+        "feature_prefix": {
+          "const": "feat_"
+        },
+        "feature_columns": {
+          "type": "array",
+          "minItems": 18,
+          "maxItems": 18,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^feat_[a-z0-9_]+$"
+          }
+        },
+        "forbidden_path_segments": {
+          "const": [
+            "prepared_data"
+          ]
+        }
+      }
+    },
+    "stress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "portfolio_value_usd",
+        "loss_per_contract_usd",
+        "max_extreme_event_loss_pct",
+        "caution_start_dd_pct",
+        "halt_dd_pct"
+      ],
+      "properties": {
+        "portfolio_value_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "loss_per_contract_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_extreme_event_loss_pct": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1.0
+        },
+        "caution_start_dd_pct": {
+          "const": 5.0
+        },
+        "halt_dd_pct": {
+          "const": 12.0
+        }
+      }
+    },
+    "replay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "merge_direction",
+        "max_lookback_minutes",
+        "session_proxy",
+        "news_source_priority",
+        "cohorts"
+      ],
+      "properties": {
+        "merge_direction": {
+          "const": "backward"
+        },
+        "max_lookback_minutes": {
+          "const": 240
+        },
+        "session_proxy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "timezone",
+            "weekdays",
+            "session_start",
+            "session_end"
+          ],
+          "properties": {
+            "timezone": {
+              "const": "America/New_York"
+            },
+            "weekdays": {
+              "const": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            "session_start": {
+              "const": "09:30"
+            },
+            "session_end": {
+              "const": "16:00"
+            }
+          }
+        },
+        "news_source_priority": {
+          "type": "array",
+          "minItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "manual_csv",
+              "sec_earnings",
+              "alphavantage_news"
+            ]
+          }
+        },
+        "cohorts": {
+          "const": [
+            "raw_additive_signal",
+            "in_context_aligned",
+            "out_of_or_against_context"
+          ]
+        }
+      }
+    },
+    "news": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sec_user_agent",
+        "sec_cache_dir",
+        "sec_min_request_interval_seconds",
+        "alphavantage"
+      ],
+      "properties": {
+        "sec_user_agent": {
+          "type": "string",
+          "minLength": 8
+        },
+        "sec_cache_dir": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^/"
+          },
+          "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+        },
+        "sec_min_request_interval_seconds": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "alphavantage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "requests_per_minute",
+            "requests_per_day"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "requests_per_minute": {
+              "const": 60
+            },
+            "requests_per_day": {
+              "const": 25
+            }
+          }
+        }
+      }
+    },
+    "abort_criteria": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^ABT_[A-Z_]+$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "enum": [
+          1,
+          10,
+          11,
+          12,
+          13,
+          20,
+          21,
+          30,
+          40,
+          50
+        ]
+      }
+    }
+  }
+}
