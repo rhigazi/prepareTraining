@@ -46,18 +46,19 @@ def _lies(bundle, session_id="abc"):
     return json.loads(_registry(bundle, session_id).read_text(encoding="utf-8"))
 
 
-def _start(tmp_path, session_id="abc", rolle="PM"):
-    return session.main(
-        [
-            "start",
-            "--session",
-            session_id,
-            "--rolle",
-            rolle,
-            "--verzeichnis",
-            str(tmp_path),
-        ]
-    )
+def _start(tmp_path, session_id="abc", rolle="PM", name=None):
+    befehl = [
+        "start",
+        "--session",
+        session_id,
+        "--rolle",
+        rolle,
+        "--verzeichnis",
+        str(tmp_path),
+    ]
+    if name is not None:
+        befehl += ["--name", name]
+    return session.main(befehl)
 
 
 def _heartbeat(session_id="abc"):
@@ -97,9 +98,10 @@ def test_start_legt_registry_an(bundle, tmp_path):
 
     daten = _lies(bundle)
     assert set(daten) == set(session.REGISTRY_FELDER)
-    assert len(daten) == 12
+    assert len(daten) == 17
     assert daten["id"] == "abc"
     assert daten["rolle"] == "PM"
+    assert daten["name"] == ""
     assert Path(daten["verzeichnis"]) == tmp_path.resolve()
     assert daten["unter_agenten"] == []
     assert daten["sperren"] == []
@@ -115,6 +117,81 @@ def test_start_setzt_prozessidentitaet(bundle, tmp_path):
     assert daten["boot_id"] == BOOT
     assert daten["status"] == "aktiv"
     assert daten["gestartet"] == daten["heartbeat"]
+
+
+# --- A55: Anzeigename (name) -------------------------------------------------
+
+
+def test_start_setzt_namen(bundle, tmp_path):
+    assert _start(tmp_path, name="A55 – Session-Namen") == session.EXIT_OK
+    assert _lies(bundle)["name"] == "A55 – Session-Namen"
+
+
+def test_start_ohne_name_behaelt_vorhandenen_namen(bundle, tmp_path):
+    assert _start(tmp_path, name="Erst") == session.EXIT_OK
+    assert _start(tmp_path) == session.EXIT_OK
+    assert _lies(bundle)["name"] == "Erst"
+
+
+def test_start_mit_name_aktualisiert(bundle, tmp_path):
+    assert _start(tmp_path, name="Alt") == session.EXIT_OK
+    assert _start(tmp_path, name="Neu") == session.EXIT_OK
+    assert _lies(bundle)["name"] == "Neu"
+
+
+def test_name_befehl_aktualisiert(bundle, tmp_path):
+    assert _start(tmp_path) == session.EXIT_OK
+    assert session.main(["name", "abc", "Master-Worker"]) == session.EXIT_OK
+    assert _lies(bundle)["name"] == "Master-Worker"
+
+
+@pytest.mark.parametrize("leer", ["", "   "])
+def test_name_befehl_leerer_name_ist_eingabefehler(bundle, tmp_path, capsys, leer):
+    assert _start(tmp_path, name="Bleibt") == session.EXIT_OK
+    vorher = _registry(bundle).read_bytes()
+
+    assert session.main(["name", "abc", leer]) == session.EXIT_EINGABE
+
+    assert _registry(bundle).read_bytes() == vorher
+    assert "Name" in capsys.readouterr().err
+
+
+def test_name_befehl_unbekannte_session(bundle, capsys):
+    assert session.main(["name", "gibtsnicht", "X"]) == session.EXIT_EINGABE
+    assert "nicht registriert" in capsys.readouterr().err
+    assert not (bundle / "sessions" / "sgibtsnicht.json").exists()
+
+
+def test_status_zeigt_name_und_id(bundle, tmp_path, capsys):
+    assert _start(tmp_path, name="A55 – Session-Namen") == session.EXIT_OK
+
+    assert session.main(["status"]) == session.EXIT_OK
+
+    ausgabe = capsys.readouterr().out
+    assert "A55 – Session-Namen" in ausgabe
+    assert "abc" in ausgabe
+
+
+def test_status_altdaten_ohne_name_zeigt_id(bundle, capsys):
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    (sessions / "sabc.json").write_text(
+        json.dumps({"id": "abc", "rolle": "PM", "status": "aktiv"}), encoding="utf-8"
+    )
+
+    assert session.main(["status"]) == session.EXIT_OK
+
+    assert capsys.readouterr().out.startswith("abc: aktiv")
+
+
+def test_unicode_name_roundtrip(bundle, tmp_path, capsys):
+    name = "A55 – Namen äöü"
+    assert _start(tmp_path, name=name) == session.EXIT_OK
+    assert _lies(bundle)["name"] == name
+
+    assert session.main(["status"]) == session.EXIT_OK
+
+    assert name in capsys.readouterr().out
 
 
 # --- T3: fehlende Session-ID ------------------------------------------------
@@ -404,7 +481,7 @@ def test_status_ueberlebt_nicht_utf8_datei(bundle, tmp_path, capsys):
     assert session.main(["status"]) == session.EXIT_OK
 
     ausgabe = capsys.readouterr().out
-    assert "sabc:" in ausgabe
+    assert "abc:" in ausgabe
     assert "sdef.json: fehlerhaft" in ausgabe
     assert "UTF-8" in ausgabe
 

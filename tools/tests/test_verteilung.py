@@ -211,6 +211,23 @@ def test_t7_quelle_und_spiegel_sind_inhaltsgleich():
     )
 
 
+# --- T14: tools/AGENTS.md im Spiegel (A59) -------------------------------
+
+
+@pytest.mark.skipif(not SPIEGEL.is_dir(), reason="Spiegel tools/ nur im Dev-Repo")
+def test_t14_agents_md_im_spiegel():
+    """A59/T14: ``definitions/tools/AGENTS.md`` ist die SOT, ``tools/AGENTS.md`` die Kopie."""
+    quelle = QUELLE / "AGENTS.md"
+    spiegel = SPIEGEL / "AGENTS.md"
+
+    assert quelle.is_file(), f"{quelle} fehlt (SOT der Werkzeug-Regeln)"
+    assert spiegel.is_file(), f"{spiegel} fehlt (Spiegel der SOT)"
+    assert spiegel.read_bytes() == quelle.read_bytes(), (
+        "tools/AGENTS.md und definitions/tools/AGENTS.md laufen auseinander — "
+        "Änderungen in definitions/tools/AGENTS.md vornehmen und spiegeln"
+    )
+
+
 # --- T8: Root-Suite ohne doppelte Basisnamen -----------------------------
 
 
@@ -363,6 +380,7 @@ SESSION_MUSTER = (
     "wissen/sessions/*.json",
     "wissen/sessions/**/*.lock",
     "wissen/sessions/postfach/",
+    "wissen/aufgaben/.sperren/",
 )
 GITIGNORE_SESSION_BEGIN = "# Session-Laufzeitdateien (verwaltet von setup.sh)"
 GITIGNORE_SESSION_END = "# Ende Session-Laufzeitdateien"
@@ -424,6 +442,18 @@ def test_a52_t4_log_md_wird_nicht_ignoriert(ziel):
     assert ignoriert.returncode == 0, ignoriert.stdout + ignoriert.stderr
 
     getrackt = _laeuft(["git", "check-ignore", "wissen/sessions/log.md"], cwd=ziel)
+    assert getrackt.returncode == 1, getrackt.stdout + getrackt.stderr
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git nicht verfügbar")
+def test_a50_f8_t3_aufgaben_sperren_ignoriert_aufgaben_md_nicht(ziel):
+    """T3: ``.sperren/`` ignoriert Sperrdateien, Aufgaben-``.md`` bleiben sichtbar."""
+    ignoriert = _laeuft(
+        ["git", "check-ignore", "wissen/aufgaben/.sperren/a50.lock"], cwd=ziel
+    )
+    assert ignoriert.returncode == 0, ignoriert.stdout + ignoriert.stderr
+
+    getrackt = _laeuft(["git", "check-ignore", "wissen/aufgaben/a50.md"], cwd=ziel)
     assert getrackt.returncode == 1, getrackt.stdout + getrackt.stderr
 
 
@@ -521,3 +551,47 @@ def test_a52_h6_zwei_force_laeufe_sind_stabil(ziel):
     assert zeilen.count(GITIGNORE_SESSION_END) == 1
     for muster in SESSION_MUSTER:
         assert zeilen.count(muster) == 1
+
+
+# --- A51: pre-commit-Hook der Commit-Barriere (P4) --------------------------
+
+
+def test_a51_t1_pre_commit_hook_installiert(tmp_path):
+    """T1: ``setup.sh`` in ein Git-Repository installiert den ausführbaren Hook."""
+    ziel = tmp_path / "projekt"
+    ziel.mkdir()
+    _laeuft(["git", "init", "-q"], cwd=ziel)
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    hook = ziel / ".git" / "hooks" / "pre-commit"
+    assert hook.is_file()
+    assert os.access(hook, os.X_OK)
+    assert "A51/P4" in hook.read_text(encoding="utf-8")
+
+
+def test_a51_t2_fremder_hook_bleibt_unangetastet(tmp_path):
+    """T2: Ein vorhandener fremder Hook ohne Kennung wird nicht überschrieben."""
+    ziel = tmp_path / "projekt"
+    ziel.mkdir()
+    _laeuft(["git", "init", "-q"], cwd=ziel)
+    hook = ziel / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\necho fremd\n", encoding="utf-8")
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    assert hook.read_text(encoding="utf-8") == "#!/bin/sh\necho fremd\n"
+    assert "übersprungen (fremder Hook)" in ergebnis.stdout
+
+
+def test_a51_t3_ohne_git_kein_hook_und_kein_fehler(tmp_path):
+    """T3: Ohne Git-Repository bleibt das Setup erfolgreich, nur ohne Hook."""
+    ziel = tmp_path / "projekt"
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    assert not (ziel / ".git" / "hooks" / "pre-commit").exists()
+    assert "kein Git-Repository" in ergebnis.stdout

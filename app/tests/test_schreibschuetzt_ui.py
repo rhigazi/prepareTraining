@@ -311,7 +311,8 @@ return {
     assert ergebnis["nachtrag"] is True
     assert ergebnis["ownerAuswahl"] is True
     assert ergebnis["wellenAuswahl"] is True
-    assert ergebnis["statusKnoepfe"] == 2
+    # A53: drei Status-Knöpfe (Klarung, Geschlossen, Offen).
+    assert ergebnis["statusKnoepfe"] == 3
     assert ergebnis["freigabeKnopf"] is True
     # Ungesperrte Kontrollprobe: Anlegen da, Wellenliste wird geladen (M8/M9).
     assert ergebnis["anlegen"] is True

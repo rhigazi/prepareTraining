@@ -58,7 +58,7 @@ Der Index liegt projektlokal unter `.qmd/` und ist gitignored. Die Konfiguration
 python3 tools/qmd_wissen.py suche "A34 Unter-Aufgaben Freigabe" -n 8
 
 # Konzeptionelle Frage (hybrid, mit Reranking)
-python3 tools/qmd_wissen.py frage $'intent: Finde die Entscheidung zur Wellen-Freigabe, nicht die Aufgabenliste.\nlex: Welle Freigabe UND-Regel fail-closed\nvec: Wann darf eine Welle die Umsetzung starten und wer darf sie freigeben?\nhyd: Die Projektleitung gibt eine Welle über die App oder per Chat frei; die KI setzt freigabe nie selbst, fail-closed bei Unklarheit.'
+python3 tools/qmd_wissen.py frage $'intent: Finde die Entscheidung zur Wellen-Freigabe, nicht die Aufgabenliste.\nlex: Welle Freigabe UND-Regel fail-closed\nvec: Wann darf eine Welle die Umsetzung starten und wer darf sie freigeben?\nhyd: Die Projektleitung gibt eine Welle über die App frei; die KI setzt freigabe nie selbst.'
 
 # Treffer lesen — mit Zeilenfenster, nie per sed/head/tail
 python3 tools/qmd_wissen.py hole "#abc123:120:40"

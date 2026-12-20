@@ -358,14 +358,12 @@ return {
         (AUFGABE, 1),
         (AUFGABE_2, 0),
         ("aufgaben/k1.md", 0),
-        (WELLE, 0),
     ]
     # Top 5 sortiert nach „zuletzt geändert" (hier Gleichstand → Pfad aufsteigend).
     assert [(zeile["path"], len(zeile["marken"])) for zeile in ergebnis["top5"]] == [
         (AUFGABE_2, 0),
         (AUFGABE, 1),
         ("aufgaben/k1.md", 0),
-        (WELLE, 0),
     ]
     # Die Klarung-Liste bleibt unverändert (kein span, keine Marke).
     assert [eintrag["marken"] for eintrag in ergebnis["klarung"]] == [0]
@@ -838,20 +836,17 @@ return {
     assert "img" not in ergebnis["marken"]
     assert "script" not in ergebnis["marken"]
     assert ergebnis["ausfuehrungen"] == []
-    # Aufgabenliste/Übersicht: nur die A28-„neu"-Marke, keine Wellen-Freigabe —
-    # auch Wellen-Zeilen der Übersicht bleiben ohne Marke (nur die Wellen-Ansicht).
+    # Aufgabenliste/Übersicht: nur die A28-„neu"-Marke, keine Wellen-Freigabe.
+    # A64: Die Übersicht führt nur Aufgaben; die Wellen-Marke bleibt
+    # ausschließlich der Wellen-Ansicht.
     assert ergebnis["aufgaben"] == [
         {"path": AUFGABE_2, "marken": [{"text": "neu", "status": True}]}
     ]
     assert ergebnis["uebersicht"] == [
         {"path": AUFGABE_2, "marken": [{"text": "neu", "status": True}]},
-        {"path": WELLE_1, "marken": []},
     ]
-    # A29-K3: Auch der Top-5-Block der Übersicht zeigt für Wellen keine Marke —
-    # obwohl die Welle freigegeben ist und der Wellen-Bestand bekannt ist.
     assert ergebnis["top5"] == [
         {"path": AUFGABE_2, "marken": [{"text": "neu", "status": True}]},
-        {"path": WELLE_1, "marken": []},
     ]
 
 

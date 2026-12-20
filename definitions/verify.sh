@@ -22,6 +22,14 @@ for f in AGENTS.md opencode.jsonc \
          tools/telegram_send.py tools/tests/test_telegram_send.py; do
   [ -e "$TARGET/$f" ] && ok "$f" || bad "$f fehlt"
 done
+# Regel-Details (A59): optional — ein fehlendes docs/agents/ ist eine Warnung,
+# kein Befund (der Exit bleibt 0); setup.sh Abschnitt 1b legt die Dateien an.
+DOCS_AGENTS="aufgaben-lebenszyklus.md tagesstart-sessions.md
+wissen-und-code-navigation.md okf-pflege.md verteilung-und-spiegel.md"
+for f in $DOCS_AGENTS; do
+  [ -e "$TARGET/docs/agents/$f" ] && ok "docs/agents/$f" \
+    || warn "docs/agents/$f fehlt — setup.sh nachlaufen lassen (Abschnitt 1b)"
+done
 
 # OKF-Wissensgerüst: nur mit `setup.sh --wissen` verteilt. Fehlt es, ist die
 # generische „fehlt"-Meldung wenig hilfreich — daher ein eigener Hinweis.
@@ -57,15 +65,6 @@ fi
 echo "2) Subagenten"
 for a in planner coder reviewer tester documenter; do
   [ -e "$TARGET/.opencode/agents/$a.md" ] && ok ".opencode/agents/$a.md" || bad ".opencode/agents/$a.md fehlt"
-done
-# Projektspezifische Zusatz-Agenten (z. B. experimenter in prepareTraining) mitprüfen:
-for f in "$TARGET"/.opencode/agents/*.md; do
-  [ -e "$f" ] || continue
-  a="$(basename "$f" .md)"
-  case " planner coder reviewer tester documenter " in
-    *" $a "*) ;;
-    *) ok ".opencode/agents/$a.md" ;;
-  esac
 done
 
 echo "3) Werkzeuge & Laufzeit"

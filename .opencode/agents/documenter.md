@@ -6,7 +6,7 @@ color: "#ffd43b"
 permissions:
   - action: shell
     resource: "*"
-    effect: ask
+    effect: allow
 ---
 
 Du bist der Documenter-Subagent. Du erstellst und aktualisierst Dokumentation.

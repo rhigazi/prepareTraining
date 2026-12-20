@@ -871,7 +871,9 @@ return {
     assert ergebnis["ohneTreffer"] == KEINE_EINTRAEGE
     assert ergebnis["kombination"] == ["aufgaben/a2.md"]
     assert ergebnis["ohneTrefferMitSuche"] == KEINE_TREFFER
-    assert ergebnis["nachReset"] == [eintrag["path"] for eintrag in LISTEN_EINTRAEGE]
+    assert ergebnis["nachReset"] == [
+        eintrag["path"] for eintrag in LISTEN_EINTRAEGE if eintrag["typ"] == "Task"
+    ]
     assert ergebnis["welleNachReset"] == ""
     assert ergebnis["statusNachReset"] == ""
     assert ergebnis["sucheNachReset"] == ""

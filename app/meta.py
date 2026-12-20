@@ -1,8 +1,9 @@
 """``owner``, die erlaubten UI-Status und die Wellen-Zuordnung setzen.
 
-Die App darf ``owner`` umschalten, den Status ausschließlich auf ``Klarung``
-und ``Geschlossen`` setzen (Entscheidung R1) und eine Aufgabe einer Welle
-zuordnen (``welle``, Konvention aus A13). Pipeline-Status bleiben der KI
+Die App darf ``owner`` umschalten, den Status ausschließlich auf ``Klarung``,
+``Geschlossen`` oder ``Offen`` setzen (Entscheidung R1) und eine Aufgabe einer
+Welle zuordnen (``welle``, Konvention aus A13). Bei ``Offen`` geht eine
+vorhandene ``phase`` auf ``2 Planung`` zurück. Pipeline-Status bleiben der KI
 vorbehalten. Geschrieben wird immer in einem einzigen, atomaren Vorgang über
 :func:`okf_bundle.set_meta`.
 """
@@ -15,10 +16,14 @@ from urllib.parse import unquote
 import okf_bundle
 
 OWNER_WERTE = ("mensch", "ai")
-STATUS_WERTE = ("Klarung", "Geschlossen")
+STATUS_WERTE = ("Klarung", "Geschlossen", "Offen")
 
 # Erlaubter UI-Status -> zu schreibender ``task_status`` (Technische Spec, R1).
-TASK_STATUS_ZIELE = {"Klarung": "in Klärung", "Geschlossen": "abgeschlossen"}
+TASK_STATUS_ZIELE = {
+    "Klarung": "in Klärung",
+    "Geschlossen": "abgeschlossen",
+    "Offen": "offen",
+}
 
 # Wellen liegen flach unter ``wellen/`` (A5/A13).
 WELLEN_ORDNER = "wellen"
@@ -44,7 +49,9 @@ def setzen(
 ) -> dict:
     """Setzt ``owner``, ``status`` und/oder ``welle`` und liefert das neue Frontmatter.
 
-    Ohne Zielwerte wird nichts geschrieben. Reservierte Dateien, unbekannte
+    ``status='Offen'`` setzt eine vorhandene ``phase`` auf ``2 Planung`` zurück;
+    Dateien ohne ``phase`` bekommen kein Feld. Ohne Zielwerte wird nichts
+    geschrieben. Reservierte Dateien, unbekannte
     Zielwerte und Dateien ohne Frontmatter werden abgewiesen, bevor geschrieben
     wird; der Body bleibt unverändert. Die Prüfreihenfolge ist fail-closed:
     reservierte Zieldatei, ``owner``-, ``status``-Whitelist, ``welle``,
@@ -79,6 +86,8 @@ def setzen(
             updates["task_status"] = TASK_STATUS_ZIELE[status]
         else:
             updates["status"] = status
+        if status == "Offen" and "phase" in frontmatter:
+            updates["phase"] = "2 Planung"
 
     entfernen: list[str] = []
     if welle_aenderung is not None:
@@ -103,7 +112,7 @@ def _pruefe_owner(owner: Any) -> str:
 def _pruefe_status(status: Any) -> str:
     if status not in STATUS_WERTE:
         raise RechteFehler(
-            "Status darf die App nur auf 'Klarung' oder 'Geschlossen' setzen, "
+            "Status darf die App nur auf 'Klarung', 'Geschlossen' oder 'Offen' setzen, "
             f"nicht {status!r} — Pipeline-Status bleibt der KI vorbehalten"
         )
     return status
@@ -142,6 +151,8 @@ def _wellen_pfad(text: str) -> str:
     name = teile[1]
     if not name.lower().endswith(".md") or name.lower() == ".md":
         raise okf_bundle.EingabeFehler(WELLE_MELDUNG)
+    # Geprüft wird der Pfad ``wellen/<name>.md``; die Namensregel greift, ein
+    # Archivanteil ist bei genau zwei Teilen ausgeschlossen (A58).
     if okf_bundle.ist_reserviert(text):
         raise okf_bundle.EingabeFehler(WELLE_MELDUNG)
 

@@ -74,7 +74,7 @@ def test_t3_owner_ungueltig(bundle, owner):
 def test_t7_pipeline_status_verboten(bundle):
     hash_vorher = _datei_hash(bundle, AUFGABE)
 
-    for verboten in ("In Arbeit", "Testing", "Dokumentation", "Offen"):
+    for verboten in ("In Arbeit", "Testing", "Dokumentation"):
         with pytest.raises(meta.RechteFehler):
             meta.setzen(AUFGABE, status=verboten)
 
@@ -413,3 +413,127 @@ def test_a27_k1_welle_null_entfernt_weiterhin(bundle):
 
     assert "welle" not in frontmatter
     assert "welle" not in (bundle / AUFGABE).read_text(encoding="utf-8")
+
+
+# --- A53: Status-Rücksetzung auf Offen ------------------------------------
+
+
+def _schreibe_aufgabe(bundle, *zeilen: str) -> None:
+    (bundle / AUFGABE).write_text(
+        "---\n" + "".join(f"{zeile}\n" for zeile in zeilen) + "---\n\n# Ziel\n\nFixture-Ziel.\n",
+        encoding="utf-8",
+    )
+
+
+def test_a53_offen_aufgabe_aus_klarung_setzt_phase_zurueck(bundle):
+    _schreibe_aufgabe(
+        bundle,
+        "type: Task",
+        'title: "A1: Mini-Aufgabe"',
+        "task_status: zur Abnahme",
+        "phase: 5 Abnahme",
+        "owner: mensch",
+        "freigabe: true",
+    )
+    body_vorher = _body(AUFGABE)
+
+    meta.setzen(AUFGABE, status="Offen")
+
+    frontmatter, body_nachher = okf_bundle.lesen(AUFGABE)
+    assert frontmatter["task_status"] == "offen"
+    assert frontmatter["phase"] == "2 Planung"
+    assert frontmatter["owner"] == "mensch"
+    assert frontmatter["freigabe"] is True
+    assert "status" not in frontmatter
+    assert _hash(body_nachher) == _hash(body_vorher)
+
+
+def test_a53_offen_welle_ohne_task_status(bundle):
+    (bundle / WELLE).write_text(
+        "---\n"
+        "type: Welle\n"
+        'title: "Welle 1: Fixture"\n'
+        "status: Geschlossen\n"
+        "---\n\n"
+        "# Ziel\n\nFixture-Ziel der Welle.\n",
+        encoding="utf-8",
+    )
+    body_vorher = _body(WELLE)
+
+    meta.setzen(WELLE, status="Offen")
+
+    frontmatter, body_nachher = okf_bundle.lesen(WELLE)
+    assert frontmatter["status"] == "Offen"
+    assert "task_status" not in frontmatter
+    assert "phase" not in frontmatter
+    assert "phase" not in (bundle / WELLE).read_text(encoding="utf-8")
+    assert _hash(body_nachher) == _hash(body_vorher)
+
+
+def test_a53_offen_legt_kein_phase_feld_an(bundle):
+    _schreibe_aufgabe(
+        bundle,
+        "type: Task",
+        'title: "A1: Mini-Aufgabe"',
+        "task_status: abgeschlossen",
+    )
+
+    meta.setzen(AUFGABE, status="Offen")
+
+    frontmatter, _ = okf_bundle.lesen(AUFGABE)
+    assert frontmatter["task_status"] == "offen"
+    assert "phase" not in frontmatter
+
+
+def test_a53_offen_laesst_owner_unveraendert(bundle):
+    _schreibe_aufgabe(
+        bundle,
+        "type: Task",
+        'title: "A1: Mini-Aufgabe"',
+        "task_status: abgeschlossen",
+        "owner: mensch",
+    )
+
+    meta.setzen(AUFGABE, status="Offen")
+
+    frontmatter, _ = okf_bundle.lesen(AUFGABE)
+    assert frontmatter["owner"] == "mensch"
+
+
+@pytest.mark.parametrize("wert", [True, False])
+def test_a53_offen_mit_freigabe_ist_verboten(bundle, monkeypatch, wert):
+    aufrufe = []
+    monkeypatch.setattr(okf_bundle, "set_meta", lambda *a, **k: aufrufe.append((a, k)))
+    hash_vorher = _datei_hash(bundle, AUFGABE)
+
+    with pytest.raises(meta.RechteFehler):
+        meta.setzen(AUFGABE, status="Offen", freigabe=wert)
+
+    assert aufrufe == []
+    assert _datei_hash(bundle, AUFGABE) == hash_vorher
+
+
+def test_a53_task_status_fuehrt_vor_status(bundle):
+    _schreibe_aufgabe(
+        bundle,
+        "type: Task",
+        'title: "A1: Mini-Aufgabe"',
+        "task_status: abgeschlossen",
+        "status: Geschlossen",
+    )
+
+    meta.setzen(AUFGABE, status="Offen")
+
+    frontmatter, _ = okf_bundle.lesen(AUFGABE)
+    assert frontmatter["task_status"] == "offen"
+    assert frontmatter["status"] == "Geschlossen"
+
+
+@pytest.mark.parametrize("roh", ["in Klärung", "zur Abnahme", "abgeschlossen", "pausiert"])
+def test_a53_rohe_task_status_werte_bleiben_verboten(bundle, roh):
+    hash_vorher = _datei_hash(bundle, AUFGABE)
+
+    with pytest.raises(meta.RechteFehler):
+        meta.setzen(AUFGABE, status=roh)
+
+    assert _datei_hash(bundle, AUFGABE) == hash_vorher

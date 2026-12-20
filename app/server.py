@@ -89,7 +89,10 @@ def create_app(bundle_root: str | os.PathLike[str]) -> Flask:
         pfad = (request.args.get("path") or "").strip()
         if not pfad:
             abort(400, description="Parameter path fehlt")
-        return jsonify(overview.details(pfad))
+        # A50-F2: einzige Datenquelle der Sperr-Warnung in der Detailansicht.
+        daten = overview.details(pfad)
+        daten["sperre"] = sessions_api.sperre_fuer_pfad(pfad)
+        return jsonify(daten)
 
     @app.get("/api/aufgaben")
     def api_aufgaben():
@@ -103,6 +106,7 @@ def create_app(bundle_root: str | os.PathLike[str]) -> Flask:
     def api_nachtrag():
         daten = _json_nutzdaten()
         pfad = _pflicht_pfad(daten)
+        sessions_api.pruefe_schreibsperre(pfad, _session_kopf())
         nachtrag.anfuegen(pfad, daten.get("text"))
         return jsonify({"path": pfad, **overview.details(pfad)})
 
@@ -110,12 +114,25 @@ def create_app(bundle_root: str | os.PathLike[str]) -> Flask:
     def api_task():
         daten = _json_nutzdaten()
         _ohne_pfadfeld(daten)
+        # Unter-Aufgaben hängen an der Eltern-Aufgabe: nur die kann gesperrt sein.
+        parent = daten.get("parent")
+        if (
+            isinstance(parent, str)
+            and parent.strip().startswith("aufgaben/")
+            and parent.strip().endswith(".md")
+        ):
+            sessions_api.pruefe_schreibsperre(parent.strip(), _session_kopf())
         return jsonify(path=neu_aufgabe.anlegen(daten))
 
     @app.post("/api/welle")
     def api_welle():
         daten = _json_nutzdaten()
         _ohne_pfadfeld(daten)
+        # Der tatsächliche Kandidat zählt (ggf. ``-2``), nie der belegte Name (N1).
+        # Defense-in-Depth: neue Wellen sind nie gesperrt, weil ``_freier_pfad``
+        # einen freien Namen liefert; der Schutz gegen Überschreiben liegt dort.
+        kandidat = neu_welle._freier_pfad(daten.get("titel"))
+        sessions_api.pruefe_schreibsperre(kandidat, _session_kopf())
         return jsonify(path=neu_welle.anlegen(daten))
 
     @app.get("/api/sessions")
@@ -156,6 +173,8 @@ def create_app(bundle_root: str | os.PathLike[str]) -> Flask:
         # Fail-closed: ``freigabe`` ist ein Menschen-Recht, auch bei ``false``.
         if "freigabe" in daten:
             raise meta.RechteFehler(meta.MELDUNG_FREIGABE)
+        # A50-F2: erst das Menschen-Recht (403), dann die fremde Sperre (409).
+        sessions_api.pruefe_schreibsperre(pfad, _session_kopf())
         # Nur gesetzte Felder weitergeben: ``meta`` prüft die Whitelist strikt.
         ziele = {
             feld: daten[feld]
@@ -178,6 +197,11 @@ def _json_nutzdaten() -> dict:
     if not isinstance(daten, dict):
         raise okf_bundle.EingabeFehler("JSON-Body fehlt oder ist kein Objekt")
     return daten
+
+
+def _session_kopf() -> str | None:
+    """``X-Session-Id`` der Schreibanfrage; leer oder fehlend bedeutet Mensch."""
+    return (request.headers.get("X-Session-Id") or "").strip() or None
 
 
 def _pflicht_pfad(daten: dict) -> str:
@@ -249,6 +273,7 @@ def _domaenen_fehler() -> list[tuple[type[Exception], int]]:
         (okf_bundle.FrontmatterFehler, 400),
         (okf_bundle.EingabeFehler, 400),
         (meta.RechteFehler, 403),
+        (sessions_api.SperreFehler, 409),
         (FileNotFoundError, 404),
     ]
 

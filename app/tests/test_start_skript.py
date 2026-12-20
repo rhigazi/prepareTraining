@@ -965,3 +965,132 @@ def test_start_ohne_graphen_ruft_nichts_auf(tmp_path):
 
     assert ergebnis.returncode == 0, ergebnis.stderr
     assert _graph_aufrufe(protokoll) == []
+
+
+# --- A50-F5: Session-Abgleich beim Start (Schritt 6c) ----------------------
+#
+# Der Start ruft ``tools/session.py aufraeumen`` best effort auf. Ein Stub
+# protokolliert Argumente und ``BUNDLE_ROOT``; es läuft nie ein echter Abgleich.
+
+
+def _session_stub_anlegen(projekt: Path, protokoll: Path, exit_code: int = 0) -> Path:
+    """Legt ``tools/session.py`` als protokollierenden Stub an."""
+    (projekt / "tools").mkdir(exist_ok=True)
+    stub = projekt / "tools" / "session.py"
+    stub.write_text(
+        "import os, sys\n"
+        f"with open({str(protokoll)!r}, 'a', encoding='utf-8') as datei:\n"
+        "    datei.write(' '.join(sys.argv[1:]) + '|' + os.environ.get('BUNDLE_ROOT', '') + '\\n')\n"
+        f"raise SystemExit({exit_code})\n",
+        encoding="utf-8",
+    )
+    return stub
+
+
+def _session_aufrufe(protokoll: Path) -> list[str]:
+    if not protokoll.exists():
+        return []
+    return protokoll.read_text(encoding="utf-8").splitlines()
+
+
+def test_start_ruft_session_abgleich_auf(tmp_path):
+    """T1: Schritt 6c ruft ``aufraeumen`` auf, nach dem Code-Graph und vor dem Start."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "session-aufrufe.txt"
+    _session_stub_anlegen(projekt, protokoll)
+
+    ergebnis = starte_im(projekt, "--skip-verify", zusatz={"PYTEST_CURRENT_TEST": None})
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert [zeile.split("|", 1)[0] for zeile in _session_aufrufe(protokoll)] == [
+        "aufraeumen"
+    ]
+    ausgabe = ergebnis.stdout
+    assert "Session-Abgleich" in ausgabe
+    assert ausgabe.index("6b) Code-Graph") < ausgabe.index("Session-Abgleich")
+    assert ausgabe.index("Session-Abgleich") < ausgabe.index("7) App starten")
+
+
+def test_dry_run_ruft_keinen_session_abgleich_auf(tmp_path):
+    """T2: ``--dry-run`` zeigt nur den Plan und ruft den Stub nicht auf."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "session-aufrufe.txt"
+    _session_stub_anlegen(projekt, protokoll)
+
+    ergebnis = starte_im(projekt, "--dry-run", zusatz={"PYTEST_CURRENT_TEST": None})
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _session_aufrufe(protokoll) == []
+
+
+def test_pytest_schutz_ruft_keinen_session_abgleich_auf(tmp_path):
+    """T3: Unter pytest (``PYTEST_CURRENT_TEST`` gesetzt) wird nichts aufgeräumt."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "session-aufrufe.txt"
+    _session_stub_anlegen(projekt, protokoll)
+
+    ergebnis = starte_im(
+        projekt,
+        "--skip-verify",
+        zusatz={"PYTEST_CURRENT_TEST": "test_start_skript.py::dummy"},
+    )
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _session_aufrufe(protokoll) == []
+
+
+def test_session_abgleich_fehler_bricht_den_start_nicht_ab(tmp_path):
+    """T4: Best effort — Exit 1 des Stubs ist eine Warnung, der Server startet."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "session-aufrufe.txt"
+    _session_stub_anlegen(projekt, protokoll, exit_code=1)
+
+    ergebnis = starte_im(projekt, "--skip-verify", zusatz={"PYTEST_CURRENT_TEST": None})
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _session_aufrufe(protokoll)
+    assert "Session-Abgleich fehlgeschlagen" in ergebnis.stdout
+    assert "7) App starten" in ergebnis.stdout
+
+
+def test_start_ohne_session_werkzeug_warnt_nur(tmp_path):
+    """T5: Fehlt ``tools/session.py``, wird gewarnt und der Start läuft weiter."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+
+    ergebnis = starte_im(projekt, "--skip-verify", zusatz={"PYTEST_CURRENT_TEST": None})
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert "Session-Abgleich" in ergebnis.stdout
+    assert "7) App starten" in ergebnis.stdout
+
+
+def test_session_abgleich_erhaelt_die_bundle_wurzel(tmp_path):
+    """T6: Der Stub sieht genau den ``BUNDLE_ROOT`` des Starts."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "session-aufrufe.txt"
+    _session_stub_anlegen(projekt, protokoll)
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+
+    ergebnis = starte_im(
+        projekt,
+        "--skip-verify",
+        bundle_root=bundle,
+        zusatz={"PYTEST_CURRENT_TEST": None},
+    )
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert _session_aufrufe(protokoll) == [f"aufraeumen|{bundle}"]
+
+
+def test_session_abgleich_erfolg_ohne_fehlwarnung(tmp_path):
+    """T7: Exit 0 erzeugt keine Fehlerwarnung."""
+    projekt = baue_testprojekt(tmp_path, vorbefuellt=False)
+    protokoll = tmp_path / "session-aufrufe.txt"
+    _session_stub_anlegen(projekt, protokoll)
+
+    ergebnis = starte_im(projekt, "--skip-verify", zusatz={"PYTEST_CURRENT_TEST": None})
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert "Session-Abgleich fehlgeschlagen" not in ergebnis.stdout
+    assert "Session-Abgleich übersprungen" not in ergebnis.stdout

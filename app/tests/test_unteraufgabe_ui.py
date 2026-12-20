@@ -285,7 +285,8 @@ return {{
 
     assert ergebnis["anzahl"] == (1 if erwartet else 0)
     assert ergebnis["formular"] is erwartet
-    assert ergebnis["statusKnoepfe"] == ["Klarung", "Geschlossen"]
+    # A53: „Offen" ist der dritte Status-Knopf und überall in den Aktionen.
+    assert ergebnis["statusKnoepfe"] == ["Klarung", "Geschlossen", "Offen"]
     assert ergebnis["owner"] is True
     if erwartet:
         assert ergebnis["imAktionen"] is True

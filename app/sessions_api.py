@@ -10,6 +10,12 @@ Werkzeugen unter ``tools/`` (A45/A46) statt aus Kopien. Geschrieben wird nur
 ``markiert_loeschen`` – atomar und gegen die von der App gesetzte
 Bundle-Wurzel (``okf_bundle.BUNDLE_ROOT``), nicht gegen den CWD der CLI; darum
 liegt das Schreiben samt Log-Zeile in diesem Modul.
+
+Seit A50 liest dieses Modul zusätzlich die Aufgaben-Sperren (A47) ausschließlich
+lesend: :func:`sperre_fuer_pfad` liefert die aktive Sperre einer Datei für die
+UI, :func:`pruefe_schreibsperre` weist fremde Sessions ab. Belegt, erneuert und
+abgeräumt wird weiterhin nur über ``tools/session.py``; hier entsteht keine
+zweite Sperrlogik und keine Sperrdatei.
 """
 
 from __future__ import annotations
@@ -18,7 +24,7 @@ import json
 import os
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -53,6 +59,9 @@ STATUS_AKTIV = "aktiv"
 STATUS_VERWAIST = "verwaist"
 STATUS_BEENDET = "beendet"
 STATUS_UNBEKANNT = "unbekannt"
+
+# A54/P8: gleiche Statusfrist wie die Wache (10 Minuten).
+STATUS_FRIST_SEKUNDEN = 600
 
 KEINE_ANGABE = "unbekannt"
 MELDUNG_NUR_MENSCH = "Lösch-Markierung ist ein Menschen-Recht."
@@ -192,9 +201,12 @@ def _eintrag(pfad: Path, probe, jetzt: datetime) -> dict:
     # Feld im Eintrag macht die Session weder anders ansprechbar noch unsichtbar.
     session_id = pfad.stem.removeprefix("s")
     lebendig = _lebendig(eintrag, probe, jetzt)
+    auffaellig, auffaellig_grund = _auffaelligkeit(eintrag, session_id, jetzt)
     return {
         "id": session_id,
         "rolle": str(eintrag.get("rolle") or ""),
+        # A55: Anzeigename ist optional – Altdaten fallen auf die ID zurück.
+        "name": str(eintrag.get("name") or ""),
         "verzeichnis": str(eintrag.get("verzeichnis") or ""),
         "heartbeat": str(eintrag.get("heartbeat") or ""),
         "heartbeat_alter": _heartbeat_alter(eintrag, jetzt),
@@ -202,6 +214,17 @@ def _eintrag(pfad: Path, probe, jetzt: datetime) -> dict:
         "unter_agenten": _unter_agenten(eintrag),
         "gehaltene_sperren": _gehaltene_sperren(session_id, eintrag),
         "markiert_loeschen": _markiert(eintrag),
+        # A54/P2/P8: Arbeitsstand; Auffälligkeit setzt die Liste (Wache).
+        "aufgabe": str(eintrag.get("aufgabe") or ""),
+        "taetigkeit": str(eintrag.get("taetigkeit") or ""),
+        "arbeitsstatus": str(
+            eintrag.get("arbeitsstatus") or session.STANDARD_ARBEITSSTATUS
+        ),
+        "letzte_antwort": str(eintrag.get("letzte_antwort") or ""),
+        "unter_agenten_anzahl": len(_unter_agenten(eintrag)),
+        "ungelesene_nachrichten": _ungelesene_nachrichten(session_id),
+        "auffaellig": auffaellig,
+        "auffaellig_grund": auffaellig_grund,
     }
 
 
@@ -210,6 +233,7 @@ def _kaputter_eintrag(pfad: Path, fehler: str) -> dict:
     return {
         "id": pfad.stem.removeprefix("s"),
         "rolle": "",
+        "name": "",
         "verzeichnis": "",
         "heartbeat": "",
         "heartbeat_alter": KEINE_ANGABE,
@@ -217,8 +241,58 @@ def _kaputter_eintrag(pfad: Path, fehler: str) -> dict:
         "unter_agenten": [],
         "gehaltene_sperren": [],
         "markiert_loeschen": False,
+        "aufgabe": "",
+        "taetigkeit": "",
+        "arbeitsstatus": "",
+        "letzte_antwort": "",
+        "unter_agenten_anzahl": 0,
+        "ungelesene_nachrichten": 0,
+        "auffaellig": False,
+        "auffaellig_grund": "",
         "hinweis": f"Registry-Datei ist fehlerhaft ({fehler}).",
     }
+
+
+def _ungelesene_nachrichten(session_id: str) -> int:
+    """Anzahl ungelesener Nachrichten im Postfach der Session (App-Bundle)."""
+    inbox = _sessions_verzeichnis() / session_id / session.POSTFACH_INBOX
+    if not inbox.is_dir():
+        return 0
+    return sum(
+        1
+        for pfad in inbox.glob(f"*{session.NACHRICHT_ENDUNG}")
+        if pfad.is_file()
+    )
+
+
+def _auffaelligkeit(
+    eintrag: dict, session_id: str, jetzt: datetime
+) -> tuple[bool, str]:
+    """Auffällig, wenn Heartbeat oder ungelesene Nachricht älter als die Frist ist.
+
+    Bewusst lokal (Registry + Postfach dieser Session), damit die App keine
+    globale Wache braucht und Tests isoliert bleiben (A54/P8).
+    """
+    heartbeat = session._parse_zeit(eintrag.get("heartbeat"))
+    if heartbeat is not None:
+        alter = jetzt - heartbeat
+        if alter.total_seconds() > STATUS_FRIST_SEKUNDEN:
+            return True, f"Heartbeat älter als {session._formatiere_dauer(alter)}"
+
+    inbox = _sessions_verzeichnis() / session_id / session.POSTFACH_INBOX
+    if inbox.is_dir():
+        for pfad in sorted(inbox.glob(f"*{session.NACHRICHT_ENDUNG}")):
+            daten = session._lese_nachricht(pfad)
+            zeit = session._parse_zeit((daten or {}).get("zeit"))
+            if zeit is None:
+                continue
+            alter = jetzt - zeit
+            if alter.total_seconds() > STATUS_FRIST_SEKUNDEN:
+                return (
+                    True,
+                    f"ungelesene Nachricht älter als {session._formatiere_dauer(alter)}",
+                )
+    return False, ""
 
 
 def liste(probe=None, jetzt: datetime | None = None) -> list[dict]:
@@ -293,10 +367,155 @@ def _log_zeile(text: str, zeit: datetime) -> None:
 def _ergebnis(session_id: str, eintrag: dict, lebendig: bool) -> dict:
     return {
         "id": session_id,
+        "name": str(eintrag.get("name") or ""),
         "lebt": lebendig,
         "status": _status(eintrag, lebendig),
         "markiert_loeschen": _markiert(eintrag),
     }
+
+
+# --- Sperren (A50) ---------------------------------------------------------
+
+
+class SperreFehler(Exception):
+    """Eine fremde Session hält die Schreibsperre auf dem Ziel (HTTP 409)."""
+
+
+def _ziel(pfad) -> Path:
+    """Ziel als absoluter Pfad; absolute Angaben unter der Wurzel sind erlaubt.
+
+    Alles andere läuft über :func:`okf_bundle.resolve_path`, damit Pfad-Ausbrüche
+    :class:`okf_bundle.BundlePfadFehler` auslösen und nie eine falsche Sperre lesen.
+    """
+    text = str(pfad or "").strip()
+    if not text or "\x00" in text:
+        raise okf_bundle.BundlePfadFehler("Pfad ist leer oder unzulässig")
+
+    kandidat = Path(text)
+    if not kandidat.is_absolute():
+        return okf_bundle.resolve_path(text)
+
+    try:
+        wurzel = Path(os.path.realpath(_wurzel()))
+        ziel = Path(os.path.realpath(kandidat))
+    except (OSError, ValueError):
+        # Unbrauchbare Zeichen (z. B. NUL) sind ein Eingabefehler, kein 500er.
+        raise okf_bundle.BundlePfadFehler("Pfad ist unzulässig") from None
+    if not ziel.is_relative_to(wurzel):
+        raise okf_bundle.BundlePfadFehler(f"Pfad verlässt das Bundle: {text}")
+    return ziel
+
+
+def _sperrdatei(ziel: Path) -> Path:
+    """Sperrdatei zum Dateistamm (A47): ``a1.md`` → ``aufgaben/.sperren/a1.lock``."""
+    return (
+        _wurzel()
+        / AUFGABEN_UNTERVERZEICHNIS
+        / SPERREN_UNTERVERZEICHNIS
+        / f"{ziel.stem}{SPERR_ENDUNG}"
+    )
+
+
+def _lease_abgelaufen(sperre: dict, zeit: datetime) -> bool:
+    """Lease abgelaufen? Nur bei lesbaren Angaben, sonst fail-closed ``False``.
+
+    Ein Ablauf wird nur angenommen, wenn ``erneuert`` ein Zeitstempel ist und
+    ``ttl_sekunden`` eine positive Zahl. Unbrauchbare Angaben sperren weiter;
+    abgeräumt wird über den Abgleich, nicht in dieser Nur-Lese-Prüfung.
+    """
+    erneuert = session._parse_zeit(sperre.get("erneuert"))
+    try:
+        ttl = int(sperre.get("ttl_sekunden"))
+    except (TypeError, ValueError):
+        return False
+    if erneuert is None or ttl <= 0:
+        return False
+    return zeit >= erneuert + timedelta(seconds=ttl)
+
+
+def _lese_sperre(ziel: Path) -> dict | None:
+    """Rohe Sperrdatei eines aufgelösten Ziels; fehlt/kaputt → ``None``."""
+    sperre, _fehler = _lese_registry(_sperrdatei(ziel))
+    return sperre
+
+
+def _aktive_sperre(ziel: Path) -> dict | None:
+    """Rohe Sperre, solange ihre Lease läuft; abgelaufen zählt als „keine Sperre“."""
+    sperre = _lese_sperre(ziel)
+    if sperre is None or _lease_abgelaufen(sperre, _jetzt()):
+        return None
+    return sperre
+
+
+def _liste(sperre: dict, feld: str) -> list[str]:
+    """Feld als Textliste; unbrauchbare Angaben ergeben ``[]``."""
+    wert = sperre.get(feld)
+    if not isinstance(wert, list):
+        return []
+    return [str(eintrag) for eintrag in wert]
+
+
+def _sperr_felder(sperre: dict, ziel: Path) -> dict:
+    """Sperrdatei auf die Anzeigefelder reduzieren (nur vorhandene Felder)."""
+    ergebnis: dict = {"aufgabe": str(sperre.get("aufgabe") or ziel.stem)}
+    for feld in ("halter", "rolle", "seit", "erneuert"):
+        if feld in sperre:
+            ergebnis[feld] = str(sperre.get(feld) or "")
+    for feld in ("unter_agenten", "dateien"):
+        if feld in sperre:
+            ergebnis[feld] = _liste(sperre, feld)
+    return ergebnis
+
+
+def sperre_fuer_pfad(pfad) -> dict | None:
+    """Aktive A47-Sperre zum Ziel (Aufgaben- wie Wellen-Dateien) oder ``None``.
+
+    Tolerant wie das Lesen der Registry: fehlende oder kaputte Sperrdateien und
+    abgelaufene Leases bedeuten „keine Sperre“ statt eines Fehlers. Die Existenz
+    des Ziels wird hier nicht vorausgesetzt; nur der Schreib-Guard prüft sie.
+    Zurück kommen nur die Felder, die die Sperrdatei tatsächlich enthält.
+    """
+    ziel = _ziel(pfad)
+    sperre = _aktive_sperre(ziel)
+    return None if sperre is None else _sperr_felder(sperre, ziel)
+
+
+def pruefe_schreibsperre(pfad, session_id) -> None:
+    """Wirft :class:`SperreFehler`, wenn eine fremde Session das Ziel hält.
+
+    ``session_id`` leer oder ``None`` bedeutet Mensch und wird nie geprüft; der
+    Halter selbst darf schreiben. Geprüft werden nur vorhandene ``.md``-Ziele:
+    Alles andere meldet die Fachvalidierung (400/404) statt eines 409.
+    """
+    kennung = str(session_id or "").strip()
+    if not kennung:
+        return
+
+    ziel = _ziel(pfad)
+    if ziel.suffix.lower() != ".md" or not ziel.is_file():
+        return
+
+    sperre = _aktive_sperre(ziel)
+    if sperre is None:
+        return
+
+    halter = sperre.get("halter")
+    halter = halter.strip() if isinstance(halter, str) else ""
+    if halter == kennung:
+        return
+
+    dateien = ", ".join(_liste(sperre, "dateien")) or "keine"
+    if halter:
+        meldung = (
+            f"{ziel.name} ist von Session {halter} gesperrt "
+            f"(gehaltene Dateien: {dateien})."
+        )
+    else:
+        meldung = (
+            f"Sperrdatei ohne Halter blockiert {ziel.name} "
+            f"(gehaltene Dateien: {dateien})."
+        )
+    raise SperreFehler(meldung)
 
 
 def markiere(

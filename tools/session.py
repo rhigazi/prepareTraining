@@ -6,14 +6,32 @@ Jede Arbeitssession (Top-Level-Prozess) hat genau einen Eintrag
 bekommen keine eigene Datei. Laufzeitdateien sind JSON (kein OKF-Scan); die
 Historie steht im getrackten ``wissen/sessions/log.md``.
 
+Das optionale Feld ``name`` ist der Anzeigename einer Session (gesetzt über
+``start --name`` oder ``name ID NAME``). ``status`` und die App zeigen ihn vor
+der technischen ID; fehlt er (Altdaten), wird nur die ID angezeigt.
+
 Aufruf:
-    python3 session.py start [--session ID] [--rolle PM] [--verzeichnis DIR] [--dry-run]
+    python3 session.py start [--session ID] [--rolle PM] [--name NAME] [--verzeichnis DIR] [--dry-run]
     python3 session.py heartbeat [--session ID]
     python3 session.py ende [--session ID]
     python3 session.py status [--session ID]
+    python3 session.py name ID NAME
     python3 session.py unter ELTERN-ID [--session KIND-ID] [--rolle ROLLE]
     python3 session.py claim AUFGABE [--unter ROLLE] [--erneuern] [--ttl SEKUNDEN]
     python3 session.py release AUFGABE [--ergebnis TEXT]
+    python3 session.py datei claim PFAD [--ttl SEKUNDEN]
+    python3 session.py datei release PFAD
+    python3 session.py datei liste
+    python3 session.py nachricht senden --an ID --text TEXT [--betreff TEXT]
+    python3 session.py postfach lesen [--session ID]
+    python3 session.py postfach quittieren DATEI
+    python3 session.py frage melden --aufgabe STAMM [--an MASTER]
+    python3 session.py uebergabe schreiben AUFGABE --stand ... --naechster-schritt ...
+        --offene-fragen ... --belege ...
+
+Nachrichten liegen als JSON im Postfach des Empfängers
+(``wissen/sessions/<id>/inbox/`` bzw. ``gelesen/``) und berühren den OKF-Scan
+nicht.
 
 Identität: ``OPENCODE_SESSION_ID`` (Override ``--session``), Rolle ``--rolle``
 (Default ``PM``), Arbeitsverzeichnis ``--verzeichnis`` (Default CWD).
@@ -25,9 +43,11 @@ Exit-Codes: 0 ok, 2 Eingabe/ID/Zustellbarkeit, 3 Aufgabe belegt,
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -39,11 +59,17 @@ EXIT_EINGABE = 2
 EXIT_BELEGT = 3
 EXIT_KONFLIKT = 4
 EXIT_FREMDE_SPERRE = 5
+# A54/P4: Die Wache hat Auffälligkeiten gefunden.
+EXIT_AUFFAELLIG = 6
 
-# Zwölf Felder je Registry-Eintrag (Reihenfolge = Dokumentation, JSON sortiert).
+# Siebzehn Felder je Registry-Eintrag (Reihenfolge = Dokumentation, JSON sortiert).
+# ``name`` ist optional: Altdaten ohne das Feld bleiben gültig (Fallback: id).
+# A54/P2: ``aufgabe``, ``taetigkeit``, ``arbeitsstatus`` und ``letzte_antwort``
+# sind ebenfalls optional – Altdaten ohne sie bleiben lesbar (Defaults).
 REGISTRY_FELDER = (
     "id",
     "rolle",
+    "name",
     "verzeichnis",
     "pid",
     "prozess_start",
@@ -52,6 +78,10 @@ REGISTRY_FELDER = (
     "heartbeat",
     "unter_agenten",
     "sperren",
+    "aufgabe",
+    "taetigkeit",
+    "arbeitsstatus",
+    "letzte_antwort",
     "status",
     "markiert_loeschen",
 )
@@ -60,6 +90,11 @@ STANDARD_ROLLE = "PM"
 STANDARD_UNTER_ROLLE = "unter"
 STATUS_AKTIV = "aktiv"
 STATUS_BEENDET = "beendet"
+STATUS_WARTET = "wartet"
+
+# A54/P2: Arbeitsstatus je Session (Anzeige in status/App).
+ARBEITSSTATUS_WERTE = ("arbeitet", "wartet", "blockiert", "fertig")
+STANDARD_ARBEITSSTATUS = "arbeitet"
 
 SESSIONS_UNTERVERZEICHNIS = "sessions"
 SPERREN_UNTERVERZEICHNIS = "sperren"
@@ -84,11 +119,50 @@ STANDARD_TTL_SEKUNDEN = 900
 STANDARD_ERGEBNIS = "abgeschlossen"
 ABSCHNITT_DATEIEN = "betroffene dateien"
 
+# A51/P1: Datei-Sperren liegen neben den Aufgaben-Sperren, benannt nach dem
+# SHA-256 des normalisierten Pfads (Dateinamen sind sonst nicht abbildbar).
+DATEI_SPERREN_UNTERVERZEICHNIS = "dateien"
+DATEI_SPERR_ENDUNG = ".json"
+# Sechs Felder je Datei-Sperre (Reihenfolge = Dokumentation, JSON sortiert).
+DATEI_SPERR_FELDER = (
+    "pfad",
+    "halter",
+    "aufgabe",
+    "seit",
+    "erneuert",
+    "ttl_sekunden",
+)
+
 # A46-W: Halter der Session ist der langlebige Ahne, nicht das kurzlebige CLI.
 HALTER_PID_ENV = "SESSION_HALTER_PID"
 SHELL_NAMEN = frozenset(
     {"bash", "sh", "dash", "zsh", "ksh", "mksh", "ash", "fish", "csh", "tcsh"}
 )
+
+# Postfach (A48): je Session ``inbox/`` und ``gelesen/``, Archiv beim Aufräumen.
+POSTFACH_INBOX = "inbox"
+POSTFACH_GELESEN = "gelesen"
+POSTFACH_ARCHIV = "archiv"
+NACHRICHT_ENDUNG = ".json"
+# A54/P1: Protokollfelder zuerst; alte Nachrichten ohne sie bleiben lesbar.
+NACHRICHT_FELDER = (
+    "id",
+    "art",
+    "bezug",
+    "faellig",
+    "prioritaet",
+    "von",
+    "an",
+    "zeit",
+    "text",
+    "betreff",
+)
+NACHRICHT_ARTEN = ("auftrag", "statusabfrage", "antwort", "status", "frage")
+STANDARD_NACHRICHT_ART = "auftrag"
+
+# Übergabe-Abschnitt in Aufgaben-Dateien (A48).
+UEBERGABE_UEBERSCHRIFT = "# Übergabe"
+UEBERGABE_FELDER = ("Stand", "Nächster Schritt", "Offene Fragen", "Belege")
 
 
 class SessionFehler(Exception):
@@ -165,9 +239,56 @@ def sperr_pfad(aufgabe: str) -> Path:
     return aufgaben_sperren_verzeichnis() / f"{aufgabe}{SPERR_ENDUNG}"
 
 
+def datei_sperren_verzeichnis() -> Path:
+    """Ablage der Datei-Sperren (``wissen/aufgaben/.sperren/dateien``, A51/P1)."""
+    return aufgaben_sperren_verzeichnis() / DATEI_SPERREN_UNTERVERZEICHNIS
+
+
+def datei_sperr_pfad(datei) -> Path:
+    """Sperrdatei einer Datei: ``<sha256 des normalisierten Pfads>.json`` (A51/P1).
+
+    Gesperrt wird der über :func:`_normalisiere_datei` vereinheitlichte Pfad;
+    ``./x`` und ``x`` treffen damit dieselbe Sperre.
+    """
+    schluessel = hashlib.sha256(_normalisiere_datei(datei).encode("utf-8")).hexdigest()
+    return datei_sperren_verzeichnis() / f"{schluessel}{DATEI_SPERR_ENDUNG}"
+
+
 def registry_pfad(session_id: str) -> Path:
     """Registry-Datei einer Session: ``wissen/sessions/s<id>.json``."""
     return sessions_verzeichnis() / f"s{session_id}{REGISTRY_ENDUNG}"
+
+
+def konfig_pfad() -> Path:
+    """Projekt-Konfiguration ``config.json`` neben dem OKF-Bundle (A56)."""
+    return bundle_root().parent / "config.json"
+
+
+def app_url() -> str:
+    """Zentrale App-URL aus ``config.json`` (leer, wenn nicht konfiguriert)."""
+    try:
+        daten = json.loads(konfig_pfad().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    if not isinstance(daten, dict):
+        return ""
+    wert = daten.get("app_url")
+    return wert.strip() if isinstance(wert, str) else ""
+
+
+def detail_link(relpfad: str) -> str:
+    """Detail-Link der App zu einem Bundle-Pfad (A56) oder der Pfad selbst.
+
+    Der Link-Bau lebt in ``tagesstart.detail_link``; der Import erfolgt lazy,
+    weil ``tagesstart`` seinerseits ``session`` importiert.
+    """
+    pfad = str(relpfad).replace(os.sep, "/").lstrip("/")
+    url = app_url()
+    if not url:
+        return pfad
+    import tagesstart
+
+    return tagesstart.detail_link(url, pfad)
 
 
 def normalisiere_pfad(pfad) -> str:
@@ -198,6 +319,13 @@ def _zeitstempel(zeit: datetime) -> str:
     if zeit.tzinfo is None:
         zeit = zeit.replace(tzinfo=timezone.utc)
     return zeit.astimezone(timezone.utc).isoformat()
+
+
+def _dateistempel(zeit: datetime) -> str:
+    """Dateisystem-sicherer UTC-Zeitstempel (Mikrosekunden, sortierbar)."""
+    if zeit.tzinfo is None:
+        zeit = zeit.replace(tzinfo=timezone.utc)
+    return zeit.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
 
 def prozess_start(pid: int) -> str:
@@ -315,6 +443,28 @@ def lade_registry(session_id: str) -> dict:
     return eintrag or {}
 
 
+def _schreibe_atomar(ziel: Path, inhalt: str) -> None:
+    """Schreibt Text atomar (Temp-Datei + ``os.replace``) — nie halbe Dateien.
+
+    Der Dateimodus eines bestehenden Ziels bleibt erhalten (sonst 0644), weil
+    ``mkstemp`` sonst still 0600 setzen würde.
+    """
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    modus = stat.S_IMODE(ziel.stat().st_mode) if ziel.exists() else 0o644
+
+    fd, temp = tempfile.mkstemp(dir=ziel.parent, prefix=".tmp-", suffix=ziel.suffix)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as datei:
+            datei.write(inhalt)
+            datei.flush()
+            os.fsync(datei.fileno())
+        os.chmod(temp, modus)
+        os.replace(temp, ziel)
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
+
+
 def schreibe_registry(eintrag: dict) -> Path:
     """Schreibt einen Registry-Eintrag atomar (Temp-Datei + ``os.replace``)."""
     session_id = str(eintrag.get("id") or "").strip()
@@ -322,19 +472,8 @@ def schreibe_registry(eintrag: dict) -> Path:
         raise EingabeFehler("Eintrag ohne id")
 
     ziel = registry_pfad(session_id)
-    ziel.parent.mkdir(parents=True, exist_ok=True)
     inhalt = json.dumps(eintrag, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-
-    fd, temp = tempfile.mkstemp(dir=ziel.parent, prefix=".tmp-", suffix=REGISTRY_ENDUNG)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as datei:
-            datei.write(inhalt)
-            datei.flush()
-            os.fsync(datei.fileno())
-        os.replace(temp, ziel)
-    except BaseException:
-        Path(temp).unlink(missing_ok=True)
-        raise
+    _schreibe_atomar(ziel, inhalt)
     return ziel
 
 
@@ -368,22 +507,35 @@ def _pruefe_session_id(session_id: str | None) -> str:
     return session_id
 
 
+def _pruefe_name(name) -> str:
+    """Anzeigename: getrimmt und nie leer (leer ist ein Eingabefehler)."""
+    wert = str(name or "").strip()
+    if not wert:
+        raise EingabeFehler("Name darf nicht leer sein.")
+    return wert
+
+
 # --- Befehle ---------------------------------------------------------------
 
 
 def _standard_eintrag(
     session_id: str, rolle: str, verzeichnis: str, zeit: datetime
 ) -> dict:
-    """Vollständiger Registry-Eintrag mit allen zwölf Feldern."""
+    """Vollständiger Registry-Eintrag mit allen siebzehn Feldern."""
     return {
         "id": session_id,
         "rolle": rolle,
+        "name": "",
         "verzeichnis": normalisiere_pfad(verzeichnis),
         **_halter_identitaet(),
         "gestartet": _zeitstempel(zeit),
         "heartbeat": _zeitstempel(zeit),
         "unter_agenten": [],
         "sperren": [],
+        "aufgabe": "",
+        "taetigkeit": "",
+        "arbeitsstatus": STANDARD_ARBEITSSTATUS,
+        "letzte_antwort": "",
         "status": STATUS_AKTIV,
         "markiert_loeschen": False,
     }
@@ -429,6 +581,10 @@ def cmd_start(args) -> int:
     else:
         eintrag = standard
         neu = True
+    # A55: Nur ein ausdrücklich übergebenes --name ändert den Namen; ohne
+    # Angabe bleibt ein vorhandener Name erhalten.
+    if args.name is not None:
+        eintrag["name"] = _pruefe_name(args.name)
     # Idempotent: nur Heartbeat/Status auffrischen, alles andere bleibt.
     eintrag["heartbeat"] = _zeitstempel(zeit)
     eintrag["status"] = STATUS_AKTIV
@@ -469,6 +625,25 @@ def _lade_registrierten_eintrag(session_id: str | None) -> tuple[str, dict]:
     return geprueft, eintrag
 
 
+def cmd_name(args) -> int:
+    """Setzt den Anzeigenamen einer registrierten Session (A55).
+
+    Leerer Name ist ein Eingabefehler; eine unbekannte Session wird nicht
+    angelegt. Geschrieben wird atomar, geloggt nur bei echter Änderung.
+    """
+    session_id, eintrag = _lade_registrierten_eintrag(args.session_id)
+    name = _pruefe_name(args.name)
+
+    if eintrag.get("name") != name:
+        eintrag = dict(eintrag)
+        eintrag["name"] = name
+        schreibe_registry(eintrag)
+        log_zeile(f"Name: s{session_id} → {name}")
+
+    print(f"Session s{session_id}: Name {name!r}.")
+    return EXIT_OK
+
+
 def cmd_heartbeat(args) -> int:
     """Frischt ausschließlich ``heartbeat`` und ``status`` auf; kein Log.
 
@@ -492,7 +667,12 @@ def cmd_heartbeat(args) -> int:
 
 
 def cmd_ende(args) -> int:
-    """Setzt ``status: beendet`` und loggt einmalig; zweiter Aufruf ist still."""
+    """Setzt ``status: beendet`` und loggt einmalig; zweiter Aufruf ist still.
+
+    A54/P6: Existiert für die Session eine Kanalprüfung-Automation (Marker
+    ``automation.json``), wird sie pausiert. Fehler dabei blockieren das Ende
+    nicht – sie erscheinen als Hinweis.
+    """
     session_id, eintrag = _lade_registrierten_eintrag(ermittle_session_id(args.session))
     zeit = jetzt()
 
@@ -501,6 +681,14 @@ def cmd_ende(args) -> int:
         eintrag["status"] = STATUS_BEENDET
         schreibe_registry(eintrag)
         log_zeile(f"Ende: s{session_id} ({eintrag.get('rolle', '?')})", zeit=zeit)
+
+    import session_master_worker as mw
+
+    if mw.hat_automation(session_id):
+        try:
+            print(mw.automation_entfernen(session_id))
+        except SessionFehler as fehler:
+            print(f"Hinweis: Automation nicht pausiert ({fehler}).", file=sys.stderr)
 
     print(f"Session s{session_id} {eintrag.get('status', STATUS_BEENDET)}.")
     return EXIT_OK
@@ -569,13 +757,41 @@ def cmd_status(args) -> int:
         if eintrag is None:
             print(f"{pfad.name}: nicht registriert")
             continue
+        session_id = str(eintrag.get("id") or "?")
+        name = str(eintrag.get("name") or "").strip()
+        # A55: Name zuerst, ID als Zusatz; ohne Namen bleibt die ID allein.
+        anzeige = f"{name} ({session_id})" if name else session_id
+        zusatz = ""
+        aufgabe = str(eintrag.get("aufgabe") or "").strip()
+        offene = eintrag.get("offene_fragen")
+        if aufgabe and isinstance(offene, int) and offene > 0:
+            wort = "offene Frage" if offene == 1 else "offene Fragen"
+            zusatz = f" · wartet auf Antwort: {aufgabe} ({offene} {wort})"
         print(
-            "s{id}: {status} · Rolle {rolle} · Verzeichnis {verzeichnis} · Heartbeat {heartbeat}".format(
-                id=eintrag.get("id", "?"),
+            "{anzeige}: {status} · Rolle {rolle} · Verzeichnis {verzeichnis} · Heartbeat {heartbeat}{zusatz}".format(
+                anzeige=anzeige,
                 status=eintrag.get("status", "?"),
                 rolle=eintrag.get("rolle", "?"),
                 verzeichnis=eintrag.get("verzeichnis", "?"),
                 heartbeat=eintrag.get("heartbeat", "?"),
+                zusatz=zusatz,
+            )
+        )
+        # A54/P2: Arbeitsstand, Subagenten und ungelesene Nachrichten.
+        unter_agenten = eintrag.get("unter_agenten")
+        anzahl_unter = len(unter_agenten) if isinstance(unter_agenten, list) else 0
+        print(
+            "  Aufgabe {aufgabe} · Tätigkeit {taetigkeit} · Arbeitsstatus {arbeitsstatus}"
+            " · Subagenten {unter} · ungelesene Nachrichten {ungelesen}"
+            " · letzte Antwort {antwort}".format(
+                aufgabe=aufgabe or "–",
+                taetigkeit=str(eintrag.get("taetigkeit") or "").strip() or "–",
+                arbeitsstatus=str(
+                    eintrag.get("arbeitsstatus") or STANDARD_ARBEITSSTATUS
+                ),
+                unter=anzahl_unter,
+                ungelesen=len(lade_nachrichten(session_id)),
+                antwort=str(eintrag.get("letzte_antwort") or "").strip() or "–",
             )
         )
     return EXIT_OK
@@ -863,6 +1079,237 @@ def _konflikt_meldung(konflikte: dict[str, tuple[str, str]]) -> str:
     return "Dateikonflikt: " + "; ".join(teile)
 
 
+# --- Datei-Sperren (A51/P1, P2) --------------------------------------------
+
+
+def _datei_konflikt_meldung(datei: str, sperre: dict) -> str:
+    halter = str(sperre.get("halter") or "?")
+    aufgabe = str(sperre.get("aufgabe") or "").strip() or "ohne Aufgabe"
+    return f"Dateikonflikt: {datei} ist gesperrt von s{halter} (Aufgabe {aufgabe})."
+
+
+def _belege_datei(
+    datei: str,
+    session_id: str,
+    aufgabe: str,
+    ttl: int,
+    probe,
+    zeit: datetime,
+) -> tuple[dict, bool]:
+    """Sperrt eine Datei; Rückgabe ``(Sperre, neu_angelegt)``.
+
+    Eigene Sperren werden idempotent erneuert (kein Konflikt). Eine fremde
+    Sperre blockt, solange sie nicht abgelaufen ist oder ihr Halter lebt; eine
+    abgelaufene Sperre eines toten Halters wird atomar übernommen (wie bei
+    Aufgaben-Sperren in A47).
+    """
+    pfad_text = _normalisiere_datei(datei)
+    if not pfad_text:
+        raise EingabeFehler("Dateipfad darf nicht leer sein.")
+    ziel = datei_sperr_pfad(pfad_text)
+    aufgabe = str(aufgabe or "")
+
+    for _versuch in range(3):
+        bestand = _lese_sperre(ziel)
+        if bestand is not None:
+            halter = str(bestand.get("halter") or "")
+            if halter == session_id:
+                bestand["erneuert"] = _zeitstempel(zeit)
+                bestand["ttl_sekunden"] = ttl
+                if aufgabe:
+                    bestand["aufgabe"] = aufgabe
+                _schreibe_sperre(ziel, bestand)
+                return bestand, False
+            if not _ttl_abgelaufen(bestand, zeit) or _halter_lebendig(halter, probe):
+                raise KonfliktFehler(_datei_konflikt_meldung(pfad_text, bestand))
+            alter_halter = _uebernehme_tote_sperre(ziel, probe)
+            if alter_halter is None:
+                continue
+            log_zeile(
+                f"Datei-Sperre übernommen: {pfad_text} (toter Halter s{alter_halter})",
+                zeit=zeit,
+            )
+
+        inhalt = {
+            "pfad": pfad_text,
+            "halter": session_id,
+            "aufgabe": aufgabe,
+            "seit": _zeitstempel(zeit),
+            "erneuert": _zeitstempel(zeit),
+            "ttl_sekunden": ttl,
+        }
+        if _exklusiv_anlegen(ziel, inhalt):
+            return inhalt, True
+
+    bestand = _lese_sperre(ziel) or {"pfad": pfad_text}
+    raise KonfliktFehler(_datei_konflikt_meldung(pfad_text, bestand))
+
+
+def _belege_datei_sperren(
+    dateien: list[str],
+    session_id: str,
+    aufgabe: str,
+    ttl: int,
+    probe,
+    zeit: datetime,
+) -> list[str]:
+    """Sperrt alle Dateien einer Aufgabe – alles oder nichts (A51/P2).
+
+    Rückgabe sind die in diesem Aufruf **neu** erworbenen Pfade. Scheitert eine
+    Datei, werden genau diese wieder freigegeben, bevor der Fehler weitergeht;
+    bereits vorher gehaltene Sperren bleiben unberührt.
+    """
+    neu: list[str] = []
+    try:
+        for datei in dateien:
+            _inhalt, angelegt = _belege_datei(datei, session_id, aufgabe, ttl, probe, zeit)
+            if angelegt:
+                neu.append(_normalisiere_datei(datei))
+    except BaseException:
+        _gib_datei_sperren_frei(neu, session_id, zeit, grund="zurückgenommen")
+        raise
+    return neu
+
+
+def _gib_datei_sperren_frei(
+    dateien: list[str],
+    session_id: str,
+    zeit: datetime,
+    grund: str = "freigegeben",
+    loggen: bool = True,
+) -> list[str]:
+    """Gibt Datei-Sperren des Halters frei und liefert die freigegebenen Pfade.
+
+    Fremde Sperren und bereits entfernte Dateien bleiben unberührt. Geloggt
+    wird eine Sammelzeile nur, wenn wirklich etwas freigegeben wurde und
+    ``loggen`` gesetzt ist (das Aufgaben-Release merged sie in seine Zeile).
+    """
+    freigegeben: list[str] = []
+    for datei in dateien:
+        ziel = datei_sperr_pfad(datei)
+        sperre = _lese_sperre(ziel)
+        if not sperre or str(sperre.get("halter") or "") != session_id:
+            continue
+        ziel.unlink(missing_ok=True)
+        freigegeben.append(str(sperre.get("pfad") or _normalisiere_datei(datei)))
+    if freigegeben and loggen:
+        log_zeile(
+            f"Datei-Sperren {grund}: {', '.join(sorted(freigegeben))} "
+            f"(Halter s{session_id})",
+            zeit=zeit,
+        )
+    return freigegeben
+
+
+def _datei_sperren_der_aufgabe(aufgabe: str, halter: str) -> list[str]:
+    """Pfade der Datei-Sperren, die ``halter`` für ``aufgabe`` hält (A51/P2)."""
+    verzeichnis = datei_sperren_verzeichnis()
+    if not verzeichnis.is_dir():
+        return []
+    pfade: list[str] = []
+    for pfad in sorted(verzeichnis.glob(f"*{DATEI_SPERR_ENDUNG}")):
+        sperre = _lese_sperre(pfad)
+        if not sperre:
+            continue
+        if str(sperre.get("halter") or "") != halter:
+            continue
+        if str(sperre.get("aufgabe") or "") != aufgabe:
+            continue
+        pfad_text = str(sperre.get("pfad") or "").strip()
+        if pfad_text:
+            pfade.append(pfad_text)
+    return pfade
+
+
+def _erneuere_datei_sperren(
+    aufgabe: str, halter: str, ttl: int, zeit: datetime
+) -> int:
+    """Frischt ``erneuert`` (und die Lease) der Datei-Sperren einer Aufgabe auf."""
+    erneuert = 0
+    for datei in _datei_sperren_der_aufgabe(aufgabe, halter):
+        ziel = datei_sperr_pfad(datei)
+        sperre = _lese_sperre(ziel)
+        if not sperre:
+            continue
+        sperre["erneuert"] = _zeitstempel(zeit)
+        sperre["ttl_sekunden"] = ttl
+        _schreibe_sperre(ziel, sperre)
+        erneuert += 1
+    return erneuert
+
+
+def belege_datei(
+    datei,
+    session_id: str | None,
+    ttl: int = STANDARD_TTL_SEKUNDEN,
+    probe=None,
+    zeit: datetime | None = None,
+) -> dict:
+    """Sperrt eine einzelne Datei für die Arbeitssession (A51/P1).
+
+    Konflikt mit einem lebenden fremden Halter endet mit ``KonfliktFehler``
+    (Exit 4) samt Pfad, Halter und Aufgabe; eigene Sperren werden erneuert.
+    """
+    session_id, _eintrag = _lade_registrierten_eintrag(session_id)
+    if ttl <= 0:
+        raise EingabeFehler("TTL muss positiv sein.")
+    zeit = zeit or jetzt()
+    inhalt, angelegt = _belege_datei(datei, session_id, "", ttl, probe, zeit)
+    if angelegt:
+        log_zeile(
+            f"Datei-Sperre erworben: {inhalt['pfad']} (Halter s{session_id})", zeit=zeit
+        )
+        print(f"Datei {inhalt['pfad']} belegt von s{session_id} (TTL {ttl} s).")
+    else:
+        print(f"Datei {inhalt['pfad']} erneuert (Halter s{session_id}, TTL {ttl} s).")
+    return inhalt
+
+
+def gib_datei_frei(
+    datei, session_id: str | None, zeit: datetime | None = None
+) -> dict | None:
+    """Gibt eine Datei-Sperre frei; nur der Halter darf das (sonst Exit 5).
+
+    Ohne Sperre ist der Aufruf idempotent erfolgreich.
+    """
+    session_id, _eintrag = _lade_registrierten_eintrag(session_id)
+    zeit = zeit or jetzt()
+    pfad_text = _normalisiere_datei(datei)
+    if not pfad_text:
+        raise EingabeFehler("Dateipfad darf nicht leer sein.")
+    ziel = datei_sperr_pfad(pfad_text)
+    sperre = _lese_sperre(ziel)
+    if sperre is None:
+        if not ziel.exists():
+            print(f"Keine Datei-Sperre für {pfad_text}.")
+            return None
+        raise EingabeFehler(
+            f"Datei-Sperre {pfad_text} ist unlesbar (der Abgleich räumt sie auf)."
+        )
+    halter = str(sperre.get("halter") or "")
+    if halter != session_id:
+        raise FremdeSperreFehler(
+            f"Datei-Sperre {pfad_text} gehört s{halter}, nicht s{session_id}."
+        )
+    ziel.unlink(missing_ok=True)
+    log_zeile(f"Datei-Sperre freigegeben: {pfad_text} (Halter s{session_id})", zeit=zeit)
+    print(f"Datei-Sperre {pfad_text} freigegeben.")
+    return sperre
+
+
+def liste_datei_sperren() -> list[dict]:
+    """Alle vorhandenen Datei-Sperren, nach Pfad sortiert (A51/P1)."""
+    verzeichnis = datei_sperren_verzeichnis()
+    if not verzeichnis.is_dir():
+        return []
+    sperren: list[dict] = []
+    for pfad in sorted(verzeichnis.glob(f"*{DATEI_SPERR_ENDUNG}")):
+        sperre = _lese_sperre(pfad)
+        if sperre:
+            sperren.append(sperre)
+    return sorted(sperren, key=lambda sperre: str(sperre.get("pfad") or ""))
+
+
 def _registriere_sperre(session_id: str, aufgabe: str) -> None:
     """Trägt ``aufgabe:<name>`` idempotent in die Registry-Sperrliste ein."""
     eintrag = lade_registry(session_id)
@@ -897,10 +1344,12 @@ def _frische_heartbeat(session_id: str, zeit: datetime) -> None:
 
 
 def _erneuere_eigene_sperren(session_id: str, zeit: datetime) -> int:
-    """Frischt ``erneuert`` aller Sperren der Session auf (Heartbeat, A47)."""
+    """Frischt ``erneuert`` aller Sperren der Session auf (Heartbeat, A47).
+
+    A51/P2: Datei-Sperren der Session werden mitgeführt, damit eine lebende
+    Session ihre Leases auch ohne eigenen Claim frisch hält.
+    """
     verzeichnis = aufgaben_sperren_verzeichnis()
-    if not verzeichnis.is_dir():
-        return 0
     erneuert = 0
     for pfad in sorted(verzeichnis.glob(f"*{SPERR_ENDUNG}")):
         sperre = _lese_sperre(pfad)
@@ -909,6 +1358,15 @@ def _erneuere_eigene_sperren(session_id: str, zeit: datetime) -> int:
         sperre["erneuert"] = _zeitstempel(zeit)
         _schreibe_sperre(pfad, sperre)
         erneuert += 1
+    datei_verzeichnis = datei_sperren_verzeichnis()
+    if datei_verzeichnis.is_dir():
+        for pfad in sorted(datei_verzeichnis.glob(f"*{DATEI_SPERR_ENDUNG}")):
+            sperre = _lese_sperre(pfad)
+            if not sperre or str(sperre.get("halter") or "") != session_id:
+                continue
+            sperre["erneuert"] = _zeitstempel(zeit)
+            _schreibe_sperre(pfad, sperre)
+            erneuert += 1
     return erneuert
 
 
@@ -952,6 +1410,8 @@ def belege_aufgabe(
                 geaendert = False
                 if erneuern:
                     bestand["erneuert"] = _zeitstempel(zeit)
+                    # A51/P2: Die Lease der Aufgabe erneuert auch ihre Datei-Sperren.
+                    _erneuere_datei_sperren(aufgabe, session_id, ttl, zeit)
                     geaendert = True
                 vorhandene = [str(e) for e in bestand.get("unter_agenten") or []]
                 neue = [e for e in unter_rollen if e not in vorhandene]
@@ -989,6 +1449,17 @@ def belege_aufgabe(
         }
         if _exklusiv_anlegen(lock, inhalt):
             _registriere_sperre(session_id, aufgabe)
+            # A51/P2: Erst die Aufgaben-Sperre (sie trägt die Dateiliste und
+            # blockt Parallel-Claims über ``_datei_konflikte``), dann die
+            # Datei-Sperren – alles oder nichts. Ein Dateikonflikt nimmt die
+            # eben erworbene Aufgaben-Sperre wieder zurück, damit keine halbe
+            # Kopplung und keine verwaiste Aufgaben-Sperre zurückbleibt.
+            try:
+                _belege_datei_sperren(dateien, session_id, aufgabe, ttl, probe, zeit)
+            except BaseException:
+                lock.unlink(missing_ok=True)
+                _entferne_sperre(session_id, aufgabe)
+                raise
             if uebernommen is not None:
                 log_zeile(
                     f"Sperre übernommen: {aufgabe} (toter Halter s{uebernommen})",
@@ -1030,9 +1501,15 @@ def gib_aufgabe_frei(
             )
         lock.unlink(missing_ok=True)
         _entferne_sperre(session_id, aufgabe)
+        # A51/P2: Datei-Sperren der Aufgabe gehen mit frei (eine Log-Zeile).
+        dateien = _datei_sperren_der_aufgabe(aufgabe, session_id)
+        freigegeben = _gib_datei_sperren_frei(dateien, session_id, zeit, loggen=False)
+        vermerk = (
+            f", Datei-Sperren: {', '.join(sorted(freigegeben))}" if freigegeben else ""
+        )
         log_zeile(
             f"Sperre freigegeben: {aufgabe} (Halter s{session_id}, "
-            "unlesbare Sperrdatei)",
+            f"unlesbare Sperrdatei{vermerk})",
             zeit=zeit,
         )
         print(f"Sperre {aufgabe} freigegeben (unlesbare Sperrdatei).")
@@ -1048,34 +1525,605 @@ def gib_aufgabe_frei(
     unter = ", ".join(str(e) for e in sperre.get("unter_agenten") or []) or "keine"
     ergebnis = (ergebnis or STANDARD_ERGEBNIS).strip() or STANDARD_ERGEBNIS
 
+    # A51/P2: Datei-Sperren der Aufgabe gehen mit frei; der Vermerk steht in
+    # derselben Log-Zeile wie die Aufgaben-Freigabe (eine Zeile je Release).
+    dateien = _datei_sperren_der_aufgabe(aufgabe, session_id)
+    freigegeben = _gib_datei_sperren_frei(dateien, session_id, zeit, loggen=False)
+    vermerk = f", Datei-Sperren: {', '.join(sorted(freigegeben))}" if freigegeben else ""
     lock.unlink(missing_ok=True)
     _entferne_sperre(session_id, aufgabe)
     log_zeile(
         f"Sperre freigegeben: {aufgabe} (Halter s{session_id}, Dauer {dauer}, "
-        f"Ergebnis {ergebnis}, Unter-Agenten: {unter})",
+        f"Ergebnis {ergebnis}, Unter-Agenten: {unter}{vermerk})",
         zeit=zeit,
     )
     print(f"Sperre {aufgabe} freigegeben (Dauer {dauer}, Ergebnis {ergebnis}).")
     return sperre
 
 
+def _aktualisiere_arbeitsstand(session_id: str, **felder) -> None:
+    """Setzt Arbeitsstand-Felder (A54/P2) im Registry-Eintrag der Session.
+
+    Tolerant: Eine nicht registrierte Session wird nicht angelegt – der
+    Aufrufer hat sie zuvor über die Sperr-Logik geprüft.
+    """
+    eintrag = lade_registry(session_id)
+    if not eintrag or eintrag.get("id") != session_id:
+        return
+    eintrag = dict(eintrag)
+    eintrag.update(felder)
+    schreibe_registry(eintrag)
+
+
 def cmd_claim(args) -> int:
+    session_id = ermittle_session_id(args.session)
     belege_aufgabe(
         args.aufgabe,
-        ermittle_session_id(args.session),
+        session_id,
         unter=args.unter or (),
         erneuern=args.erneuern,
         ttl=args.ttl,
+    )
+    # A54/P2: Aufgabe und Arbeitsstatus sichtbar machen (Master/App).
+    _aktualisiere_arbeitsstand(
+        session_id,
+        aufgabe=_pruefe_aufgabe(args.aufgabe),
+        arbeitsstatus="arbeitet",
     )
     return EXIT_OK
 
 
 def cmd_release(args) -> int:
+    session_id = ermittle_session_id(args.session)
     gib_aufgabe_frei(
         args.aufgabe,
-        ermittle_session_id(args.session),
+        session_id,
         ergebnis=args.ergebnis,
     )
+    # A54/P2: Nach getaner Arbeit ist die Session „fertig“ ohne Aufgabe.
+    _aktualisiere_arbeitsstand(
+        session_id, aufgabe="", taetigkeit="", arbeitsstatus="fertig"
+    )
+    return EXIT_OK
+
+
+def cmd_datei(args) -> int:
+    """Datei-Sperren (A51/P1): ``claim``, ``release`` und ``liste``."""
+    if args.datei_befehl == "liste":
+        for sperre in liste_datei_sperren():
+            aufgabe = str(sperre.get("aufgabe") or "").strip() or "—"
+            print(
+                f"{sperre.get('pfad', '?')} — s{sperre.get('halter', '?')} "
+                f"(Aufgabe {aufgabe}, TTL {sperre.get('ttl_sekunden', '?')} s)"
+            )
+        return EXIT_OK
+    session_id = ermittle_session_id(args.session)
+    if args.datei_befehl == "claim":
+        belege_datei(args.pfad, session_id, ttl=args.ttl)
+    else:
+        gib_datei_frei(args.pfad, session_id)
+    return EXIT_OK
+
+
+def cmd_arbeitsstatus(args) -> int:
+    """Setzt Arbeitsstatus und Tätigkeit einer registrierten Session (A54/P2)."""
+    session_id, _eintrag = _lade_registrierten_eintrag(ermittle_session_id(args.session))
+    status = str(args.status or "").strip()
+    if status not in ARBEITSSTATUS_WERTE:
+        raise EingabeFehler(
+            f"Arbeitsstatus ist unzulässig: {status!r} "
+            f"(erlaubt: {', '.join(ARBEITSSTATUS_WERTE)})."
+        )
+    felder = {"arbeitsstatus": status}
+    if args.taetigkeit is not None:
+        felder["taetigkeit"] = args.taetigkeit
+    _aktualisiere_arbeitsstand(session_id, **felder)
+    print(f"Session s{session_id}: Arbeitsstatus {status}.")
+    return EXIT_OK
+
+
+# --- Master-Worker-Protokoll (A54) -----------------------------------------
+
+
+def cmd_push(args) -> int:
+    """Stößt eine Worker-Session an (P3)."""
+    import session_master_worker as mw
+
+    return mw.push_anstossen(args.session_id, args.text, warten=args.warten)
+
+
+def cmd_wache(args) -> int:
+    """Meldet Auffälligkeiten aller Sessions (P4); Exit 6 bei Befunden."""
+    import session_master_worker as mw
+
+    befunde = mw.pruefe(frist_sekunden=args.frist, ttl_sekunden=args.ttl)
+    if not befunde:
+        print("Keine Auffälligkeiten.")
+        return EXIT_OK
+    for zeile in mw.formatiere(befunde):
+        print(zeile)
+    return EXIT_AUFFAELLIG
+
+
+def cmd_eskaliere(args) -> int:
+    """Führt eine Eskalationsstufe aus (P5)."""
+    import session_master_worker as mw
+
+    return mw.eskaliere(args.session_id, args.stufe, args.text)
+
+
+def cmd_automation(args) -> int:
+    """Richtet die Kanalprüfung ein, pausiert sie oder legt die Master-Wache an (P6)."""
+    import session_master_worker as mw
+
+    if args.automation_befehl == "wache":
+        print(mw.automation_wache(_master_session()))
+        return EXIT_OK
+    session_id, _eintrag = _lade_registrierten_eintrag(
+        ermittle_session_id(args.session)
+    )
+    if args.automation_befehl == "einrichten":
+        print(mw.automation_einrichten(session_id, name=args.name))
+    else:
+        print(mw.automation_entfernen(session_id, name=args.name))
+    return EXIT_OK
+
+
+# --- Postfach und Übergabe (A48) -------------------------------------------
+
+
+def postfach_verzeichnis(session_id: str, art: str = POSTFACH_INBOX) -> Path:
+    """Ablage einer Session: ``wissen/sessions/<id>/<art>`` (inbox/gelesen)."""
+    return sessions_verzeichnis() / session_id / art
+
+
+def _pruefe_nachricht_datei(name: str) -> str:
+    """Nur ein reiner JSON-Dateiname ist zulässig (kein Pfadausbruch)."""
+    text = str(name or "")
+    if (
+        not text
+        or text in (".", "..")
+        or any(zeichen in text for zeichen in ("/", "\\", "\x00"))
+        or not text.endswith(NACHRICHT_ENDUNG)
+    ):
+        raise EingabeFehler(f"Nachrichtendatei ist unzulässig: {name!r}")
+    return text
+
+
+def sende_nachricht(
+    an: str,
+    von: str,
+    text: str,
+    betreff: str = "",
+    zeit: datetime | None = None,
+    art: str = STANDARD_NACHRICHT_ART,
+    bezug: str = "",
+    faellig: str = "",
+    prioritaet: str = "",
+    zusatz: dict | None = None,
+) -> Path:
+    """Legt eine Nachricht atomar und eindeutig im Postfach von ``an`` ab.
+
+    Der Empfänger muss registriert sein (:class:`EingabeFehler` sonst). Die
+    Datei entsteht per ``O_EXCL``; existiert der Name schon (gleiche
+    Mikrosekunde, gleicher Absender), wird ein Zähler angehängt. Eine
+    bestehende Nachricht wird nie überschrieben.
+
+    A54/P1: Jede neue Nachricht trägt ``id`` (Dateistamm), ``art``, ``bezug``,
+    ``faellig`` und ``prioritaet``. Alte Nachrichten ohne diese Felder bleiben
+    unverändert lesbar; eine Migration gibt es nicht.
+
+    A57/P2: ``zusatz`` ergänzt strukturierte Felder (z. B. ``aufgabe``,
+    ``fragen``, ``offen``, ``link`` bei ``art: frage``); die Protokollfelder
+    selbst werden nie überschrieben.
+    """
+    _pruefe_session_id(an)
+    _pruefe_session_id(von)
+    _lade_registrierten_eintrag(an)
+    if not str(text or "").strip():
+        raise EingabeFehler("Nachrichtentext fehlt.")
+
+    art = str(art or STANDARD_NACHRICHT_ART).strip() or STANDARD_NACHRICHT_ART
+    if art not in NACHRICHT_ARTEN:
+        raise EingabeFehler(
+            f"Nachrichtenart ist unzulässig: {art!r} "
+            f"(erlaubt: {', '.join(NACHRICHT_ARTEN)})."
+        )
+    faellig_text = str(faellig or "").strip()
+    if faellig_text:
+        zeitpunkt = _parse_zeit(faellig_text)
+        if zeitpunkt is None:
+            raise EingabeFehler(f"Fälligkeit ist kein gültiger Zeitstempel: {faellig!r}")
+        faellig_text = _zeitstempel(zeitpunkt)
+
+    zeit = zeit or jetzt()
+    ziel = postfach_verzeichnis(an, POSTFACH_INBOX)
+    ziel.mkdir(parents=True, exist_ok=True)
+    basis = f"{_dateistempel(zeit)}-{von}"
+
+    nummer = 0
+    while True:
+        if nummer == 0:
+            name = f"{basis}{NACHRICHT_ENDUNG}"
+        else:
+            name = f"{basis}-{nummer}{NACHRICHT_ENDUNG}"
+        pfad = ziel / name
+        try:
+            fd = os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            nummer += 1
+            continue
+        nachricht = {
+            "id": pfad.stem,
+            "art": art,
+            "bezug": str(bezug or "").strip(),
+            "faellig": faellig_text,
+            "prioritaet": str(prioritaet or "").strip(),
+            "von": von,
+            "an": an,
+            "zeit": _zeitstempel(zeit),
+            "text": text,
+            "betreff": betreff or "",
+        }
+        for schluessel, wert in (zusatz or {}).items():
+            if schluessel not in nachricht:
+                nachricht[schluessel] = wert
+        inhalt = json.dumps(nachricht, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as datei:
+                datei.write(inhalt)
+                datei.flush()
+                os.fsync(datei.fileno())
+        except BaseException:
+            pfad.unlink(missing_ok=True)
+            raise
+        return pfad
+
+
+def _lese_nachricht(pfad: Path) -> dict | None:
+    """Tolerant eine Nachricht lesen; fehlt/kaputt → ``None``."""
+    try:
+        daten = json.loads(pfad.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return daten if isinstance(daten, dict) else None
+
+
+def lade_nachrichten(session_id: str) -> list[tuple[Path, dict | None]]:
+    """Ungelesene Nachrichten chronologisch; unlesbare Dateien mit ``None``.
+
+    Sortiert nach dem Feld ``zeit`` (Fallback Dateiname), damit die Reihenfolge
+    nicht von der Verzeichnis-Reihenfolge abhängt.
+    """
+    _pruefe_session_id(session_id)
+    verzeichnis = postfach_verzeichnis(session_id, POSTFACH_INBOX)
+    if not verzeichnis.is_dir():
+        return []
+
+    nachrichten = [
+        (pfad, _lese_nachricht(pfad))
+        for pfad in verzeichnis.glob(f"*{NACHRICHT_ENDUNG}")
+        if pfad.is_file()
+    ]
+    nachrichten.sort(
+        key=lambda eintrag: (
+            1 if eintrag[1] is None else 0,
+            str((eintrag[1] or {}).get("zeit") or ""),
+            eintrag[0].name,
+        )
+    )
+    return nachrichten
+
+
+def _freier_dateiname(verzeichnis: Path, name: str) -> Path:
+    """Erster freier Name; bei Kollision Zähler vor der Endung (nie überschreiben)."""
+    basis = name[: -len(NACHRICHT_ENDUNG)]
+    ziel = verzeichnis / name
+    nummer = 1
+    while ziel.exists():
+        ziel = verzeichnis / f"{basis}-{nummer}{NACHRICHT_ENDUNG}"
+        nummer += 1
+    return ziel
+
+
+def quittiere_nachricht(session_id: str, dateiname: str) -> Path | None:
+    """Verschiebt eine Nachricht nach ``gelesen/``; idempotent.
+
+    Existiert in ``gelesen/`` schon eine Datei gleichen Namens, wird ein
+    eindeutiger Zählername vergeben – keine Nachricht wird überschrieben oder
+    gelöscht. Liefert das Ziel oder ``None``, wenn die Nachricht bereits
+    quittiert war (auch bei parallelen Aufrufen). Ein unbekannter Dateiname ist
+    ein Eingabefehler (Exit 2).
+    """
+    _pruefe_session_id(session_id)
+    name = _pruefe_nachricht_datei(dateiname)
+    gelesen = postfach_verzeichnis(session_id, POSTFACH_GELESEN)
+    quelle = postfach_verzeichnis(session_id, POSTFACH_INBOX) / name
+
+    if not quelle.is_file():
+        if (gelesen / name).is_file():
+            return None
+        raise EingabeFehler(f"Nachricht nicht gefunden: {name}")
+
+    gelesen.mkdir(parents=True, exist_ok=True)
+    ziel = _freier_dateiname(gelesen, name)
+    try:
+        os.replace(quelle, ziel)
+    except FileNotFoundError:
+        # Parallel quittiert: die Quelle ist inzwischen weg → harmlos.
+        return None
+    return ziel
+
+
+def finde_aufgabe(aufgabe: str) -> Path:
+    """Aufgaben-Datei zu Pfad oder Kennung (``A48``/``a48``/``a34.001``).
+
+    Ein Pfad ist nur zulässig, wenn er eine ``.md``-Datei unter
+    ``wissen/aufgaben/`` ist; alles andere endet mit Exit 2.
+    """
+    text = str(aufgabe or "").strip()
+    if not text:
+        raise EingabeFehler("Aufgabe fehlt.")
+
+    pfad = Path(text)
+    if pfad.is_file():
+        echt = Path(os.path.realpath(pfad))
+        if echt.suffix.lower() != ".md":
+            raise EingabeFehler(f"Aufgabe muss eine .md-Datei sein: {text}")
+        wurzel = Path(os.path.realpath(aufgaben_verzeichnis()))
+        if not echt.is_relative_to(wurzel):
+            raise EingabeFehler(f"Aufgabe liegt außerhalb von wissen/aufgaben/: {text}")
+        return pfad
+
+    kennung = text.lower()
+    if kennung.startswith("a"):
+        kennung = kennung[1:]
+    if not re.fullmatch(r"[0-9]+(\.[0-9]{3})?", kennung):
+        raise EingabeFehler(f"Aufgabe nicht gefunden: {text}")
+
+    wurzel = aufgaben_verzeichnis()
+    treffer = sorted(wurzel.glob(f"a{kennung}-*.md")) or sorted(wurzel.glob(f"a{kennung}.md"))
+    if not treffer:
+        raise EingabeFehler(f"Aufgabe nicht gefunden: {text}")
+    if len(treffer) > 1:
+        raise EingabeFehler(f"Aufgabe ist mehrdeutig: {text}")
+    return treffer[0]
+
+
+def _uebergabe_felder(stand, naechster_schritt, offene_fragen, belege) -> dict:
+    """Pflichtfelder prüfen; fehlt eines, bleibt die Datei unverändert (Exit 2)."""
+    felder = {
+        "Stand": str(stand or "").strip(),
+        "Nächster Schritt": str(naechster_schritt or "").strip(),
+        "Offene Fragen": str(offene_fragen or "").strip(),
+        "Belege": str(belege or "").strip(),
+    }
+    fehlend = [name for name, wert in felder.items() if not wert]
+    if fehlend:
+        raise EingabeFehler(
+            "Übergabe unvollständig; Pflichtfelder fehlen: " + ", ".join(fehlend)
+        )
+    return felder
+
+
+def _uebergabe_abschnitt(felder: dict) -> str:
+    """Markdown-Abschnitt ``# Übergabe`` mit den vier Pflichtfeldern."""
+    teile = [UEBERGABE_UEBERSCHRIFT, ""]
+    for name in UEBERGABE_FELDER:
+        teile.extend([f"## {name}", felder[name], ""])
+    return "\n".join(teile).rstrip("\n") + "\n"
+
+
+_UEBERGABE_KOPF = re.compile(r"^# Übergabe\s*$", re.MULTILINE)
+_TOP_UEBERSCHRIFT = re.compile(r"^# ", re.MULTILINE)
+
+
+def aktualisiere_uebergabe(text: str, abschnitt: str) -> str:
+    """Ersetzt den ``# Übergabe``-Abschnitt oder hängt ihn an (nie doppelt)."""
+    treffer = _UEBERGABE_KOPF.search(text)
+    if treffer is None:
+        basis = text if not text or text.endswith("\n") else text + "\n"
+        return basis + ("\n" if basis else "") + abschnitt
+
+    naechste = _TOP_UEBERSCHRIFT.search(text, treffer.end())
+    ende = naechste.start() if naechste else len(text)
+    rueckstand = text[ende:]
+    return text[: treffer.start()] + abschnitt + ("\n" if rueckstand else "") + rueckstand
+
+
+def schreibe_uebergabe(pfad: Path, felder: dict) -> Path:
+    """Aktualisiert den Übergabe-Abschnitt einer Aufgaben-Datei atomar."""
+    text = pfad.read_text(encoding="utf-8")
+    _schreibe_atomar(pfad, aktualisiere_uebergabe(text, _uebergabe_abschnitt(felder)))
+    return pfad
+
+
+def raeume_postfach_auf(session_id: str, zeit: datetime | None = None) -> Path | None:
+    """Archiviert das Postfach einer entfernten Session (keine Waisen).
+
+    Vorbereiteter Hook für das Aufräumen: A46/A50 hängen ihn ein, wenn eine
+    Session entfernt wird (nach dem Löschen der Registry-Datei).
+    ``wissen/sessions/<id>/`` wandert dann nach
+    ``wissen/sessions/archiv/<id>-<zeitstempel>/``. Fehlt das Postfach, ist der
+    Aufruf ein No-op (idempotent).
+    """
+    _pruefe_session_id(session_id)
+    postfach = sessions_verzeichnis() / session_id
+    if not postfach.is_dir():
+        return None
+
+    zeit = zeit or jetzt()
+    archiv = sessions_verzeichnis() / POSTFACH_ARCHIV
+    archiv.mkdir(parents=True, exist_ok=True)
+    stempel = _dateistempel(zeit)
+    ziel = archiv / f"{session_id}-{stempel}"
+    nummer = 1
+    while ziel.exists():
+        ziel = archiv / f"{session_id}-{stempel}-{nummer}"
+        nummer += 1
+
+    os.replace(postfach, ziel)
+    log_zeile(f"Postfach archiviert: {session_id} -> {ziel.name}", zeit=zeit)
+    return ziel
+
+
+def cmd_nachricht_senden(args) -> int:
+    von = _pruefe_session_id(ermittle_session_id(args.session))
+    an = _pruefe_session_id(args.an)
+    pfad = sende_nachricht(
+        an=an,
+        von=von,
+        text=args.text,
+        betreff=args.betreff or "",
+        art=getattr(args, "art", STANDARD_NACHRICHT_ART),
+        bezug=getattr(args, "bezug", ""),
+        faellig=getattr(args, "faellig", ""),
+        prioritaet=getattr(args, "prioritaet", ""),
+    )
+    # A54/P2: Eine Antwort aktualisiert ``letzte_antwort`` der Absender-Session.
+    if getattr(args, "art", STANDARD_NACHRICHT_ART) == "antwort":
+        _aktualisiere_arbeitsstand(von, letzte_antwort=_zeitstempel(jetzt()))
+    print(f"Nachricht an s{an} zugestellt: {pfad.name}")
+    return EXIT_OK
+
+
+def _master_session() -> str:
+    """ID der Master-Session (Rolle PM, Name „Master“, nicht beendet)."""
+    verzeichnis = sessions_verzeichnis()
+    dateien = sorted(verzeichnis.glob(f"s*{REGISTRY_ENDUNG}")) if verzeichnis.is_dir() else []
+    for pfad in dateien:
+        eintrag, _fehler = _lese_registry_datei(pfad)
+        if not eintrag or str(eintrag.get("status") or "") == STATUS_BEENDET:
+            continue
+        if str(eintrag.get("rolle") or "") != "PM":
+            continue
+        if str(eintrag.get("name") or "").strip().lower() != "master":
+            continue
+        return str(eintrag.get("id") or pfad.stem.removeprefix("s"))
+    raise EingabeFehler(
+        "Master-Session (PM, Name „Master“) nicht gefunden – bitte --an angeben."
+    )
+
+
+def _kurzfassung(offen: list[dict]) -> str:
+    """Kurzfassung der offenen Fragen: Anzahl und Fragennummern."""
+    anzahl = len(offen)
+    wort = "offene Frage" if anzahl == 1 else "offene Fragen"
+    nummern = ", ".join(f"Q{frage['nummer']}" for frage in offen)
+    return f"{anzahl} {wort} ({nummern})"
+
+
+def _merke_fragen_stand(session_id: str, aufgabe: str, anzahl: int) -> None:
+    """Schreibt Aufgabe und Anzahl offener Fragen in die Registry."""
+    _, eintrag = _lade_registrierten_eintrag(session_id)
+    eintrag = dict(eintrag)
+    eintrag["aufgabe"] = aufgabe
+    eintrag["offene_fragen"] = anzahl
+    schreibe_registry(eintrag)
+
+
+def cmd_frage_melden(args) -> int:
+    """Meldet offene Fragen einer Aufgabe an den Master und pflegt den Status.
+
+    A57/P2: liest den Fragen-Abschnitt der Aufgabe, aktualisiert in der
+    Registry ``aufgabe`` und ``offene_fragen`` und sendet bei offenen Fragen
+    eine Nachricht ``art: frage`` mit Aufgabe, Nummern, Anzahl und Detail-Link.
+    Die Registry wird erst nach erfolgreichem Versand fortgeschrieben.
+    """
+    import fragen as fragen_modul
+
+    session_id = _pruefe_session_id(ermittle_session_id(args.session))
+    aufgabe = _pruefe_aufgabe(args.aufgabe)
+    pfad = _finde_aufgaben_datei(aufgabe)
+    try:
+        inhalt = pfad.read_text(encoding="utf-8")
+    except UnicodeDecodeError as fehler:
+        raise EingabeFehler(
+            f"Aufgaben-Datei {aufgabe} ist nicht als UTF-8 lesbar ({pfad})."
+        ) from fehler
+    fragen_liste = fragen_modul.parse_fragen(inhalt)
+    offen = fragen_modul.offene_fragen(fragen_liste)
+
+    if not offen:
+        _merke_fragen_stand(session_id, aufgabe, 0)
+        print(f"Keine offenen Fragen in {aufgabe} – nichts gemeldet.")
+        return EXIT_OK
+
+    an = _pruefe_session_id(args.an or _master_session())
+    link = detail_link(f"aufgaben/{aufgabe}.md")
+    kurz = args.text or _kurzfassung(offen)
+    nummern = [frage["nummer"] for frage in offen]
+    nachricht = (
+        f"{aufgabe}: {kurz} | Datei: {link}\n"
+        "Bitte in der Aufgabe unter „Fragen an die Projektleitung“ antworten."
+    )
+    sende_nachricht(
+        an=an,
+        von=session_id,
+        text=nachricht,
+        betreff=f"Fragen offen: {aufgabe}",
+        art="frage",
+        zusatz={
+            "aufgabe": aufgabe,
+            "fragen": nummern,
+            "offen": len(offen),
+            "link": link,
+        },
+    )
+    _merke_fragen_stand(session_id, aufgabe, len(offen))
+    print(f"Fragen gemeldet an s{an}: {aufgabe} ({kurz}) | Datei: {link}")
+    return EXIT_OK
+
+
+def cmd_postfach_lesen(args) -> int:
+    session_id = _pruefe_session_id(ermittle_session_id(args.session))
+    nachrichten = lade_nachrichten(session_id)
+    if not nachrichten:
+        print("Keine ungelesenen Nachrichten.")
+        return EXIT_OK
+
+    for pfad, daten in nachrichten:
+        if daten is None:
+            print(f"Warnung: {pfad.name} ist unlesbar.")
+            continue
+        betreff = daten.get("betreff") or "(ohne Betreff)"
+        print(
+            f"{pfad.name} · {daten.get('zeit', '?')} · von {daten.get('von', '?')} · {betreff}"
+        )
+        protokoll = []
+        for feld, label in (
+            ("art", "art"),
+            ("bezug", "bezug"),
+            ("faellig", "fällig"),
+            ("prioritaet", "Priorität"),
+        ):
+            wert = str(daten.get(feld) or "").strip()
+            if wert:
+                protokoll.append(f"{label} {wert}")
+        if protokoll:
+            print("  " + " · ".join(protokoll))
+        for zeile in str(daten.get("text") or "").splitlines():
+            print(f"  {zeile}")
+    return EXIT_OK
+
+
+def cmd_postfach_quittieren(args) -> int:
+    session_id = _pruefe_session_id(ermittle_session_id(args.session))
+    ziel = quittiere_nachricht(session_id, args.datei)
+    if ziel is None:
+        print(f"Nachricht {args.datei} ist bereits quittiert.")
+    else:
+        print(f"Nachricht {args.datei} quittiert.")
+    return EXIT_OK
+
+
+def cmd_uebergabe_schreiben(args) -> int:
+    felder = _uebergabe_felder(
+        args.stand, args.naechster_schritt, args.offene_fragen, args.belege
+    )
+    pfad = finde_aufgabe(args.aufgabe)
+    schreibe_uebergabe(pfad, felder)
+    print(f"Übergabe in {normalisiere_pfad(pfad)} aktualisiert.")
     return EXIT_OK
 
 
@@ -1092,6 +2140,7 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_start = befehle.add_parser("start", help="Session registrieren bzw. auffrischen")
     p_start.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
     p_start.add_argument("--rolle", default=STANDARD_ROLLE, help="Rolle (Default: PM)")
+    p_start.add_argument("--name", help="Anzeigename (optional; leerer Name ist unzulässig)")
     p_start.add_argument("--verzeichnis", help="Arbeitsverzeichnis (Default: CWD)")
     p_start.add_argument(
         "--dry-run",
@@ -1111,6 +2160,11 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_status = befehle.add_parser("status", help="Registry-Status anzeigen")
     p_status.add_argument("--session", help="Nur diese Session anzeigen")
     p_status.set_defaults(func=cmd_status)
+
+    p_name = befehle.add_parser("name", help="Anzeigenamen einer Session setzen")
+    p_name.add_argument("session_id", help="Session-ID")
+    p_name.add_argument("name", help="Neuer Anzeigename (nicht leer)")
+    p_name.set_defaults(func=cmd_name)
 
     p_unter = befehle.add_parser(
         "unter", help="Unter-Agenten in die Eltern-Registry eintragen"
@@ -1156,6 +2210,162 @@ def erstelle_parser() -> argparse.ArgumentParser:
         help=f"Ergebnis für das Session-Log (Default: {STANDARD_ERGEBNIS})",
     )
     p_release.set_defaults(func=cmd_release)
+
+    p_datei = befehle.add_parser("datei", help="Datei-Sperren (A51)")
+    datei_befehle = p_datei.add_subparsers(dest="datei_befehl", required=True)
+    p_datei_claim = datei_befehle.add_parser("claim", help="Datei für diese Session sperren")
+    p_datei_claim.add_argument(
+        "pfad", help="Dateipfad relativ zum Projekt-Root (wird normalisiert)"
+    )
+    p_datei_claim.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_datei_claim.add_argument(
+        "--ttl",
+        type=int,
+        default=STANDARD_TTL_SEKUNDEN,
+        help=f"Lease in Sekunden (Default: {STANDARD_TTL_SEKUNDEN})",
+    )
+    p_datei_claim.set_defaults(func=cmd_datei)
+    p_datei_release = datei_befehle.add_parser("release", help="Datei-Sperre freigeben")
+    p_datei_release.add_argument("pfad", help="Dateipfad wie bei claim")
+    p_datei_release.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_datei_release.set_defaults(func=cmd_datei)
+    p_datei_liste = datei_befehle.add_parser("liste", help="Datei-Sperren anzeigen")
+    p_datei_liste.set_defaults(func=cmd_datei)
+
+    p_nachricht = befehle.add_parser("nachricht", help="Nachrichten zwischen Sessions")
+    nachricht_befehle = p_nachricht.add_subparsers(dest="nachricht_befehl", required=True)
+    p_senden = nachricht_befehle.add_parser("senden", help="Nachricht an eine Session senden")
+    p_senden.add_argument("--an", required=True, help="Empfänger-Session-ID")
+    p_senden.add_argument("--text", required=True, help="Nachrichtentext")
+    p_senden.add_argument("--betreff", default="", help="Betreff (optional)")
+    p_senden.add_argument(
+        "--art",
+        default=STANDARD_NACHRICHT_ART,
+        help=f"Nachrichtenart {NACHRICHT_ARTEN} (Default: {STANDARD_NACHRICHT_ART})",
+    )
+    p_senden.add_argument("--bezug", default="", help="ID der zugehörigen Anfrage")
+    p_senden.add_argument("--faellig", default="", help="Fälligkeit (ISO-Zeitstempel)")
+    p_senden.add_argument("--prioritaet", default="", help="Priorität (optional)")
+    p_senden.add_argument(
+        "--session", help="Absender-Session-ID (Default: OPENCODE_SESSION_ID)"
+    )
+    p_senden.set_defaults(func=cmd_nachricht_senden)
+
+    p_postfach = befehle.add_parser("postfach", help="Postfach lesen und quittieren")
+    postfach_befehle = p_postfach.add_subparsers(dest="postfach_befehl", required=True)
+    p_lesen = postfach_befehle.add_parser("lesen", help="Ungelesene Nachrichten anzeigen")
+    p_lesen.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_lesen.set_defaults(func=cmd_postfach_lesen)
+    p_quittieren = postfach_befehle.add_parser(
+        "quittieren", help="Nachricht nach gelesen/ verschieben"
+    )
+    p_quittieren.add_argument("datei", help="Dateiname der Nachricht")
+    p_quittieren.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_quittieren.set_defaults(func=cmd_postfach_quittieren)
+
+    p_frage = befehle.add_parser("frage", help="Fragen an die Projektleitung melden")
+    frage_befehle = p_frage.add_subparsers(dest="frage_befehl", required=True)
+    p_melden = frage_befehle.add_parser("melden", help="Offene Fragen dem Master melden")
+    p_melden.add_argument(
+        "--aufgabe", required=True, help="Aufgaben-Kennung (z. B. a57-fragen-kanal)"
+    )
+    p_melden.add_argument(
+        "--an", help="Master-Session-ID (Default: PM-Session „Master“)"
+    )
+    p_melden.add_argument("--text", default="", help="Kurzfassung für die Meldung")
+    p_melden.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_melden.set_defaults(func=cmd_frage_melden)
+
+    p_uebergabe = befehle.add_parser("uebergabe", help="Übergabe an die nächste Session")
+    uebergabe_befehle = p_uebergabe.add_subparsers(dest="uebergabe_befehl", required=True)
+    p_schreiben = uebergabe_befehle.add_parser(
+        "schreiben", help="Übergabe-Abschnitt in der Aufgabe aktualisieren"
+    )
+    p_schreiben.add_argument("aufgabe", help="Aufgaben-Datei oder Kennung (z. B. A48)")
+    p_schreiben.add_argument("--stand", help="Pflichtfeld: Stand")
+    p_schreiben.add_argument("--naechster-schritt", help="Pflichtfeld: Nächster Schritt")
+    p_schreiben.add_argument("--offene-fragen", help="Pflichtfeld: Offene Fragen")
+    p_schreiben.add_argument("--belege", help="Pflichtfeld: Belege")
+    p_schreiben.set_defaults(func=cmd_uebergabe_schreiben)
+
+    # --- A54: Master-Worker-Protokoll ---
+    p_arbeitsstatus = befehle.add_parser(
+        "arbeitsstatus", help="Arbeitsstatus und Tätigkeit einer Session setzen"
+    )
+    p_arbeitsstatus.add_argument(
+        "--status", required=True, help=f"Arbeitsstatus {ARBEITSSTATUS_WERTE}"
+    )
+    p_arbeitsstatus.add_argument("--taetigkeit", help="Kurzbeschreibung der Tätigkeit")
+    p_arbeitsstatus.add_argument(
+        "--session", help="Session-ID (Default: OPENCODE_SESSION_ID)"
+    )
+    p_arbeitsstatus.set_defaults(func=cmd_arbeitsstatus)
+
+    p_push = befehle.add_parser("push", help="Worker-Session nativ anstoßen (A54)")
+    p_push.add_argument("session_id", help="Session-ID des Workers")
+    p_push.add_argument("--text", required=True, help="Nachricht an den Worker")
+    p_push.add_argument(
+        "--warten", action="store_true", help="Auf das Ende warten (Exit-Code übernehmen)"
+    )
+    p_push.set_defaults(func=cmd_push)
+
+    p_wache = befehle.add_parser(
+        "wache", help="Auffälligkeiten der Sessions melden (A54)"
+    )
+    p_wache.add_argument(
+        "--frist",
+        type=int,
+        default=600,
+        help="Statusfrist in Sekunden (Default: 600)",
+    )
+    p_wache.add_argument(
+        "--ttl", type=int, default=None, help="TTL für Sperren (Default: Sperr-TTL)"
+    )
+    p_wache.set_defaults(func=cmd_wache)
+
+    p_eskaliere = befehle.add_parser(
+        "eskaliere", help="Eskalationsstufe für eine Session ausführen (A54)"
+    )
+    p_eskaliere.add_argument("session_id", help="Session-ID des Workers")
+    p_eskaliere.add_argument(
+        "--stufe",
+        type=int,
+        required=True,
+        help="1 = Push, 2 = Unterbrechung, 3 = Telegram",
+    )
+    p_eskaliere.add_argument("--text", default="", help="Text für Push/Telegram")
+    p_eskaliere.set_defaults(func=cmd_eskaliere)
+
+    p_automation = befehle.add_parser(
+        "automation", help="Kanalprüfung-Automation verwalten (A54)"
+    )
+    automation_befehle = p_automation.add_subparsers(
+        dest="automation_befehl", required=True
+    )
+    p_auto_ein = automation_befehle.add_parser(
+        "einrichten", help="Kanalprüfung idempotent anlegen"
+    )
+    p_auto_ein.add_argument(
+        "--session", help="Session-ID (Default: OPENCODE_SESSION_ID)"
+    )
+    p_auto_ein.add_argument(
+        "--name", default=None, help="Automation-Name (Default: kanalpruefung:<ID>)"
+    )
+    p_auto_ein.set_defaults(func=cmd_automation)
+    p_auto_aus = automation_befehle.add_parser(
+        "entfernen", help="Kanalprüfung pausieren"
+    )
+    p_auto_aus.add_argument(
+        "--session", help="Session-ID (Default: OPENCODE_SESSION_ID)"
+    )
+    p_auto_aus.add_argument(
+        "--name", default=None, help="Automation-Name (Default: kanalpruefung:<ID>)"
+    )
+    p_auto_aus.set_defaults(func=cmd_automation)
+    p_auto_wache = automation_befehle.add_parser(
+        "wache", help="Wache-Automation der Master-Session idempotent anlegen"
+    )
+    p_auto_wache.set_defaults(func=cmd_automation)
 
     return parser
 

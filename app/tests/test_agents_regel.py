@@ -66,6 +66,32 @@ def test_t10b_beide_regel_dateien_sind_identisch():
     )
 
 
+def test_p6_fragen_kanal_regel_ist_vollstaendig():
+    """A57/AK-7: Fragen-Kanal-Regel in beiden Dateien, byte-identisch."""
+    abschnitte = {}
+    for datei in (QUELLE, SPIEGEL):
+        text = datei.read_text(encoding="utf-8")
+        abschnitte[datei] = _abschnitt(text, "Fragen-Kanal (Fragen an die Projektleitung)")
+
+    assert abschnitte[QUELLE] == abschnitte[SPIEGEL]
+    for stelle in (
+        "# Fragen an die Projektleitung",
+        "Q1",
+        "Q2",
+        "Default-Annahme",
+        "Antwort (Mensch",
+        "Nachtrag (Mensch",
+        "Q<N>",
+        "Verarbeitet (Worker",
+        "Nicht warten",
+        "frage melden",
+        "art: frage",
+        "Fragen offen:",
+        "#/detail/",
+    ):
+        assert stelle in abschnitte[QUELLE], f"{stelle} fehlt in der Fragen-Kanal-Regel"
+
+
 def test_t10c_kein_plugin_und_kein_zweiter_regelblock():
     """E1: kein OpenCode-Plugin, kein englischer ``## graphify``-Block."""
     for datei in (QUELLE, SPIEGEL):

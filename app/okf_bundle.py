@@ -19,6 +19,9 @@ import yaml
 BUNDLE_ROOT = os.environ.get("BUNDLE_ROOT", "/content/pmTool/wissen")
 
 RESERVIERTE_DATEIEN = frozenset({"index.md", "log.md", "features.md"})
+# A58: Alles unterhalb eines ``archiv``-Ordners ist schreibgeschützt (sichtbar
+# in den Listen, aber nie Ziel eines Schreibwegs).
+ARCHIV_ORDNER = "archiv"
 
 # Neutrale Fehlermeldungen; OS-Meldungen dürfen nie durchgereicht werden,
 # weil sie absolute Pfade und Systemdetails enthalten (overview.py).
@@ -77,16 +80,55 @@ def resolve_path(rel: str | os.PathLike[str]) -> Path:
     return ziel
 
 
+def _bundle_relativ(pfad: str | os.PathLike[str]) -> Path | None:
+    """Bundle-relative Form eines Pfads; ``None`` außerhalb des Bundles.
+
+    Absolute Pfade (etwa das Ergebnis von :func:`resolve_path`) werden gegen die
+    Bundle-Wurzel gekürzt; relative Pfade gelten bereits als bundle-relativ.
+    """
+    rel = Path(str(pfad))
+    if not rel.is_absolute():
+        return rel
+    try:
+        return rel.relative_to(_wurzel())
+    except ValueError:
+        return None
+
+
+def ist_archiv(pfad: str | os.PathLike[str]) -> bool:
+    """Liegt der Pfad in einem ``archiv``-Ordner des Bundles?
+
+    Maßgeblich ist jeder Verzeichnisanteil des bundle-relativen Pfads, damit
+    ``entscheidungen/archiv/log-2026-11.md`` genauso greift wie ``archiv/…``.
+    Der Vergleich ist unabhängig von der Schreibweise, damit ``Archiv/`` und
+    ``ARCHIV/`` ebenfalls schreibgeschützt sind. Der Dateiname zählt nicht —
+    ``archiv.md`` ist eine normale Datei. Pfade außerhalb des Bundles haben
+    kein Archiv (``False``).
+    """
+    rel = _bundle_relativ(pfad)
+    if rel is None:
+        return False
+    return any(teil.casefold() == ARCHIV_ORDNER.casefold() for teil in rel.parts[:-1])
+
+
 def ist_reserviert(pfad: str | os.PathLike[str]) -> bool:
-    """Reservierte KI-Dateien (``index.md``, ``log.md``, ``features.md``)."""
-    return Path(str(pfad)).name in RESERVIERTE_DATEIEN
+    """Schreibgeschützte KI-Dateien: reservierte Namen und der Archivordner.
+
+    Namensbasiert sind ``index.md``, ``log.md`` und ``features.md``; ergänzend
+    sperrt :func:`ist_archiv` jeden Pfad unterhalb eines ``archiv``-Ordners
+    (A58). Lesende Wege wie :func:`scan` filtern weiterhin nur namensbasiert,
+    damit Archivdateien sichtbar bleiben.
+    """
+    return Path(str(pfad)).name in RESERVIERTE_DATEIEN or ist_archiv(pfad)
 
 
 def _pruefe_schreibziel(pfad: str | os.PathLike[str]) -> Path:
     """Löst den Pfad auf und weist ungeeignete Ziele vor jedem Zugriff ab.
 
-    Zulässig sind ausschließlich ``.md``-Ziele; reservierte Dateien sind
-    schreibgeschützt und Verzeichnisse sind nie ein Schreibziel.
+    Zulässig sind ausschließlich ``.md``-Ziele; reservierte Dateien und alles
+    unterhalb eines ``archiv``-Ordners sind schreibgeschützt (A58), und
+    Verzeichnisse sind nie ein Schreibziel. Geprüft werden die Pfadform und das
+    aufgelöste Ziel — so greift der Schutz auch über einen Symlink.
     """
     ziel = resolve_path(pfad)
     if ist_reserviert(pfad) or ist_reserviert(ziel):
@@ -303,14 +345,18 @@ def schreiben(pfad: str | os.PathLike[str], inhalt: str) -> Path:
 
 
 def scan() -> list[str]:
-    """Alle ``.md``-Dateien des Bundles außer reservierten, als relative Pfade."""
+    """Alle ``.md``-Dateien des Bundles außer namensbasiert reservierten.
+
+    Archivdateien bleiben sichtbar (A58): :func:`ist_archiv` sperrt nur
+    Schreibwege, nicht die Übersicht.
+    """
     wurzel = _wurzel()
     ergebnis: list[str] = []
     for treffer in sorted(wurzel.rglob("*.md")):
         if not treffer.is_file():
             continue
         rel = treffer.relative_to(wurzel).as_posix()
-        if ist_reserviert(rel) or treffer.name.startswith(".tmp-"):
+        if treffer.name in RESERVIERTE_DATEIEN or treffer.name.startswith(".tmp-"):
             continue
         try:
             resolve_path(rel)

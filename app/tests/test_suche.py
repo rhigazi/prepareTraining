@@ -40,7 +40,7 @@ SUCH_EINTRAEGE = [
     {
         "path": "aufgaben/a23-feature-liste.md",
         "titel": "A23: Feature-Liste",
-        "typ": "Aufgabe",
+        "typ": "Task",
         "status": "In Arbeit",
         "owner": "ai",
         "zuletzt_geaendert": "2026-11-14T10:00:00",
@@ -49,7 +49,7 @@ SUCH_EINTRAEGE = [
     {
         "path": "aufgaben/a11-liste.md",
         "titel": "A11: Listenansicht",
-        "typ": "Aufgabe",
+        "typ": "Task",
         "status": "Klarung",
         "owner": "mensch",
         "hinweis": "pausiert",
@@ -59,7 +59,7 @@ SUCH_EINTRAEGE = [
     {
         "path": "aufgaben/suche.md",
         "titel": "Suche",
-        "typ": "Aufgabe",
+        "typ": "Task",
         "status": "Offen",
         "owner": None,
         "zuletzt_geaendert": "2026-11-12T10:00:00",
@@ -102,7 +102,7 @@ DOM_EINTRAEGE = [
     {
         "path": "aufgaben/a20.md",
         "titel": "A20",
-        "typ": "Aufgabe",
+        "typ": "Task",
         "status": "Klarung",
         "owner": "mensch",
         "zuletzt_geaendert": "2026-11-14T10:00:00",
@@ -110,7 +110,7 @@ DOM_EINTRAEGE = [
     {
         "path": "aufgaben/a21.md",
         "titel": "A21",
-        "typ": "Aufgabe",
+        "typ": "Task",
         "status": "In Arbeit",
         "owner": "ai",
         "zuletzt_geaendert": "2026-11-13T10:00:00",
@@ -118,7 +118,7 @@ DOM_EINTRAEGE = [
     {
         "path": "aufgaben/b1.md",
         "titel": "B1",
-        "typ": "Aufgabe",
+        "typ": "Task",
         "status": "Klarung",
         "owner": "ai",
         "zuletzt_geaendert": "2026-11-12T10:00:00",
@@ -378,11 +378,14 @@ return {
 
 
 def test_t4_liste_js_nutzt_nur_bekannte_endpunkte():
-    # N1: kein neuer Server-Endpunkt.
+    # N1: kein neuer Server-Endpunkt; A60 P5 nutzt den bestehenden /api/file-Weg,
+    # A62 P5 den bestehenden Menschen-Kanal /api/meta.
     assert set(re.findall(r"/api/[a-z_-]+", lies(LISTE_JS))) == {
         "/api/overview",
+        "/api/file",
         "/api/aufgaben",
         "/api/wellen",
+        "/api/meta",
     }
 
 
@@ -674,12 +677,13 @@ return {
 """,
         antwort(DOM_EINTRAEGE),
     )
+    aufgaben = [eintrag["path"] for eintrag in DOM_EINTRAEGE if eintrag["typ"] == "Task"]
     assert ergebnis["nachSuche"] == ["aufgaben/a20.md", "aufgaben/a21.md"]
-    assert ergebnis["nachLeeren"] == [eintrag["path"] for eintrag in DOM_EINTRAEGE]
+    assert ergebnis["nachLeeren"] == aufgaben
     assert ergebnis["status"] == ""
     assert ergebnis["owner"] == ""
     assert ergebnis["suche"] == ""
-    assert ergebnis["nachReset"] == [eintrag["path"] for eintrag in DOM_EINTRAEGE]
+    assert ergebnis["nachReset"] == aufgaben
     assert ergebnis["aufrufe"] == 1
 
 
@@ -751,8 +755,8 @@ return {
         antwort(DOM_EINTRAEGE),
     )
     assert ergebnis["tabelle"] == ["aufgaben/a20.md", "aufgaben/a21.md"]
-    assert ergebnis["zuletzt"] == [eintrag["path"] for eintrag in DOM_EINTRAEGE]
-    assert ergebnis["klarung"] == ["A20", "B1", "W1"]
+    assert ergebnis["zuletzt"] == ["aufgaben/a20.md", "aufgaben/a21.md", "aufgaben/b1.md"]
+    assert ergebnis["klarung"] == ["A20", "B1"]
 
 
 # --- E. Robustheit und XSS ------------------------------------------------
@@ -787,8 +791,20 @@ return {{
 @ohne_node
 def test_t22_xss_payload_als_daten_wird_als_text_gerendert():
     daten = [
-        {"path": "aufgaben/xss.md", "titel": HTML_PAYLOAD, "status": "Offen", "owner": "ai"},
-        {"path": "aufgaben/sauber.md", "titel": "Sauber", "status": "Offen", "owner": "ai"},
+        {
+            "path": "aufgaben/xss.md",
+            "titel": HTML_PAYLOAD,
+            "typ": "Task",
+            "status": "Offen",
+            "owner": "ai",
+        },
+        {
+            "path": "aufgaben/sauber.md",
+            "titel": "Sauber",
+            "typ": "Task",
+            "status": "Offen",
+            "owner": "ai",
+        },
     ]
     ergebnis = dom(
         r"""

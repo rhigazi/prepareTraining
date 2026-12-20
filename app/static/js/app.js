@@ -131,7 +131,18 @@ registriereAnsicht("projekt", ladeProjektAnsicht);
 // Sessions (A49): Navigation und Ansicht entstehen per JS (index.html bleibt).
 registriereAnsicht("sessions", ladeSessionsAnsicht);
 
+const INTERAKTIVE_ZIELE = "a, button, input, label, select, textarea";
+
+/**
+ * Klicks auf interaktive Elemente innerhalb einer Zeile (Checkbox, Knöpfe,
+ * Links — A62) lösen keine Detail-Navigation aus; der Titel/Zeileninhalt schon.
+ */
+export function istInteraktivesZiel(ziel) {
+  return Boolean(ziel?.closest?.(INTERAKTIVE_ZIELE));
+}
+
 function oeffneDetail(event) {
+  if (istInteraktivesZiel(event.target)) return;
   const zeile = event.target.closest?.("tr[data-path]");
   if (!zeile) return;
 

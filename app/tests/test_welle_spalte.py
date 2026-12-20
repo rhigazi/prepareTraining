@@ -278,10 +278,10 @@ return {
     )
 
     assert ergebnis["kopf"] == SPALTEN_FUENF
+    # A64: Die Übersicht zeigt nur Aufgaben; die Welle liefert weiterhin den Titel.
     assert [zeile["path"] for zeile in ergebnis["zeilen"]] == [
         "aufgaben/a1.md",
         "aufgaben/a2.md",
-        WELLE_2,
     ]
     for zellen in ergebnis["texte"]:
         assert len(zellen) == 5
@@ -854,13 +854,20 @@ def test_t20_grenzen_ohne_backend_und_markup_aenderung():
 
     liste = lies(LISTE_JS)
     assert "welleSpalte" in liste
-    # Kein neuer Endpunkt, keine neue Abhängigkeit.
+    # Kein neuer Endpunkt, keine neue Abhängigkeit (A60 P5 nutzt /api/file,
+    # A62 P5 den bestehenden /api/meta-Weg).
     assert set(re.findall(r"/api/[a-z_-]+", liste)) == {
         "/api/overview",
+        "/api/file",
         "/api/aufgaben",
         "/api/wellen",
+        "/api/meta",
     }
-    assert "import " not in liste.replace('import { getJson } from "./api.js";', "")
+    # A62: status_aktionen.js ist ein eigenes Modul im Bundle, keine neue Abhängigkeit.
+    ohne_import = re.sub(
+        r'import \{[^}]+\} from "\./(?:api|status_aktionen)\.js";', "", liste
+    )
+    assert "import " not in ohne_import
 
 
 _KOPF_LITERAL = re.compile(r'\["Titel"(?:,\s*"[^"]*")*\]')

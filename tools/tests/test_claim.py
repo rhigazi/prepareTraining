@@ -259,10 +259,31 @@ def test_t5_abgelaufene_ttl_toter_halter_wird_uebernommen(bundle):
     assert _claim("a") == session.EXIT_OK
 
     assert _lies_sperre(bundle, "a")["halter"] == "abc"
-    assert any("übernommen" in zeile for zeile in _logzeilen(bundle))
+    # Seit A50-F7 sammelt der vorgeschaltete Abgleich die Sperre der toten
+    # Session ein (Log „Sperre freigegeben“); der Claim legt sie danach frisch an.
+    assert any("Sperre freigegeben: a" in zeile for zeile in _logzeilen(bundle))
     assert "aufgabe:a" in session.lade_registry("abc")["sperren"]
     # H3: keine Geister-Sperre beim toten alten Halter (Registry ist aufgeräumt).
     assert session.lade_registry("xyz") == {}
+
+
+def test_t5b_verwaiste_sperre_ohne_registry_wird_uebernommen(bundle):
+    """Ohne Registry-Eintrag findet der Abgleich nichts; der Claim übernimmt mit Log."""
+    _registriere(bundle, "abc")
+    _aufgabe(bundle, "a", ["definitions/x.py"])
+    _schreibe_sperre(
+        bundle,
+        "a",
+        halter="xyz",
+        erneuert=JETZT - timedelta(hours=1),
+        ttl_sekunden=60,
+        dateien=["definitions/x.py"],
+    )
+
+    assert _claim("a") == session.EXIT_OK
+
+    assert _lies_sperre(bundle, "a")["halter"] == "abc"
+    assert any("übernommen" in zeile for zeile in _logzeilen(bundle))
 
 
 # --- T6: Datei-Überschneidung ----------------------------------------------
@@ -392,10 +413,17 @@ def test_t10_scan_und_gitignore(bundle, monkeypatch):
         ),
         None,
     )
-    if repo is None:
+    if repo is None or subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--git-dir"],
+        check=False,
+        capture_output=True,
+        text=True,
+    ).returncode != 0:
         # setup.sh verteilt die Sperr-Muster (noch) nicht in Zielprojekte;
-        # geprüft wird die .gitignore des Quell-Repos (wie bei A45).
-        pytest.skip("Sperr-Muster nicht in dieser .gitignore")
+        # geprüft wird die .gitignore des Quell-Repos (wie bei A45). Ohne
+        # Git-Metadaten (z. B. frisch installiertes tmp-Ziel) ist check-ignore
+        # nicht aussagekräftig.
+        pytest.skip("kein Git-Repository mit Sperr-Muster")
 
     def ignoriert(pfad):
         ergebnis = subprocess.run(
@@ -623,7 +651,10 @@ def test_claim_raeumt_vor_der_sperrpruefung_auf(bundle, monkeypatch):
 
     assert _claim("a") == session.EXIT_OK
 
-    assert aufrufe == ["aufraeumen", "sperrpruefung", "sperre"]
+    # A51/P2: Nach der Aufgaben-Sperre folgen die Datei-Sperren der Aufgabe.
+    # Die Reihenfolge „Abgleich → Sperrprüfung → Anlage“ gilt für die
+    # Aufgaben-Sperre und bleibt der Anfang der Aufrufliste.
+    assert aufrufe[:3] == ["aufraeumen", "sperrpruefung", "sperre"]
 
 
 def test_claim_ohne_session_id_raeumt_nicht_auf(bundle, monkeypatch, capsys):

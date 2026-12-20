@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from dom_helfer import node_ausfuehren, ohne_node
+from dom_helfer import MINI_DOM, node_ausfuehren, ohne_node
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 INDEX = STATIC_DIR / "index.html"
@@ -314,3 +314,170 @@ def test_a33_t16_meldungen_bleiben_kontextspezifisch(datei, meldung):
     assert meldung in quelle
     assert "Format" not in lies(API_JS)
     assert "konnte nicht geladen werden" not in lies(API_JS)
+
+
+# --- A62-P2: Leiser POST-Helfer -------------------------------------------
+
+FETCH_STAB = r"""
+const fehler = document.createElement("div");
+fehler.id = "fehler";
+fehler.hidden = true;
+const meldung = document.createElement("div");
+meldung.id = "meldung";
+meldung.hidden = true;
+
+const antworte = (status, koerper) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: { get: () => "application/json" },
+  text: async () => JSON.stringify(koerper ?? null),
+});
+"""
+
+
+def api_lauf(ablauf: str) -> dict:
+    skript = (
+        MINI_DOM
+        + FETCH_STAB
+        + f"\nimport * as api from {json.dumps(API_JS.as_uri())};\n"
+        + "const ergebnis = await (async () => {\n"
+        + ablauf
+        + "\n})();\n"
+        + "console.log(JSON.stringify(ergebnis));\n"
+    )
+    return node_ausfuehren(skript)
+
+
+def test_p2_t1_post_json_leise_exportiert():
+    js = lies(API_JS)
+    assert re.search(r"export\s+async\s+function\s+postJsonLeise\b", js)
+    assert re.search(r"export\s+async\s+function\s+postJson\b", js)
+
+
+@ohne_node
+def test_p2_t1_post_json_bleibt_post_mit_json():
+    ergebnis = api_lauf(
+        """
+const aufrufe = [];
+globalThis.fetch = async (pfad, optionen = {}) => {
+  aufrufe.push({
+    pfad: String(pfad),
+    methode: optionen.method,
+    typ: optionen.headers?.["Content-Type"],
+    accept: optionen.headers?.Accept,
+    body: optionen.body,
+  });
+  return antworte(200, { ok: true });
+};
+const antwort = await api.postJson("/api/meta", { path: "a1.md", status: "Offen" });
+return { aufrufe, antwort };
+"""
+    )
+    assert ergebnis["aufrufe"] == [
+        {
+            "pfad": "/api/meta",
+            "methode": "POST",
+            "typ": "application/json",
+            "accept": "application/json",
+            "body": json.dumps(
+                {"path": "a1.md", "status": "Offen"},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ),
+        }
+    ]
+    assert ergebnis["antwort"] == {"ok": True}
+
+
+@ohne_node
+@pytest.mark.parametrize("status", [403, 409])
+def test_p2_t2_post_json_leise_laesst_fehlerband_unberuehrt(status):
+    ergebnis = api_lauf(
+        f"""
+globalThis.fetch = async () => antworte({status}, {{ error: "Geht nicht." }});
+const antwort = await api.postJsonLeise("/api/meta", {{ path: "a1.md", status: "Offen" }});
+return {{
+  antwort,
+  fehlerText: document.getElementById("fehler").textContent,
+  fehlerSichtbar: document.getElementById("fehler").hidden === false,
+}};
+"""
+    )
+    assert ergebnis["antwort"] is None
+    assert ergebnis["fehlerText"] == ""
+    assert ergebnis["fehlerSichtbar"] is False
+
+
+@ohne_node
+def test_p2_t2_post_json_leise_laesst_fehlerband_bei_netzwerkfehler_unberuehrt():
+    ergebnis = api_lauf(
+        """
+globalThis.fetch = async () => {
+  throw new Error("kaputt");
+};
+const antwort = await api.postJsonLeise("/api/meta", { path: "a1.md", status: "Offen" });
+return {
+  antwort,
+  fehlerText: document.getElementById("fehler").textContent,
+  fehlerSichtbar: document.getElementById("fehler").hidden === false,
+};
+"""
+    )
+    assert ergebnis["antwort"] is None
+    assert ergebnis["fehlerText"] == ""
+    assert ergebnis["fehlerSichtbar"] is False
+
+
+@ohne_node
+def test_p2_t2_post_json_leise_liefert_json_bei_erfolg():
+    ergebnis = api_lauf(
+        """
+const aufrufe = [];
+globalThis.fetch = async (pfad, optionen = {}) => {
+  aufrufe.push({ pfad: String(pfad), methode: optionen.method, body: optionen.body });
+  return antworte(200, { ok: true, path: "aufgaben/a1.md" });
+};
+const antwort = await api.postJsonLeise("/api/meta", {
+  path: "aufgaben/a1.md",
+  status: "Offen",
+});
+return {
+  antwort,
+  aufrufe,
+  fehlerText: document.getElementById("fehler").textContent,
+  fehlerSichtbar: document.getElementById("fehler").hidden === false,
+};
+"""
+    )
+    assert ergebnis["antwort"] == {"ok": True, "path": "aufgaben/a1.md"}
+    assert ergebnis["aufrufe"] == [
+        {
+            "pfad": "/api/meta",
+            "methode": "POST",
+            "body": json.dumps(
+                {"path": "aufgaben/a1.md", "status": "Offen"},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ),
+        }
+    ]
+    assert ergebnis["fehlerText"] == ""
+    assert ergebnis["fehlerSichtbar"] is False
+
+
+@ohne_node
+def test_p2_t2_post_json_meldet_fehler_weiterhin():
+    ergebnis = api_lauf(
+        """
+globalThis.fetch = async () => antworte(403, { error: "Schreibgeschützt." });
+const antwort = await api.postJson("/api/meta", { path: "a1.md", status: "Offen" });
+return {
+  antwort,
+  fehlerText: document.getElementById("fehler").textContent,
+  fehlerSichtbar: document.getElementById("fehler").hidden === false,
+};
+"""
+    )
+    assert ergebnis["antwort"] is None
+    assert ergebnis["fehlerText"] == "Schreibgeschützt."
+    assert ergebnis["fehlerSichtbar"] is True

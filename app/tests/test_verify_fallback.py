@@ -202,3 +202,29 @@ def test_t5_test_suite_rot_ist_bad(projekt):
     block = _abschnitt7(ergebnis.stdout)
     assert ergebnis.returncode == 1
     assert "✗ App-Test-Suite fehlgeschlagen" in block
+
+
+# --- T20: docs/agents fehlt = Warnung (A59) --------------------------------
+
+
+def _warnungen(ausgabe: str) -> list[str]:
+    """Zeilen mit ``!``-Marker (Warnung ohne Befund)."""
+    return [zeile.strip() for zeile in ausgabe.splitlines() if zeile.strip().startswith("!")]
+
+
+def test_t20_fehlende_docs_agents_ist_warnung(projekt):
+    """Regel-Details unter ``docs/agents/`` sind optional: Warnung, Exit 0."""
+    ziel = _projekt(projekt, "definitions")
+    assert not (ziel / "docs" / "agents").exists()
+
+    ergebnis = _verify(ziel)
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    assert any("docs/agents" in zeile for zeile in _warnungen(ergebnis.stdout)), (
+        "fehlendes docs/agents/ wird nicht als Warnung gemeldet"
+    )
+    assert not [
+        zeile
+        for zeile in ergebnis.stdout.splitlines()
+        if zeile.strip().startswith("✗") and "docs/agents" in zeile
+    ], "fehlendes docs/agents/ darf kein Befund (✗) sein"

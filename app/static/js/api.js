@@ -70,8 +70,11 @@ async function leseAntwort(antwort) {
 /**
  * Führt einen Request aus und meldet Fehler einheitlich im Fehlerbereich.
  * Gibt bei jedem Fehler `null` zurück, damit Aufrufer ohne try/catch auskommen.
+ * Mit `still = true` bleibt das globale Fehlerband unberührt — so meldet eine
+ * Ansicht unlesbare Teile nur lokal (A58).
  */
-async function anfrage(pfad, optionen = {}) {
+async function anfrage(pfad, optionen = {}, still = false) {
+  const melde = still ? () => {} : zeigeFehler;
   let antwort;
   try {
     antwort = await fetch(pfad, {
@@ -80,13 +83,13 @@ async function anfrage(pfad, optionen = {}) {
     });
   } catch (fehler) {
     if (fehler?.name === "TimeoutError") {
-      zeigeFehler(
+      melde(
         `Zeitüberschreitung: Der Server hat nicht innerhalb von ${
           ZEITUEBERSCHREITUNG_MS / 1000
         } Sekunden geantwortet.`,
       );
     } else {
-      zeigeFehler(`Netzwerkfehler: Server nicht erreichbar (${fehler?.message ?? "unbekannter Fehler"}).`);
+      melde(`Netzwerkfehler: Server nicht erreichbar (${fehler?.message ?? "unbekannter Fehler"}).`);
     }
     return null;
   }
@@ -98,33 +101,49 @@ async function anfrage(pfad, optionen = {}) {
       daten && typeof daten.error === "string" && daten.error
         ? daten.error
         : `Serverfehler (HTTP ${antwort.status}).`;
-    zeigeFehler(meldung);
+    melde(meldung);
     return null;
   }
 
   if (!gelesen) {
-    zeigeFehler("Antwort des Servers konnte nicht gelesen werden.");
+    melde("Antwort des Servers konnte nicht gelesen werden.");
     return null;
   }
 
   return daten;
 }
 
+const GET_OPTIONEN = {
+  method: "GET",
+  headers: { Accept: "application/json" },
+  cache: "no-store",
+};
+
 export async function getJson(pfad) {
-  return anfrage(pfad, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
+  return anfrage(pfad, GET_OPTIONEN);
 }
 
-export async function postJson(pfad, daten = {}) {
-  return anfrage(pfad, {
+/** Wie :func:`getJson`, meldet Fehler aber nicht im globalen Fehlerbereich. */
+export async function getJsonLeise(pfad) {
+  return anfrage(pfad, GET_OPTIONEN, true);
+}
+
+function postOptionen(daten) {
+  return {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
     },
     body: JSON.stringify(daten),
-  });
+  };
+}
+
+export async function postJson(pfad, daten = {}) {
+  return anfrage(pfad, postOptionen(daten));
+}
+
+/** Wie :func:`postJson`, meldet Fehler aber nicht im globalen Fehlerbereich. */
+export async function postJsonLeise(pfad, daten = {}) {
+  return anfrage(pfad, postOptionen(daten), true);
 }

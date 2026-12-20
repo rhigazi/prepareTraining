@@ -332,3 +332,56 @@ def test_t14b_mehrere_fehlende_dateien_vollstaendig_gelistet(ziel, fehlend):
         f"OKF-Wissensgerüst unvollständig ({len(fehlend)} von 8 Pflichtdateien fehlen): "
         + ", ".join(fehlend)
     ) in ergebnis.stdout
+
+
+# --- T15–T17: Regel-Details der 3-Schichten-Struktur (A59) ----------------
+
+DOCS_AGENTS = (
+    "aufgaben-lebenszyklus.md",
+    "tagesstart-sessions.md",
+    "wissen-und-code-navigation.md",
+    "okf-pflege.md",
+    "verteilung-und-spiegel.md",
+)
+
+
+@pytest.mark.parametrize("name", DOCS_AGENTS)
+def test_t15_docs_agents_verteilt(installation, name):
+    ziel, _ = installation
+    quelle = DEFINITIONS / "docs" / "agents" / name
+    assert quelle.is_file(), f"{quelle} fehlt (SOT der Regel-Details)"
+
+    kopie = ziel / "docs" / "agents" / name
+
+    assert kopie.is_file(), f"docs/agents/{name} fehlt nach der Installation"
+    assert kopie.read_bytes() == quelle.read_bytes()
+
+
+def test_t16_app_agents_verteilt(installation):
+    ziel, _ = installation
+    quelle = DEFINITIONS / "app" / "AGENTS.md"
+    assert quelle.is_file(), f"{quelle} fehlt (SOT der App-Scope-Regeln)"
+
+    kopie = ziel / "app" / "AGENTS.md"
+
+    assert kopie.is_file(), "app/AGENTS.md fehlt nach der Installation"
+    assert kopie.read_bytes() == quelle.read_bytes()
+
+
+def test_t17_docs_agents_bestandsschutz(ziel):
+    quelle = DEFINITIONS / "docs" / "agents" / "aufgaben-lebenszyklus.md"
+    assert quelle.is_file(), f"{quelle} fehlt (SOT der Regel-Details)"
+
+    datei = ziel / "docs" / "agents" / "aufgaben-lebenszyklus.md"
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text("# Eigene Regel-Details\n\nMARKER-5901\n", encoding="utf-8")
+
+    ohne_force = _setup(ziel)
+
+    assert ohne_force.returncode == 0, ohne_force.stderr
+    assert "MARKER-5901" in datei.read_text(encoding="utf-8")
+
+    mit_force = _setup(ziel, "--force")
+
+    assert mit_force.returncode == 0, mit_force.stderr
+    assert datei.read_bytes() == quelle.read_bytes()

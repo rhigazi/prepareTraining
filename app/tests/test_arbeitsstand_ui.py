@@ -533,10 +533,9 @@ return {
         antworten,
     )
 
+    # A64: Die Übersicht zeigt nur Aufgaben; Welle und Playbook fehlen dort.
     assert [(zeile["path"], len(zeile["arbeitsstaende"])) for zeile in ergebnis["uebersicht"]] == [
         ("aufgaben/a30-arbeit.md", 1),
-        ("wellen/w1.md", 0),
-        ("projekt/phasen.md", 0),
     ]
     # Kein Duplikat beim erneuten Laden.
     assert ergebnis["anzahlVorher"] == 1

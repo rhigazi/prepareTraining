@@ -242,6 +242,32 @@ tr.klarung {
   background: #fff6d6;
 }
 
+/* A62: Mehrfachauswahl in der Übersicht. */
+.auswahl-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 var(--abstand);
+  padding: 0.5rem var(--abstand);
+  background: var(--farbe-fläche);
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: var(--radius);
+}
+
+.auswahl-anzahl {
+  font-weight: 600;
+}
+
+.auswahl-status {
+  min-width: 6.5rem;
+}
+
+input.auswahl {
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
 tbody tr.klickbar {
   cursor: pointer;
 }
@@ -267,6 +293,13 @@ tbody tr.klickbar:hover {
 .status--geschlossen {
   background: #e4e7eb;
   color: var(--farbe-text-schwach);
+}
+
+/* A55: technische Session-ID als kleiner Zusatz neben dem Anzeigenamen. */
+.session-id {
+  font-size: 0.8rem;
+  color: var(--farbe-text-schwach);
+  word-break: break-all;
 }
 
 .leer {
@@ -304,6 +337,89 @@ tbody tr.klickbar:hover {
 .liste a:hover,
 .liste button.liste-eintrag:hover {
   background: var(--farbe-akzent-hell);
+}
+
+/* A60 P5: kompakter, lesender Tagesplan-Block in der Übersicht. */
+.tagesplan-liste li {
+  padding: 0.45rem var(--abstand);
+}
+
+.tagesplan-link {
+  margin: 0.5rem 0 0;
+}
+
+.tagesplan-link a {
+  color: var(--farbe-akzent);
+}
+
+/* A61: automatisch erzeugtes Abhängigkeitsdiagramm (SVG, ohne Abhängigkeit). */
+.tagesplan-diagramm {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+.tagesplan-diagramm-titel {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  color: var(--farbe-text-schwach);
+}
+.tagesplan-diagramm-svg {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+}
+.tagesplan-knoten rect {
+  fill: var(--farbe-fläche);
+  stroke: var(--farbe-rahmen);
+  stroke-width: 1.5;
+}
+.tagesplan-knoten text {
+  fill: var(--farbe-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+.tagesplan-knoten--erledigt rect {
+  fill: var(--farbe-erfolg-hell);
+  stroke: var(--farbe-erfolg);
+}
+.tagesplan-knoten--laeuft rect {
+  fill: var(--farbe-akzent-hell);
+  stroke: var(--farbe-akzent);
+}
+.tagesplan-knoten--blockiert rect {
+  fill: var(--farbe-fehler-hell);
+  stroke: var(--farbe-fehler);
+}
+.tagesplan-knoten--wartet rect {
+  fill: #fff8e1;
+  stroke: #b26a00;
+}
+.tagesplan-knoten--naechster rect {
+  stroke-width: 3;
+}
+.tagesplan-kante {
+  fill: none;
+  stroke: var(--farbe-rahmen);
+  stroke-width: 1.5;
+}
+.tagesplan-kante--abhaengig {
+  stroke: var(--farbe-text-schwach);
+}
+.tagesplan-kante--parallel {
+  stroke: #7e57c2;
+  stroke-dasharray: 6 4;
+}
+.tagesplan-pfeil {
+  fill: var(--farbe-text-schwach);
+}
+/* A58: eingeklappte Archivmonate folgen mit Abstand der aktiven Liste. */
+.archiv-monat {
+  margin-top: var(--abstand);
+}
+
+.archiv-monat > summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
 }
 
 .formular {

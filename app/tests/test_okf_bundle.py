@@ -275,6 +275,92 @@ def test_t12_reserviert(bundle, pfad, erwartet):
     assert okf_bundle.ist_reserviert(pfad) is erwartet
 
 
+# --- A58-Nachlauf: Archivordner ist schreibgeschützt ----------------------
+
+ARCHIV_TEXT = "---\ntype: Log\ntitle: Archiv\n---\n\n# Archiv\n\n## 2026-11-02: Eintrag\n"
+
+
+@pytest.mark.parametrize(
+    ("pfad", "erwartet"),
+    [
+        ("archiv/log-2026-11.md", True),
+        ("archiv/log-2026-11-2.md", True),
+        ("entscheidungen/archiv/log-2026-11.md", True),
+        ("aufgaben/archiv/log-2026-11.md", True),
+        ("log-2026-11.md", False),
+        ("archiv.md", False),
+        ("aufgaben/archiv.md", False),
+        ("aufgaben/archiv-2026-11.md", False),
+        ("aufgaben/a1.md", False),
+        ("wellen/w1.md", False),
+        # Groß-/Kleinschreibung schützt mit (A58-Nachlauf).
+        ("Archiv/log.md", True),
+        ("ARCHIV/x.md", True),
+        ("archivx/a.md", False),
+        ("Archivx/a.md", False),
+    ],
+)
+def test_t13_archivpfad_ist_reserviert(bundle, pfad, erwartet):
+    # Namensvetter (``archiv.md``) und der aktive Log am Bundle-Rand bleiben offen;
+    # nur ein Verzeichnisanteil ``archiv`` greift.
+    assert okf_bundle.ist_archiv(pfad) is erwartet
+    assert okf_bundle.ist_reserviert(pfad) is erwartet
+
+
+@pytest.mark.parametrize("pfad", ["archiv/log-2026-11.md", "entscheidungen/archiv/log-2026-11-2.md"])
+def test_t13_schreiben_weist_archivziele_ab(bundle, pfad):
+    ziel = bundle / pfad
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(ARCHIV_TEXT, encoding="utf-8")
+    vorher = ziel.read_bytes()
+
+    with pytest.raises(ReservierteDateiFehler):
+        okf_bundle.schreiben(pfad, "---\ntype: Fremd\n---\n\n# Ersetzt\n")
+    with pytest.raises(ReservierteDateiFehler):
+        okf_bundle.set_meta(pfad, {"owner": "ai"})
+
+    assert ziel.read_bytes() == vorher
+
+
+def test_t13_archiv_greift_auch_ueber_symlink_ordner(bundle):
+    # ``archiv`` als Symlink: Der Pfadname bleibt maßgeblich, der Schreibweg sperrt.
+    (bundle / "ablage").mkdir()
+    (bundle / "ablage/log-2026-11.md").write_text(ARCHIV_TEXT, encoding="utf-8")
+    (bundle / "archiv").symlink_to(bundle / "ablage", target_is_directory=True)
+
+    assert okf_bundle.ist_reserviert("archiv/log-2026-11.md") is True
+    with pytest.raises(ReservierteDateiFehler):
+        okf_bundle.schreiben("archiv/log-2026-11.md", "---\ntype: Fremd\n---\n\n# Ersetzt\n")
+
+    assert (bundle / "ablage/log-2026-11.md").read_text(encoding="utf-8") == ARCHIV_TEXT
+
+
+def test_t13_symlink_auf_archivdatei_ist_schreibgeschuetzt(bundle):
+    # Ein Symlink unter neutralem Namen zeigt ins Archiv: das aufgelöste Ziel sperrt.
+    (bundle / "archiv").mkdir()
+    (bundle / "archiv/log-2026-11.md").write_text(ARCHIV_TEXT, encoding="utf-8")
+    (bundle / "eintrag.md").symlink_to(bundle / "archiv/log-2026-11.md")
+
+    with pytest.raises(ReservierteDateiFehler):
+        okf_bundle.schreiben("eintrag.md", "---\ntype: Fremd\n---\n\n# Ersetzt\n")
+
+    assert (bundle / "archiv/log-2026-11.md").read_text(encoding="utf-8") == ARCHIV_TEXT
+    assert (bundle / "eintrag.md").is_symlink()
+
+
+def test_t13_scan_listet_archivdateien(bundle):
+    # Sichtbar in Scan/Übersicht: Die Archivregel filtert nur Schreibwege, nicht Listen.
+    (bundle / "archiv").mkdir()
+    (bundle / "archiv/log-2026-11.md").write_text(ARCHIV_TEXT, encoding="utf-8")
+    (bundle / "archiv/index.md").write_text("# Index\n", encoding="utf-8")
+
+    pfade = okf_bundle.scan()
+
+    assert "archiv/log-2026-11.md" in pfade
+    # Die namensbasierte Reservierung filtert weiterhin, auch unter ``archiv/``.
+    assert "archiv/index.md" not in pfade
+
+
 # --- Rahmenbedingung ------------------------------------------------------
 
 

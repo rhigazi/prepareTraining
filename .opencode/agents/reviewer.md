@@ -9,7 +9,7 @@ permissions:
     effect: deny
   - action: shell
     resource: "*"
-    effect: deny
+    effect: allow
 ---
 
 Du bist der Review-Subagent. Du prüfst Code und Änderungen, änderst aber selbst nichts.

@@ -448,3 +448,121 @@ def test_start_dry_run_raeumt_nicht_auf(bundle, monkeypatch):
 
     assert aufrufe == []
     assert not _registry_datei(bundle).exists()
+
+
+# --- A50-F7: A47-Sperren beim Abgleich einsammeln ---------------------------
+#
+# Seit A47 liegen Aufgaben-Sperren unter ``wissen/aufgaben/.sperren/<aufgabe>.lock``
+# (JSON mit ``halter``/``aufgabe``). Der Abgleich muss sie über den Halter oder
+# den Registry-Namen ``aufgabe:<stamm>`` finden; das Legacy-Verzeichnis
+# ``wissen/sessions/sperren/`` bleibt zweite Quelle für Alt-Sperren.
+
+
+def _a47_sperrdatei(bundle, name, halter=None, inhalt=None):
+    """A47-Sperrdatei unter ``wissen/aufgaben/.sperren/<name>.lock`` anlegen."""
+    verzeichnis = bundle / "aufgaben" / ".sperren"
+    verzeichnis.mkdir(parents=True, exist_ok=True)
+    pfad = verzeichnis / f"{name}.lock"
+    if inhalt is None:
+        inhalt = {"aufgabe": name, "halter": halter, "rolle": "coder"}
+    text = inhalt if isinstance(inhalt, str) else json.dumps(inhalt)
+    pfad.write_text(text, encoding="utf-8")
+    return pfad
+
+
+def test_a47_sperre_toter_session_wird_freigegeben(bundle):
+    """A47-Sperre über den Halter: Sperre und Registry weg, genau eine Log-Zeile."""
+    _registriere("abc", 9999, sperren=["aufgabe:a45"], bundle=bundle)
+    sperre = _a47_sperrdatei(bundle, "a45", halter="abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not sperre.exists()
+    assert not _registry_datei(bundle).exists()
+    zeilen = _logzeilen(bundle)
+    assert len(zeilen) == 1
+    assert "a45" in zeilen[0]
+
+
+def test_a47_sperre_wird_ueber_den_registry_namen_gefunden(bundle):
+    """Registry-Name ``aufgabe:a45`` findet das Lock auch bei fremdem/unlesbarem Halter."""
+    _registriere("abc", 9999, sperren=["aufgabe:a45"], bundle=bundle)
+    sperre = _a47_sperrdatei(bundle, "a45", inhalt="{kaputtes json")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not sperre.exists()
+    assert not _registry_datei(bundle).exists()
+
+
+def test_lebende_halterin_behaelt_a47_sperre_und_registry(bundle):
+    """Lebende Halterin: Lock und Registry bleiben, keine Log-Zeile."""
+    _registriere("abc", PID, sperren=["aufgabe:a45"], bundle=bundle)
+    sperre = _a47_sperrdatei(bundle, "a45", halter="abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit({PID}), jetzt=JETZT) == 0
+
+    assert sperre.is_file()
+    assert _registry_datei(bundle).is_file()
+    assert _logzeilen(bundle) == []
+
+
+def test_legacy_verzeichnis_bleibt_zweite_quelle(bundle):
+    """Alt-Sperre unter ``wissen/sessions/sperren/`` wird weiterhin freigegeben."""
+    _registriere("abc", 9999, bundle=bundle)
+    alt = _sperrdatei(bundle, "alt", "abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not alt.exists()
+    assert len(_logzeilen(bundle)) == 1
+
+
+def test_dedupe_gibt_dieselbe_sperre_nur_einmal_frei(bundle, monkeypatch):
+    """Gleiche Datei über Registry-Name, A47-Pfad und Legacy-Pfad: ein ``unlink``, eine Zeile."""
+    _registriere("abc", 9999, sperren=["aufgabe:a45"], bundle=bundle)
+    _a47_sperrdatei(bundle, "a45", halter="abc")
+    # Das Legacy-Verzeichnis zeigt auf die A47-Ablage: dieselbe Datei, zwei Pfade.
+    legacy = bundle / "sessions" / "sperren"
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.symlink_to(bundle / "aufgaben" / ".sperren", target_is_directory=True)
+
+    aufrufe = []
+    echt_unlink = Path.unlink
+
+    def zaehlend(pfad, *args, **kwargs):
+        aufrufe.append(pfad)
+        return echt_unlink(pfad, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", zaehlend)
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert [pfad for pfad in aufrufe if pfad.name == "a45.lock"] == [
+        bundle / "aufgaben" / ".sperren" / "a45.lock"
+    ]
+    assert len(_logzeilen(bundle)) == 1
+
+
+def test_kaputtes_a47_lock_stuerzt_nicht_ab_und_gibt_nichts_frei(bundle):
+    """Ungültiges JSON, Halter unlesbar, nicht registriert: kein Absturz, keine Freigabe."""
+    _registriere("abc", 9999, bundle=bundle)
+    sperre = _a47_sperrdatei(bundle, "fremd", inhalt="{kein json")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert sperre.is_file()
+    assert _logzeilen(bundle) == []
+
+
+def test_a47_abgleich_ist_idempotent(bundle):
+    """Zweiter Lauf ändert nichts und schreibt keine doppelten Log-Zeilen."""
+    _registriere("abc", 9999, sperren=["aufgabe:a45"], bundle=bundle)
+    _a47_sperrdatei(bundle, "a45", halter="abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+    nach_erstem = _logzeilen(bundle)
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert _logzeilen(bundle) == nach_erstem

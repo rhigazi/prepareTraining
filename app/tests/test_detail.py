@@ -2,10 +2,11 @@
 
 Die UI-Szenarien T1–T10 spielt der ``tester`` mit dem Moli-Browser durch; hier
 werden ``detail.js`` und seine Verdrahtung ohne Browser geprüft. Die reine
-Markdown-/Metadaten-Logik läuft über Node (keine neue Abhängigkeit). T10
-(403-Pfad) ist zusätzlich hier direkt belegt: Mini-DOM in Node, der
-``fetch``-Proxy erzwingt die 403 am echten Server. Der Mini-DOM-Harness liegt
-in ``dom_helfer.py``; hier bleiben Seiten-/Fetch-Gerüst und Prüfungen.
+Markdown-/Metadaten-Logik läuft über Node (keine neue Abhängigkeit). Der
+403-Pfad (T10 sowie der Offen-Knopf aus A53-P3) ist zusätzlich hier direkt
+belegt: Mini-DOM in Node, der ``fetch``-Proxy erzwingt die 403 am echten
+Server. Der Mini-DOM-Harness liegt in ``dom_helfer.py``; hier bleiben
+Seiten-/Fetch-Gerüst und Prüfungen.
 """
 
 import hashlib
@@ -28,9 +29,10 @@ STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 DETAIL_JS = STATIC_DIR / "js" / "detail.js"
 APP_JS = STATIC_DIR / "js" / "app.js"
 API_JS = STATIC_DIR / "js" / "api.js"
+STATUS_AKTIONEN_JS = STATIC_DIR / "js" / "status_aktionen.js"
 
-# Nur diese beiden UI-Status darf die App setzen (R1); Pipeline-Status fehlen.
-ERLAUBTE_STATUS_KNOEPFE = ["Klarung", "Geschlossen"]
+# Nur diese drei UI-Status darf die App setzen (R1); Pipeline-Status fehlen.
+ERLAUBTE_STATUS_KNOEPFE = ["Klarung", "Geschlossen", "Offen"]
 
 # T10: Die UI zeigt "In Arbeit" an, darf ihn aber nie setzen (R1).
 T10_DATEI = "aufgaben/a1.md"
@@ -140,14 +142,44 @@ def test_detail_js_fragt_ohne_cache_ab():
 
 
 @ohne_node
-def test_status_knoepfe_sind_genau_klarung_und_geschlossen():
+def test_status_knoepfe_sind_genau_klarung_geschlossen_und_offen():
     assert js("detail.STATUS_KNOEPFE") == ERLAUBTE_STATUS_KNOEPFE
 
 
 @ohne_node
-@pytest.mark.parametrize("verboten", ["Offen", "In Arbeit", "Testing", "Dokumentation"])
+@pytest.mark.parametrize("verboten", ["In Arbeit", "Testing", "Dokumentation"])
 def test_status_knoepfe_ohne_pipeline_status(verboten):
     assert verboten not in js("detail.STATUS_KNOEPFE")
+
+
+# --- A62-P3: gemeinsame Statusknopf-Konstanten -----------------------------
+
+
+@ohne_node
+def test_p3_t2_status_aktionen_exportiert_dieselbe_liste():
+    skript = (
+        f"import * as status from {json.dumps(STATUS_AKTIONEN_JS.as_uri())};\n"
+        f"import * as detail from {json.dumps(DETAIL_JS.as_uri())};\n"
+        "console.log(JSON.stringify({"
+        " status: status.STATUS_KNOEPFE,"
+        " detail: detail.STATUS_KNOEPFE"
+        "}));"
+    )
+    ergebnis = node_ausfuehren(skript)
+    assert ergebnis["status"] == ERLAUBTE_STATUS_KNOEPFE
+    assert ergebnis["detail"] == ERLAUBTE_STATUS_KNOEPFE
+
+
+def test_p3_t2_detail_js_hat_keine_zweite_statusliste():
+    assert STATUS_AKTIONEN_JS.is_file(), "status_aktionen.js fehlt"
+    quelle = lies(DETAIL_JS)
+    assert not re.search(
+        r'\[\s*"Klarung"\s*,\s*"Geschlossen"\s*,\s*"Offen"\s*\]', quelle
+    ), "detail.js enthält eine eigene Statusliste"
+    assert re.search(
+        r'import\s*\{[^}]*\bSTATUS_KNOEPFE\b[^}]*\}\s*from\s*"\./status_aktionen\.js"',
+        quelle,
+    ), "detail.js importiert STATUS_KNOEPFE nicht aus status_aktionen.js"
 
 
 @ohne_node
@@ -400,6 +432,8 @@ globalThis.fetch = async (pfad, optionen = {}) => {
   let koerper = optionen.body;
   if (methode !== "GET" && koerper !== undefined) {
     aufzeichnung.payload = JSON.parse(koerper);
+    // Vor dem Ersetzen festhalten, was die UI wirklich senden wollte (A53-403-Pfad).
+    aufzeichnung.urspruenglicherStatus = aufzeichnung.payload.status ?? null;
     if (VERBOTENER_STATUS && anfrageZiel.pathname === "/api/meta") {
       aufzeichnung.payload.status = VERBOTENER_STATUS;
       koerper = JSON.stringify(aufzeichnung.payload);
@@ -452,6 +486,45 @@ const klarung = ziel.alleKnoten().find((knoten) => knoten.dataset.status === "Kl
 
 const erstes = klarung.ausloesen("click");
 const zweites = klarung.ausloesen("click");
+await Promise.all([erstes, zweites]);
+
+console.log(JSON.stringify({
+  anfragen,
+  nachher: zustand(),
+}));
+"""
+
+# A53-P3: ein Status-Knopf schreibt über denselben Weg wie Klarung/Geschlossen.
+def _szene_status_klick(status: str, mit_meldungen: bool = False) -> str:
+    """Klickt den Knopf ``status``; optional mit Fehler-/Meldungsausgabe."""
+    zusatz = ""
+    if mit_meldungen:
+        zusatz = (
+            "  fehler: { sichtbar: !fehler.hidden, text: fehler.textContent },\n"
+            "  meldung: { sichtbar: !meldung.hidden, text: meldung.textContent },\n"
+            '  dateiLadungen: anfragen.filter((a) => a.methode === "GET"'
+            ' && a.pfad === "/api/file").length,\n'
+        )
+    return (
+        "await detail.ladeDetail({ unterpunkt: DATEI });\n"
+        "const knopf = ziel.alleKnoten().find("
+        f"(knoten) => knoten.dataset.status === {json.dumps(status)});\n"
+        "const vorher = zustand();\n"
+        'await knopf.ausloesen("click");\n'
+        "console.log(JSON.stringify({\n"
+        "  anfragen,\n"
+        "  vorher,\n"
+        "  nachher: zustand(),\n"
+        + zusatz
+        + "}));\n"
+    )
+
+SZENARIO_DOPPELKLICK_OFFEN = r"""
+await detail.ladeDetail({ unterpunkt: DATEI });
+const offen = ziel.alleKnoten().find((knoten) => knoten.dataset.status === "Offen");
+
+const erstes = offen.ausloesen("click");
+const zweites = offen.ausloesen("click");
 await Promise.all([erstes, zweites]);
 
 console.log(JSON.stringify({
@@ -700,7 +773,8 @@ def test_t10_verbotener_status_403_zeigt_fehler_ohne_zustandswechsel(bundle, app
     assert ergebnis["meldung"] == {"sichtbar": False, "text": ""}
     assert ergebnis["nachher"] == ergebnis["vorher"]
     assert ergebnis["nachher"]["statusMarke"] == "Offen"
-    assert ergebnis["nachher"]["aktiv"] == []
+    # Seit A53-P3 hat der angezeigte Status Offen einen eigenen Knopf (aktiv).
+    assert ergebnis["nachher"]["aktiv"] == ["Offen"]
     assert ergebnis["dateiLadungen"] == 1
     assert _sha256(datei) == inhalt_vorher
     assert _bestand(bundle) == bestand_vorher
@@ -736,8 +810,134 @@ def test_a12_2_doppelklick_status_schreibt_nur_einmal(bundle, app_server):
         if eintrag["methode"] == "POST" and eintrag["pfad"] == "/api/meta"
     ]
     assert len(schreibungen) == 1
-    assert schreibungen[0]["gesperrt"]["status"] == [True, True]
-    assert ergebnis["nachher"]["gesperrt"]["status"] == [False, False]
+    assert schreibungen[0]["gesperrt"]["status"] == [True, True, True]
+    assert ergebnis["nachher"]["gesperrt"]["status"] == [False, False, False]
+
+
+# --- A53-P3: dritter Status-Knopf „Offen" ---------------------------------
+
+
+def _setze_feld(datei: Path, name: str, wert: str) -> None:
+    """Setzt ein Frontmatter-Feld in der Fixture-Datei (Testaufbau, nicht der API-Weg)."""
+    text = datei.read_text(encoding="utf-8")
+    neu = re.sub(
+        rf"^{name}: .*$",
+        lambda _treffer: f"{name}: {wert}",
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    assert neu != text, f"Fixture ohne {name}"
+    datei.write_text(neu, encoding="utf-8")
+
+
+def _pruefe_offen_klick(bundle: Path, basis: str, task_status: str) -> None:
+    """Klickt Offen aus ``task_status`` heraus und prüft Schreibung und Anzeige."""
+    datei = bundle / T10_DATEI
+    _setze_feld(datei, "task_status", task_status)
+    # Von einem späteren Planungsstand aus, damit der Rücksprung belegbar ist.
+    _setze_feld(datei, "phase", "4 Umsetzung")
+
+    ergebnis = ui_lauf(basis, _szene_status_klick("Offen", mit_meldungen=True))
+
+    meta = [
+        eintrag
+        for eintrag in ergebnis["anfragen"]
+        if eintrag["methode"] == "POST" and eintrag["pfad"] == "/api/meta"
+    ]
+    assert len(meta) == 1
+    assert meta[0]["payload"] == {"path": T10_DATEI, "status": "Offen"}
+    assert meta[0]["status"] == 200
+
+    assert ergebnis["fehler"]["sichtbar"] is False
+    assert ergebnis["meldung"] == {"sichtbar": True, "text": "Status gespeichert."}
+
+    # Nach dem Neuladen trägt die Ansicht Offen; aktiv ist nur dieser Knopf.
+    assert ergebnis["nachher"]["statusMarke"] == "Offen"
+    assert ergebnis["nachher"]["aktiv"] == ["Offen"]
+    assert ergebnis["dateiLadungen"] == 2  # Erstladung + Neuladen nach Erfolg
+    inhalt = datei.read_text(encoding="utf-8")
+    assert "task_status: offen" in inhalt
+    assert "phase: 2 Planung" in inhalt  # AK-2: Rücksetzung plant neu
+
+
+@ohne_node
+@pytest.mark.parametrize("task_status", ["in Klärung", "abgeschlossen"])
+def test_t5_offen_aus_klarung_und_geschlossen(bundle, app_server, task_status):
+    """T5: Offen ist aus Klärung und Geschlossen bedienbar."""
+    _pruefe_offen_klick(bundle, app_server, task_status)
+
+
+@ohne_node
+def test_t5_doppelklick_offen_schreibt_nur_einmal(bundle, app_server):
+    ergebnis = ui_lauf(app_server, SZENARIO_DOPPELKLICK_OFFEN)
+
+    schreibungen = [
+        eintrag
+        for eintrag in ergebnis["anfragen"]
+        if eintrag["methode"] == "POST" and eintrag["pfad"] == "/api/meta"
+    ]
+    assert len(schreibungen) == 1
+    assert schreibungen[0]["payload"]["status"] == "Offen"
+    assert schreibungen[0]["gesperrt"]["status"] == [True] * len(ERLAUBTE_STATUS_KNOEPFE)
+    assert ergebnis["nachher"]["gesperrt"]["status"] == [False] * len(ERLAUBTE_STATUS_KNOEPFE)
+    assert ergebnis["nachher"]["statusMarke"] == "Offen"
+
+
+@ohne_node
+def test_t5_offen_403_zeigt_fehler_ohne_zustandswechsel(bundle, app_server):
+    datei = bundle / T10_DATEI
+    _setze_feld(datei, "task_status", "in Klärung")
+    inhalt_vorher = _sha256(datei)
+    bestand_vorher = _bestand(bundle)
+
+    ergebnis = ui_lauf(
+        app_server,
+        _szene_status_klick("Offen", mit_meldungen=True),
+        T10_VERBOTENER_STATUS,
+    )
+
+    # Der Proxy hat Offen geschickt, den Status aber auf den verbotenen Wert
+    # ersetzt — so erzwingt der echte Server die 403.
+    meta = [
+        eintrag
+        for eintrag in ergebnis["anfragen"]
+        if eintrag["methode"] == "POST" and eintrag["pfad"] == "/api/meta"
+    ]
+    assert meta, "UI hat /api/meta nicht aufgerufen"
+    assert meta[0]["urspruenglicherStatus"] == "Offen"
+    assert meta[0]["payload"]["status"] == T10_VERBOTENER_STATUS
+    assert meta[0]["status"] == 403
+
+    # Kein falscher Zustand: Fehler sichtbar, kein Erfolg, Anzeige unverändert.
+    assert ergebnis["fehler"]["sichtbar"] is True
+    assert "Status" in ergebnis["fehler"]["text"]
+    assert ergebnis["meldung"] == {"sichtbar": False, "text": ""}
+    assert ergebnis["nachher"] == ergebnis["vorher"]
+    assert ergebnis["nachher"]["statusMarke"] == "Klarung"
+    assert ergebnis["nachher"]["aktiv"] == ["Klarung"]
+    assert ergebnis["nachher"]["gesperrt"]["status"] == [False] * len(ERLAUBTE_STATUS_KNOEPFE)
+    assert ergebnis["dateiLadungen"] == 1
+    assert _sha256(datei) == inhalt_vorher
+    assert _bestand(bundle) == bestand_vorher
+
+
+@ohne_node
+@pytest.mark.parametrize("status", ["Klarung", "Geschlossen"])
+def test_t6_klarung_und_geschlossen_unveraendert(bundle, app_server, status):
+    """T6: bestehende Zielstatus schreiben weiterhin genau einmal."""
+    ergebnis = ui_lauf(app_server, _szene_status_klick(status))
+
+    schreibungen = [
+        eintrag
+        for eintrag in ergebnis["anfragen"]
+        if eintrag["methode"] == "POST" and eintrag["pfad"] == "/api/meta"
+    ]
+    assert len(schreibungen) == 1
+    assert schreibungen[0]["payload"] == {"path": T10_DATEI, "status": status}
+    assert schreibungen[0]["status"] == 200
+    assert ergebnis["nachher"]["statusMarke"] == status
+    assert ergebnis["nachher"]["aktiv"] == [status]
 
 
 # --- A12-T4-Hardening: Fehlertext bei leerem Nachtrag --------------------

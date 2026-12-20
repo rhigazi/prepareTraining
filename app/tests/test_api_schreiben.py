@@ -212,7 +212,7 @@ def test_t8_meta_erlaubter_status(client, bundle):
     assert "task_status: in Klärung" in _lies(bundle, AUFGABE)
 
 
-@pytest.mark.parametrize("verboten", ["Testing", "In Arbeit", "Offen", "Dokumentation"])
+@pytest.mark.parametrize("verboten", ["Testing", "In Arbeit", "Dokumentation"])
 def test_t8_meta_pipeline_status_ist_403(client, bundle, verboten):
     hash_vorher = _datei_hash(bundle, AUFGABE)
 
@@ -835,3 +835,118 @@ def test_a28_freigabe_endpunkt_setzt_und_entzieht(client, bundle):
     assert entziehen.status_code == 200
     assert entziehen.get_json()["freigabe"] is False
     assert _lies(bundle, AUFGABE).count("\nfreigabe:") == 1
+
+
+# --- A53: Status-Rücksetzung auf Offen ------------------------------------
+
+
+def _schreibe_aufgabe(bundle, *zeilen: str) -> None:
+    (bundle / AUFGABE).write_text(
+        "---\n" + "".join(f"{zeile}\n" for zeile in zeilen) + "---\n\n# Ziel\n\nFixture-Ziel.\n",
+        encoding="utf-8",
+    )
+
+
+def test_a53_api_offen_aufgabe_setzt_status_und_phase(client, bundle):
+    _schreibe_aufgabe(
+        bundle,
+        "type: Task",
+        'title: "A1: Mini-Aufgabe"',
+        "task_status: zur Abnahme",
+        "phase: 5 Abnahme",
+    )
+
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": "Offen"})
+
+    assert antwort.status_code == 200
+    daten = antwort.get_json()
+    assert daten["frontmatter"]["task_status"] == "offen"
+    assert daten["frontmatter"]["phase"] == "2 Planung"
+    inhalt = _lies(bundle, AUFGABE)
+    assert "task_status: offen" in inhalt
+    assert "phase: 2 Planung" in inhalt
+
+
+def test_a53_api_offen_auf_welle_ohne_phase(client, bundle):
+    (bundle / WELLE).write_text(
+        "---\n"
+        "type: Welle\n"
+        'title: "Welle 1: Fixture"\n'
+        "status: Geschlossen\n"
+        "---\n\n"
+        "# Ziel\n\nFixture-Ziel der Welle.\n",
+        encoding="utf-8",
+    )
+    body_vorher = _body_hash(bundle, WELLE)
+
+    antwort = client.post("/api/meta", json={"path": WELLE, "status": "Offen"})
+
+    assert antwort.status_code == 200
+    assert antwort.get_json()["frontmatter"]["status"] == "Offen"
+    inhalt = _lies(bundle, WELLE)
+    assert "status: Offen" in inhalt
+    assert "phase" not in inhalt
+    assert "task_status" not in inhalt
+    assert _body_hash(bundle, WELLE) == body_vorher
+
+
+def test_a53_api_offen_laesst_owner_unveraendert(client, bundle):
+    _schreibe_aufgabe(
+        bundle,
+        "type: Task",
+        'title: "A1: Mini-Aufgabe"',
+        "task_status: abgeschlossen",
+        "owner: mensch",
+    )
+
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": "Offen"})
+
+    assert antwort.status_code == 200
+    assert antwort.get_json()["frontmatter"]["owner"] == "mensch"
+    assert antwort.get_json()["frontmatter"]["task_status"] == "offen"
+    inhalt = _lies(bundle, AUFGABE)
+    assert "owner: mensch" in inhalt
+    assert "task_status: offen" in inhalt
+
+
+@pytest.mark.parametrize(
+    ("status", "ziel"), [("Klarung", "in Klärung"), ("Geschlossen", "abgeschlossen")]
+)
+def test_a53_api_klarung_und_geschlossen_bleiben(client, bundle, status, ziel):
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": status})
+
+    assert antwort.status_code == 200
+    assert antwort.get_json()["frontmatter"]["task_status"] == ziel
+    assert f"task_status: {ziel}" in _lies(bundle, AUFGABE)
+
+
+@pytest.mark.parametrize("wert", [True, False])
+def test_a53_api_offen_mit_freigabe_ist_403(client, bundle, wert):
+    hash_vorher = _datei_hash(bundle, AUFGABE)
+
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": "Offen", "freigabe": wert})
+
+    assert antwort.status_code == 403
+    assert antwort.get_json()["error"].strip()
+    assert _datei_hash(bundle, AUFGABE) == hash_vorher
+
+
+@pytest.mark.parametrize("roh", ["in Klärung", "zur Abnahme", "abgeschlossen", "pausiert"])
+def test_a53_api_rohe_status_werte_bleiben_403(client, bundle, roh):
+    hash_vorher = _datei_hash(bundle, AUFGABE)
+
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": roh})
+
+    assert antwort.status_code == 403
+    assert antwort.get_json()["error"].strip()
+    assert _datei_hash(bundle, AUFGABE) == hash_vorher
+
+
+def test_a53_api_reserviertes_ziel_ist_geschuetzt(client, bundle):
+    hash_vorher = _datei_hash(bundle, "index.md")
+
+    antwort = client.post("/api/meta", json={"path": "index.md", "status": "Offen"})
+
+    assert antwort.status_code in (400, 403)
+    assert antwort.get_json()["error"].strip()
+    assert _datei_hash(bundle, "index.md") == hash_vorher
