@@ -39,6 +39,7 @@ from test_env_v7 import (
     _v8c_enter,
     _v8c_env,
 )
+from test_env_v9 import _enter as _v9_enter, _v9_env
 
 # Einstiegsbar mit filt-Signal +1; Default-Schwellen stufen 80x auf 60x zurück.
 GATE_ENTRY_IDX = 54
@@ -89,7 +90,7 @@ def _agg(**overrides) -> dict:
 
 
 def _run_eval(monkeypatch, tmp_path, config, out_name="out", splits="test",
-              captured=None):
+              captured=None, extra_args=()):
     """Führt :func:`eval_rl.main` auf einer synthetischen Serie aus.
 
     ``config`` landet in ``checkpoint["config"]``; ``captured`` sammelt (falls
@@ -146,6 +147,7 @@ def _run_eval(monkeypatch, tmp_path, config, out_name="out", splits="test",
         "eval_rl.py", "--run-name", "v7_run_1h",
         "--splits", splits,
         "--out-dir", str(out_dir),
+        *extra_args,
     ])
     eval_rl.main()
     with open(out_dir / "eval_metrics.json") as f:
@@ -888,4 +890,287 @@ def test_a25_t19_v8c_report_be_stop_column(monkeypatch, tmp_path):
     assert treffer, f"kein BE-Treffer im V8C-Report: {list(gesamt)}"
     bericht = (out_dir / "eval_report.md").read_text()
     assert "beStop" in bericht
+
+
+# ---------------------------------------------------------------------------
+# A26.T16–T19 — V9: Einstiegs-/Kostenfilter im Eval
+# ---------------------------------------------------------------------------
+V9_CONFIG = {
+    "variant": "v9",
+    "mid_mode": "v6",
+    "trade_fee": 10.0,
+    "position_size": 200.0,
+    "initial_cash": 10_000.0,
+    "cert_leverages": [22.0, 30.0, 60.0, 80.0],
+    "size_fractions": [1.0, 0.5],
+    "lev_gate": False,
+    "be_trail": False,
+    "v9_filter": True,
+    "v9_block_mr_ratio": 2.67,
+    "v9_min_ko_atr": 1.0,
+    "v9_min_expected_net_usd": 20.0,
+    "v9_max_trades_per_episode": 0,
+}
+
+V9_EVAL_COUNTERS = (
+    "v9_entries_allowed",
+    "v9_mr_blocked",
+    "v9_ko_blocked",
+    "v9_fee_blocked",
+    "v9_cap_blocked",
+    "v9_entries_taken",
+    "v9_blocked_total",
+)
+
+
+def _v9_blocked_episode(ticker="NVDA", timeframe="15Min") -> KOTradingEnv:
+    """V9-Block-Szenario: MR 2.86 >= 2.67 blockiert den Einstieg."""
+    env = _v9_env(mid_frac=0.05, v9_filter=True)
+    _v9_enter(env, cert_idx=3, size_idx=0)
+    assert env.v9_mr_blocked == 1
+    assert env.v9_entries_allowed == 0
+    assert env.v9_blocked_total == 1
+    assert env.trade_log == []
+    env.series = replace(env.series, ticker=ticker, timeframe=timeframe)
+    return env
+
+
+def _v9_allowed_closed_episode(ticker="META",
+                               timeframe="1Hour") -> KOTradingEnv:
+    """V9-Allow-Szenario: ein Einstieg, regulär geschlossen."""
+    env = _v9_env(mid_frac=0.03, v9_filter=True, episode_len=61)
+    _v9_enter(env, cert_idx=3, size_idx=0)
+    env.step(1)
+    assert len(env.trade_log) == 1
+    assert env.trade_log[-1]["exit_reason"] == "close"
+    assert env.closed_trade_count == 1 and env.open_at_end_count == 0
+    env.series = replace(env.series, ticker=ticker, timeframe=timeframe)
+    return env
+
+
+def _v9_closed_open_episode(ticker="AAPL",
+                            timeframe="1Hour") -> KOTradingEnv:
+    """V9-Szenario mit geschlossenem und am EOD offenem Trade."""
+    env = _v9_env(mid_frac=0.03, v9_filter=True, episode_len=61)
+    _v9_enter(env, idx=54, cert_idx=3, size_idx=0)
+    env.step(1)
+    _v9_enter(env, idx=58, cert_idx=3, size_idx=0)
+    done = False
+    while not done:
+        _obs, _reward, done, _trunc, _info = env.step(0)
+    assert [t["exit_reason"] for t in env.trade_log] == ["close", "eod"]
+    assert env.closed_trade_count == 1 and env.open_at_end_count == 1
+    env.series = replace(env.series, ticker=ticker, timeframe=timeframe)
+    return env
+
+
+def test_v9_t16_eval_loads_thresholds(monkeypatch, tmp_path):
+    """V9.T16: Eval lädt V9-Schwellen in Env-Kwargs, Log und Report."""
+    captured = []
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V9_CONFIG),
+                                out_name="v9", captured=captured)
+
+    assert captured, "keine Umgebung konstruiert"
+    for kwargs in captured:
+        assert kwargs["v9_filter"] is True
+        assert kwargs["v9_block_mr_ratio"] == pytest.approx(2.67)
+        assert kwargs["v9_min_ko_atr"] == pytest.approx(1.0)
+        assert kwargs["v9_min_expected_net_usd"] == pytest.approx(20.0)
+        assert kwargs["v9_max_trades_per_episode"] == 0
+
+    assert report["v9_filter"] is True
+    assert report["v9_block_mr_ratio"] == pytest.approx(2.67)
+    assert report["v9_min_ko_atr"] == pytest.approx(1.0)
+    assert report["v9_min_expected_net_usd"] == pytest.approx(20.0)
+    assert report["v9_max_trades_per_episode"] == 0
+
+    log_text = (out_dir / "eval_run.log").read_text()
+    assert "V9:" in log_text
+    assert "filter=True" in log_text
+    assert "2.67" in log_text and "1.00" in log_text
+    assert "20" in log_text and "max_trades_per_episode=0" in log_text
+    assert "V8B" not in log_text and "V8C" not in log_text
+
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "V9" in bericht
+    assert "2.67" in bericht and "1.00" in bericht and "20" in bericht
+    assert "max_trades_per_episode=0" in bericht
+    assert "V8B" not in bericht and "V8C" not in bericht
+
+    # Legacy-Checkpoint: V9 bleibt aus, keine V9-Zeile/-Block im Report.
+    legacy_cap = []
+    _run_eval(monkeypatch, tmp_path, {"mid_mode": "v6"},
+              out_name="v9_legacy", captured=legacy_cap)
+    assert legacy_cap
+    for kwargs in legacy_cap:
+        assert kwargs["v9_filter"] is False
+        assert kwargs["v9_block_mr_ratio"] == pytest.approx(2.67)
+        assert kwargs["v9_min_ko_atr"] == pytest.approx(0.0)
+        assert kwargs["v9_min_expected_net_usd"] == pytest.approx(0.0)
+        assert kwargs["v9_max_trades_per_episode"] == 0
+    assert "V9" not in (tmp_path / "v9_legacy" / "eval_report.md").read_text()
+    assert "V9:" not in (tmp_path / "v9_legacy" / "eval_run.log").read_text()
+
+    # V7-Lauf bleibt ohne V9-Filter (variant != v9).
+    v7_cap = []
+    _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG),
+              out_name="v9_v7_probe", captured=v7_cap)
+    assert v7_cap
+    for kwargs in v7_cap:
+        assert kwargs["v9_filter"] is False
+
+
+def test_v9_t17_eval_counters(monkeypatch, tmp_path):
+    """V9.T17: Zähler in Ergebnissen/Aggregaten/JSON/CSV, Summen konsistent."""
+    res_block = eval_rl.ko_env_result(_v9_blocked_episode())
+    res_ok = eval_rl.ko_env_result(_v9_allowed_closed_episode())
+    res_open = eval_rl.ko_env_result(_v9_closed_open_episode())
+
+    for res in (res_block, res_ok, res_open):
+        for feld in V9_EVAL_COUNTERS + ("closed_trade_count", "open_at_end_count"):
+            assert feld in res, feld
+        assert res["closed_trade_count"] + res["open_at_end_count"] == \
+            res["trade_count"]
+
+    # Block-Szenario: kein Einstieg erlaubt, alle Versuche blockiert.
+    assert res_block["v9_mr_blocked"] > 0
+    assert res_block["v9_entries_allowed"] == 0
+    assert res_block["v9_entries_taken"] == 0
+    assert res_block["v9_blocked_total"] == res_block["v9_attempts"] == 1
+    assert res_block["attempts"] == res_block["v9_blocked_total"]
+
+    results = [res_block, res_ok, res_open]
+    agg = eval_rl.ko_aggregate(results)
+    assert agg["closed_trade_count"] + agg["open_at_end_count"] == \
+        agg["trade_count"]
+    for feld in V9_EVAL_COUNTERS + ("closed_trade_count", "open_at_end_count"):
+        assert agg[feld] == sum(r[feld] for r in results), feld
+
+    by_tk = eval_rl.ko_aggregate_by_ticker(results)
+    assert set(by_tk) == {"NVDA", "META", "AAPL"}
+    by_tf = eval_rl.ko_aggregate_by_timeframe(results)
+    assert set(by_tf) == {"15Min", "1Hour"}
+    for gruppen in (by_tk, by_tf):
+        for feld in V9_EVAL_COUNTERS + ("closed_trade_count",
+                                        "open_at_end_count"):
+            assert sum(a[feld] for a in gruppen.values()) == agg[feld], feld
+        for a in gruppen.values():
+            assert a["closed_trade_count"] + a["open_at_end_count"] == \
+                a["trade_count"]
+
+    # Eval-Lauf: JSON und CSV führen die V9-Zähler.
+    m_ok = eval_rl.ko_env_result(_v9_allowed_closed_episode("META", "1Hour"))
+    m_block = eval_rl.ko_env_result(_v9_blocked_episode("NVDA", "1Hour"))
+    pro_ticker = {"META": m_ok, "NVDA": m_block}
+
+    def _fake_run(env, _policy):
+        return pro_ticker[env.series_pool[0][0].ticker]
+
+    monkeypatch.setattr(eval_rl, "run_ko_episode", _fake_run)
+    report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V9_CONFIG),
+                                out_name="v9_counters")
+    gesamt = report["splits"]["test"]["aggregate"]["rl_agent"]
+    assert gesamt["v9_mr_blocked"] == 1
+    assert gesamt["v9_entries_allowed"] == 1
+    assert gesamt["v9_blocked_total"] == 1
+    assert gesamt["v9_attempts"] == 2
+    assert gesamt["closed_trade_count"] + gesamt["open_at_end_count"] == \
+        gesamt["trade_count"]
+    for feld in V9_EVAL_COUNTERS + ("closed_trade_count", "open_at_end_count"):
+        assert feld in gesamt, feld
+
+    g_by_tk = report["splits"]["test"]["by_ticker"]["rl_agent"]
+    assert {"META", "NVDA"} <= set(g_by_tk)
+    for feld in V9_EVAL_COUNTERS + ("closed_trade_count", "open_at_end_count"):
+        assert sum(a[feld] for a in g_by_tk.values()) == gesamt[feld], feld
+
+    for name in ("by_ticker_test.csv", "by_timeframe_test.csv"):
+        with open(out_dir / name, newline="") as f:
+            reader = csv.DictReader(f)
+            header = reader.fieldnames or []
+            rows = list(reader)
+        for spalte in V9_EVAL_COUNTERS + ("closed_trade_count",
+                                          "open_at_end_count"):
+            assert spalte in header, (name, spalte)
+        for feld in V9_EVAL_COUNTERS + ("closed_trade_count",
+                                        "open_at_end_count"):
+            summe = sum(int(float(r[feld])) for r in rows
+                        if r["method"] == "rl_agent")
+            assert summe == gesamt[feld], (name, feld)
+
+    with open(out_dir / "by_ticker_test.csv", newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["method"] == "rl_agent"]
+    werte = {r["ticker"]: int(float(r["v9_mr_blocked"])) for r in rows}
+    assert werte["NVDA"] == 1 and werte["META"] == 0
+
+
+def test_v9_t18_eval_report_block(monkeypatch, tmp_path):
+    """V9.T18: V9-Report enthält Schwellen/Zähler; V7-Report enthält kein V9."""
+    _report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V9_CONFIG),
+                                 out_name="v9_report")
+    bericht = (out_dir / "eval_report.md").read_text()
+    assert "V9 Einstiegs-/Kostenfilter" in bericht
+    for token in ("2.67", "1.00", "20", "v9_mr_blocked",
+                  "v9_entries_allowed", "v9_blocked_total",
+                  "v9_entries_taken", "v9_attempts"):
+        assert token in bericht, token
+
+    block = eval_rl.v9_report_block("test", True, {
+        "v9_filter": True,
+        "v9_block_mr_ratio": 2.67,
+        "v9_min_ko_atr": 1.0,
+        "v9_min_expected_net_usd": 20.0,
+        "v9_max_trades_per_episode": 0,
+        "aggs": {"rl_agent": {
+            "v9_entries_allowed": 0,
+            "v9_mr_blocked": 2,
+            "v9_ko_blocked": 0,
+            "v9_fee_blocked": 0,
+            "v9_cap_blocked": 0,
+            "v9_entries_taken": 0,
+            "v9_blocked_total": 2,
+            "v9_attempts": 2,
+        }},
+    })
+    text = "\n".join(block)
+    assert "2.67" in text and "1.00" in text and "20.00" in text
+    assert "v9_mr_blocked" in text and "v9_blocked_total" in text
+    assert "rl_agent" in text
+    assert eval_rl.v9_report_block("test", False, {
+        "v9_filter": True, "v9_block_mr_ratio": 2.67}) == []
+
+    _v7, v7_dir = _run_eval(monkeypatch, tmp_path, dict(V7_CONFIG),
+                            out_name="v9_report_v7")
+    v7_text = (v7_dir / "eval_report.md").read_text()
+    assert "V9" not in v7_text
+    assert "V9" not in (v7_dir / "eval_run.log").read_text()
+
+
+def test_v9_t19_eval_overwrite_guard(monkeypatch, tmp_path):
+    """V9.T19: zweiter Lauf ohne Flag → FileExistsError, Bytes unverändert."""
+    _report, out_dir = _run_eval(monkeypatch, tmp_path, dict(V9_CONFIG),
+                                 out_name="v9_guard")
+    dateien = {name: (out_dir / name)
+               for name in ("eval_metrics.json", "eval_report.md",
+                            "eval_run.log")}
+    vorher = {name: p.read_bytes() for name, p in dateien.items()}
+    assert all(p.is_file() for p in dateien.values())
+
+    with pytest.raises(FileExistsError) as fehler:
+        _run_eval(monkeypatch, tmp_path, dict(V9_CONFIG),
+                  out_name="v9_guard")
+    meldung = str(fehler.value)
+    assert "eval_metrics.json" in meldung
+    assert "eval_run.log" in meldung
+    assert "nicht überschrieben" in meldung
+    assert "allow-run-overwrite" in meldung
+    for name, p in dateien.items():
+        assert p.read_bytes() == vorher[name], name
+
+    # Explizites Flag erlaubt den zweiten Lauf.
+    _report2, _out2 = _run_eval(monkeypatch, tmp_path, dict(V9_CONFIG),
+                                out_name="v9_guard",
+                                extra_args=["--allow-run-overwrite"])
+    assert all(p.is_file() for p in dateien.values())
+    assert json.loads(dateien["eval_metrics.json"].read_text())["v9_filter"]
 

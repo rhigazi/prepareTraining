@@ -18,6 +18,7 @@
 - F15: reports/figures/f15_v8_ko_rate.png (Detail: reports/v8_mr_latebe_1h.md)
 - F17: reports/figures/f17_v8b_net_by_ticker.png (Detail: reports/v8_variants_1h.md)
 - F18: reports/figures/f18_v8c_net_by_ticker.png (Detail: reports/v8_variants_1h.md)
+- F19: reports/figures/f19_v9_net_by_ticker.png (Detail: reports/v9_v6mid_1h.md)
 - V6_mid_base: reports/figures/v6_mid_base_pnl_by_split.png (Detail: reports/v6_mid_1h.md)
 - V6_mid_ko_cap: reports/figures/v6_mid_ko_cap_ko_rate_reduction.png (Detail: reports/v6_mid_ko_1h.md)
 - V6_mid_safe_lev: reports/figures/v6_mid_safe_lev_leverage_safety.png (Detail: reports/v6_mid_ko_1h.md)
@@ -281,6 +282,22 @@ Wirkung: neutral – Test −1.85 % / Net −1483 $ / MaxDD 4.10 % (schlechteste
 
 ### (4) Bild-Erklärung
 Zeigt: F18 V8C – Netto je Ticker (Test). Mechanismus: Das Gate blockt extrem gedehnte MR-Setups bzw. stuft 80x auf 60x herab, der späte BE/Trail sichert erst nach 65 % des Wegs zur Mitte; risk_cycle zählt Verlust-/KO-Serien und Bars seit Equity-Peak, greift aber nicht blockierend ein. Dadurch sinken KO-Rate und MaxDD, während der OOT-Ertrag gegenüber v6_mid_base deutlich leidet. Grenze: kleine Stichprobe (Test 53 Trades/8 Serien, OOT 32 Trades/1 Ticker), Regime-/Pfad-Effekte, risk_cycle rein diagnostisch; kein Handelssignal.
+
+## Experiment: F19
+
+### (1) Ausgangslage & Eingriff
+Ausgangslage: V9: gezielter Einstiegs-/Kostenfilter auf v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order), ohne Hebel-Gate und ohne BE/Trail. Eingriff: MR-Block setup-level ratio_ref >= 2.67 (gegen max. Hebel), KO-Puffer-Gate < 1.0 ATR per Cert, Fee-Gate expected Net <= 20 $ per Cert; Cap implementiert, im Preset aus (0).
+
+### (2) Wirkungs-Text
+Wirkung: negativ – Test −1.89 % / Net −1510.11 $ / MaxDD 3.32 % / KOs 11 (52.4 %) bei 21 Trades; OOT +5.97 % / Net +596.54 $ / MaxDD 4.98 % / KOs 1 (9.1 %) bei 11 Trades; Val −0.27 % / Net −216.45 $; Test 3 Blocks (12.5 %), OOT 0.
+
+### (3) Bild
+![F19](reports/figures/f19_v9_net_by_ticker.png)
+
+*Run: v9_v6mid_1h; Split: Val/Test/OOT; Skript: generate_experiment_charts.py; Datum: 2026-12-20*
+
+### (4) Bild-Erklärung
+Zeigt: F19 V9 – Netto je Ticker (Test). Mechanismus: Die Filter greifen nur bei Einstiegsversuchen: MR-Block am Setup-Ratio, KO-Puffer und Expected-Net per Cert. Der Agent handelt im Voll-Lauf aber sehr wenig (Test 21 Trades) und ausschließlich 80x/50 %, sodass die Filter kaum auslösen (Test 3 Blocks: 2 MR, 1 Fee; NVDA/GOOG/V kein Block). NVDA (1 Trade, 1 KO, −110 $) und V (3 Trades, 2 KOs, −366.06 $) bleiben negativ; GOOG (+360.88 $, 3 Trades, 0 KO) positiv. Grenze: sehr kleine Stichprobe (Val 12, Test 21, OOT 11 Trades; 8/8/1 Serien, alle 80x/50 %), OOT AAPL-only, keine Signifikanz; Filterwirkung im Voll-Lauf kaum getestet; kein Handelssignal.
 
 ## Experiment: V6_mid_base
 

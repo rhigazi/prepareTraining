@@ -964,6 +964,21 @@ class KOTradingEnv(gym.Env):
       ``info``-Dict; das Trade-Log führt ``be_armed``, ``be_stop_price`` und
       ``be_stop_hit``. Kein zusätzliches Reward-Shaping.
     * ``be_trail=False`` (Default) ist bit-identisch zum bisherigen Env.
+
+    V9 Einstiegs-/Kostenfilter (``v9_filter``, A26)
+    ------------------------------------------------
+    * Ein Master-Flag ``v9_filter`` (Default ``False``) aktiviert kausale
+      Einstiegsfilter in der Reihenfolge Cap → MR → KO → Fee. Geblockt wird
+      ohne Trade-Log-Eintrag und mit genau einem Blockzähler plus
+      ``v9_blocked_total``; ``filtered_entries`` steigt ebenfalls.
+    * Der MR-Block ist setup-level gegen den höchsten Hebel (``ratio_ref >=
+      v9_block_mr_ratio``), der KO-Puffer gilt per Cert
+      (``ko_atr < v9_min_ko_atr``, Default 0.0 = aus), das Fee-Gate per Cert
+      gegen den erwarteten Netto-USD am V6-Ziel
+      (``<= v9_min_expected_net_usd``, Default 0.0 = aus).
+    * ``v9_max_trades_per_episode > 0`` begrenzt tatsächlich eröffnete
+      Positionen. ``bc_action`` respektiert den Filter ebenfalls, ohne
+      Zähler zu verändern. ``v9_filter=False`` bleibt bit-identisch.
     """
 
     metadata = {"render_modes": []}
@@ -1033,6 +1048,11 @@ class KOTradingEnv(gym.Env):
         be_trigger_progress: float = 0.5,
         be_fee_cover_usd: float = 20.0,
         trail_atr: float = 1.0,
+        v9_filter: bool = False,
+        v9_block_mr_ratio: float = 2.67,
+        v9_min_ko_atr: float = 0.0,
+        v9_min_expected_net_usd: float = 0.0,
+        v9_max_trades_per_episode: int = 0,
         seed: int = 0,
     ):
         super().__init__()
@@ -1106,6 +1126,11 @@ class KOTradingEnv(gym.Env):
         self.be_trigger_progress = float(be_trigger_progress)
         self.be_fee_cover_usd = float(be_fee_cover_usd)
         self.trail_atr = float(trail_atr)
+        self.v9_filter = bool(v9_filter)
+        self.v9_block_mr_ratio = float(v9_block_mr_ratio)
+        self.v9_min_ko_atr = float(v9_min_ko_atr)
+        self.v9_min_expected_net_usd = float(v9_min_expected_net_usd)
+        self.v9_max_trades_per_episode = int(v9_max_trades_per_episode)
         if self.mr_only:
             self.exit_on_sma_cross = False
         self.rng = np.random.default_rng(seed)
@@ -1165,6 +1190,8 @@ class KOTradingEnv(gym.Env):
         self.entry_requested_cert_idx = 0
         self.entry_requested_leverage = 0.0
         self.entry_lev_gated = False
+        self.entry_ko_dist_atr = 0.0
+        self.entry_v9_mr_ratio_ref = 0.0
         self.entry_risk_snapshot = None
         self.mid_target_active = False
         self.holding = 0
@@ -1203,8 +1230,18 @@ class KOTradingEnv(gym.Env):
         self.be_armed_count = 0
         self.be_stop_count = 0
         self.trail_updates = 0
+        self._v9_reset_counters()
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
+
+    def _v9_reset_counters(self) -> None:
+        self.v9_entries_allowed = 0
+        self.v9_mr_blocked = 0
+        self.v9_ko_blocked = 0
+        self.v9_fee_blocked = 0
+        self.v9_cap_blocked = 0
+        self.v9_entries_taken = 0
+        self.v9_blocked_total = 0
 
     # ------------------------------------------------------------------
     def reset(self, *, seed: Optional[int] = None, options: Optional[dict] = None):
@@ -1262,6 +1299,8 @@ class KOTradingEnv(gym.Env):
         self.entry_requested_cert_idx = 0
         self.entry_requested_leverage = 0.0
         self.entry_lev_gated = False
+        self.entry_ko_dist_atr = 0.0
+        self.entry_v9_mr_ratio_ref = 0.0
         self.entry_risk_snapshot = None
         self.mid_target_active = False
         self.holding = 0
@@ -1300,6 +1339,7 @@ class KOTradingEnv(gym.Env):
         self.be_armed_count = 0
         self.be_stop_count = 0
         self.trail_updates = 0
+        self._v9_reset_counters()
         self.cert_entry_counts = [0] * self.n_certs
         self.size_entry_counts = [0] * self.n_sizes
         return self._observation(), {}
@@ -1357,6 +1397,11 @@ class KOTradingEnv(gym.Env):
                     for size_idx in sizes:
                         if size_idx < self.n_sizes and self.entry_edge_ok(
                                 self.idx, cert_idx, size_idx, signal):
+                            if (self.v9_filter
+                                    and self._v9_entry_block(
+                                        self.idx, signal, cert_idx, size_idx)
+                                    is not None):
+                                continue
                             return self.action_for_direction(
                                 signal, cert_idx=cert_idx, size_idx=size_idx)
                 return 0
@@ -1373,6 +1418,10 @@ class KOTradingEnv(gym.Env):
             else:
                 cert_idx, size_idx = min(1, self.n_certs - 1), 0
             if not self.entry_edge_ok(self.idx, cert_idx, size_idx, signal):
+                return 0
+            if (self.v9_filter
+                    and self._v9_entry_block(
+                        self.idx, signal, cert_idx, size_idx) is not None):
                 return 0
             return self.action_for_direction(signal, cert_idx=cert_idx, size_idx=size_idx)
         return 0
@@ -1566,6 +1615,40 @@ class KOTradingEnv(gym.Env):
             self._trail_be_stop(idx, price)
         else:
             self._maybe_arm_be(idx, price)
+
+    # --- V9 Einstiegs-/Kostenfilter ------------------------------------
+    def _v9_mr_ratio_ref(self, idx: int, size_idx: int,
+                         direction: int) -> float:
+        """Setup-level MR-Ratio gegen den höchsten Hebel (kausal)."""
+        cert_idx = int(np.argmax(self.cert_leverages))
+        return float(self._entry_edge(idx, cert_idx, size_idx, direction)[2])
+
+    def _v9_expected_net_usd(self, idx: int, cert_idx: int,
+                             size_idx: int, direction: int) -> float:
+        """Erwarteter Netto-USD am V6-Ziel abzüglich Roundtrip-Gebühr."""
+        ziel, _, expected_usd = self._mid_metrics(
+            idx, direction, cert_idx, size_idx)
+        if ziel is None:
+            roundtrip = max(self.trade_fee * self.fee_basis, 1e-9)
+            return float(self._entry_edge(
+                idx, cert_idx, size_idx, direction)[3] * roundtrip)
+        return float(expected_usd)
+
+    def _v9_entry_block(self, idx: int, direction: int, cert_idx: int,
+                        size_idx: int) -> Optional[str]:
+        """Reine V9-Blockprüfung (Cap → MR → KO → Fee), ohne Zähleränderung."""
+        if (self.v9_max_trades_per_episode > 0
+                and self.v9_entries_taken >= self.v9_max_trades_per_episode):
+            return "cap"
+        if self._v9_mr_ratio_ref(idx, size_idx, direction) >= self.v9_block_mr_ratio:
+            return "mr"
+        if self._entry_edge(idx, cert_idx, size_idx, direction)[1] < self.v9_min_ko_atr:
+            return "ko"
+        if (self.v9_min_expected_net_usd > 0.0
+                and self._v9_expected_net_usd(idx, cert_idx, size_idx, direction)
+                <= self.v9_min_expected_net_usd):
+            return "fee"
+        return None
 
     def _min_mr_ratio(self, idx: int, cert_idx: int) -> float:
         if self.mr_ko_ratios and cert_idx < len(self.mr_ko_ratios):
@@ -1948,6 +2031,8 @@ class KOTradingEnv(gym.Env):
         self.entry_requested_cert_idx = requested_idx
         self.entry_requested_leverage = float(self.cert_leverages[requested_idx])
         self.entry_lev_gated = bool(lev_gated)
+        self.entry_ko_dist_atr = self._entry_edge(idx, cert_idx, size_idx, direction)[1]
+        self.entry_v9_mr_ratio_ref = self._v9_mr_ratio_ref(idx, size_idx, direction)
         self.initial_ko_dist = ko_dist
         self.ko_level = entry * (1.0 - direction * ko_dist)
         partial_mult = self._partial_multiple(idx)
@@ -2095,6 +2180,9 @@ class KOTradingEnv(gym.Env):
             "requested_cert_idx": int(self.entry_requested_cert_idx),
             "requested_leverage": float(self.entry_requested_leverage),
             "lev_gated": bool(self.entry_lev_gated),
+            "entry_ko_dist_atr": float(self.entry_ko_dist_atr),
+            "v9_mr_ratio_ref": float(self.entry_v9_mr_ratio_ref),
+            "v9_filter": bool(self.v9_filter),
             "be_armed": be_armed,
             "be_stop_price": be_stop_level,
             "be_stop_hit": bool(be_stop_hit),
@@ -2208,36 +2296,56 @@ class KOTradingEnv(gym.Env):
                 if self.position != 0:
                     self._close_position(idx, reason="close")
             elif kind == "entry":
-                if not self.regime_entry_ok(idx, direction):
-                    self.regime_filtered += 1
+                v9_reason = None
+                if self.v9_filter:
+                    v9_reason = self._v9_entry_block(
+                        idx, direction, cert_idx, size_idx)
+                if v9_reason is not None:
+                    self.filtered_entries += 1
+                    if v9_reason == "cap":
+                        self.v9_cap_blocked += 1
+                    elif v9_reason == "mr":
+                        self.v9_mr_blocked += 1
+                    elif v9_reason == "ko":
+                        self.v9_ko_blocked += 1
+                    elif v9_reason == "fee":
+                        self.v9_fee_blocked += 1
+                    self.v9_blocked_total += 1
                 else:
-                    eff_cert_idx, downgraded, blocked = self._resolve_lev_gate(
-                        idx, cert_idx, size_idx, direction)
-                    if blocked:
-                        self.lev_blocked += 1
-                    elif not self.entry_edge_ok(idx, eff_cert_idx, size_idx, direction):
-                        self.filtered_entries += 1
+                    if self.v9_filter:
+                        self.v9_entries_allowed += 1
+                    if not self.regime_entry_ok(idx, direction):
+                        self.regime_filtered += 1
                     else:
-                        same = (self.position == direction
-                                and self.cert_idx == eff_cert_idx
-                                and self.size_idx == size_idx)
-                        if not same:
-                            if self.position != 0:
-                                self._close_position(idx, reason="close")
-                            if self.risk_cycle:
-                                self.entry_risk_snapshot = (
-                                    int(self.consec_loss_streak),
-                                    int(self.consec_ko_streak),
-                                    int(self.bars_since_peak),
-                                    float(self.current_drawdown),
-                                )
-                            else:
-                                self.entry_risk_snapshot = None
-                            if self._open_position(idx, direction, eff_cert_idx, size_idx,
-                                                   requested_cert_idx=cert_idx,
-                                                   lev_gated=downgraded):
-                                if downgraded:
-                                    self.lev_gated += 1
+                        eff_cert_idx, downgraded, blocked = self._resolve_lev_gate(
+                            idx, cert_idx, size_idx, direction)
+                        if blocked:
+                            self.lev_blocked += 1
+                        elif not self.entry_edge_ok(idx, eff_cert_idx, size_idx, direction):
+                            self.filtered_entries += 1
+                        else:
+                            same = (self.position == direction
+                                    and self.cert_idx == eff_cert_idx
+                                    and self.size_idx == size_idx)
+                            if not same:
+                                if self.position != 0:
+                                    self._close_position(idx, reason="close")
+                                if self.risk_cycle:
+                                    self.entry_risk_snapshot = (
+                                        int(self.consec_loss_streak),
+                                        int(self.consec_ko_streak),
+                                        int(self.bars_since_peak),
+                                        float(self.current_drawdown),
+                                    )
+                                else:
+                                    self.entry_risk_snapshot = None
+                                if self._open_position(idx, direction, eff_cert_idx, size_idx,
+                                                       requested_cert_idx=cert_idx,
+                                                       lev_gated=downgraded):
+                                    if self.v9_filter:
+                                        self.v9_entries_taken += 1
+                                    if downgraded:
+                                        self.lev_gated += 1
             # "hold" does nothing
 
         # V7B: Break-Even-Stopp armen bzw. nachziehen (Mid-Target-Exit hat Vorrang)
@@ -2366,6 +2474,13 @@ class KOTradingEnv(gym.Env):
             "be_armed_count": int(self.be_armed_count),
             "be_stop_count": int(self.be_stop_count),
             "trail_updates": int(self.trail_updates),
+            "v9_entries_allowed": int(self.v9_entries_allowed),
+            "v9_mr_blocked": int(self.v9_mr_blocked),
+            "v9_ko_blocked": int(self.v9_ko_blocked),
+            "v9_fee_blocked": int(self.v9_fee_blocked),
+            "v9_cap_blocked": int(self.v9_cap_blocked),
+            "v9_entries_taken": int(self.v9_entries_taken),
+            "v9_blocked_total": int(self.v9_blocked_total),
             "ticker": s.ticker,
             "timeframe": s.timeframe,
             "t_ns": int(s.t_ns[self.idx]),

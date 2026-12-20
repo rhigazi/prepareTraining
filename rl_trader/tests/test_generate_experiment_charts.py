@@ -27,7 +27,7 @@ from generate_experiment_charts import (  # noqa: E402
 
 EXPECTED_SCOPE = [
     "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10",
-    "F11", "F12", "F13", "F15", "F17", "F18",
+    "F11", "F12", "F13", "F15", "F17", "F18", "F19",
     "V6_mid_base", "V6_mid_ko_cap", "V6_mid_safe_lev",
     "V7A", "V7B", "V7C", "Regime-ATR",
 ]
@@ -169,6 +169,25 @@ def test_t21_12_index_count():
     text = build_report_text()
     secs = parse_experiment_sections(text)
     assert len(secs) == len(EXPERIMENTS)
+
+
+def test_t21_13_f19_v9_net_by_ticker_matches_eval_csv():
+    import csv
+    from generate_experiment_charts import _CHART_DATA, build_chart_specs
+    specs = [s for s in build_chart_specs() if (s.experiment_slug, s.chart) == ("f19", "v9_net_by_ticker")]
+    assert len(specs) == 1
+    assert specs[0].path == "reports/figures/f19_v9_net_by_ticker.png"
+    labels, values = _CHART_DATA[("f19", "v9_net_by_ticker")]
+    csv_path = RL_DIR / "runs" / "v9_v6mid_1h" / "eval" / "by_ticker_test.csv"
+    if not csv_path.exists():
+        pytest.skip("v9 eval-Ergebnis nicht vorhanden (Run-Ordner gitignored)")
+    with csv_path.open(newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r.get("method") == "rl_agent"]
+    by_ticker = {r["ticker"]: float(r["net_pnl_usd"]) for r in rows}
+    assert labels == ["AMZN", "DIA", "GOOG", "JNJ", "JPM", "MSFT", "NVDA", "V"]
+    for label, value in zip(labels, values):
+        assert value == pytest.approx(by_ticker[label], abs=1e-2)
+    assert sum(values) == pytest.approx(-1510.11, abs=2e-2)
 
 
 def _strip_number(h):

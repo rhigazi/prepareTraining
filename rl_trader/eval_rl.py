@@ -331,6 +331,17 @@ def ko_env_result(env: KOTradingEnv) -> dict:
         "current_drawdown": float(getattr(env, "current_drawdown", 0.0)),
         "closed_trade_count": int(sum(1 for t in trades if t.get("exit_reason") != "eod")),
         "open_at_end_count": int(sum(1 for t in trades if t.get("exit_reason") == "eod")),
+        "v9_entries_allowed": int(getattr(env, "v9_entries_allowed", 0)),
+        "v9_mr_blocked": int(getattr(env, "v9_mr_blocked", 0)),
+        "v9_ko_blocked": int(getattr(env, "v9_ko_blocked", 0)),
+        "v9_fee_blocked": int(getattr(env, "v9_fee_blocked", 0)),
+        "v9_cap_blocked": int(getattr(env, "v9_cap_blocked", 0)),
+        "v9_entries_taken": int(getattr(env, "v9_entries_taken", 0)),
+        "v9_blocked_total": int(getattr(env, "v9_blocked_total", 0)),
+        "v9_attempts": (int(getattr(env, "v9_entries_allowed", 0))
+                        + int(getattr(env, "v9_blocked_total", 0))),
+        "attempts": (int(getattr(env, "v9_entries_allowed", 0))
+                     + int(getattr(env, "v9_blocked_total", 0))),
         "lev_gated": int(env.lev_gated),
         "lev_blocked": int(env.lev_blocked),
         "lev_gated_rate": (float(env.lev_gated) / len(trades)) if trades else 0.0,
@@ -484,6 +495,14 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
     current_drawdown = float(sum(r.get("current_drawdown", 0.0) for r in results))
     closed_trade_count = int(sum(r.get("closed_trade_count", 0) for r in results))
     open_at_end_count = int(sum(r.get("open_at_end_count", 0) for r in results))
+    v9_entries_allowed = int(sum(r.get("v9_entries_allowed", 0) for r in results))
+    v9_mr_blocked = int(sum(r.get("v9_mr_blocked", 0) for r in results))
+    v9_ko_blocked = int(sum(r.get("v9_ko_blocked", 0) for r in results))
+    v9_fee_blocked = int(sum(r.get("v9_fee_blocked", 0) for r in results))
+    v9_cap_blocked = int(sum(r.get("v9_cap_blocked", 0) for r in results))
+    v9_entries_taken = int(sum(r.get("v9_entries_taken", 0) for r in results))
+    v9_blocked_total = int(sum(r.get("v9_blocked_total", 0) for r in results))
+    v9_attempts = v9_entries_allowed + v9_blocked_total
     fee_to_gross = (total_fees / abs(total_gross)) if abs(total_gross) > 1e-9 else (
         0.0 if total_fees == 0 else float("inf")
     )
@@ -599,6 +618,15 @@ def ko_aggregate(results: Sequence[dict]) -> dict:
         "current_drawdown": current_drawdown,
         "closed_trade_count": closed_trade_count,
         "open_at_end_count": open_at_end_count,
+        "v9_entries_allowed": v9_entries_allowed,
+        "v9_mr_blocked": v9_mr_blocked,
+        "v9_ko_blocked": v9_ko_blocked,
+        "v9_fee_blocked": v9_fee_blocked,
+        "v9_cap_blocked": v9_cap_blocked,
+        "v9_entries_taken": v9_entries_taken,
+        "v9_blocked_total": v9_blocked_total,
+        "v9_attempts": v9_attempts,
+        "attempts": v9_attempts,
         "close_count": close_count,
         "eod_count": eod_count,
         "target_exit_count": target_count,
@@ -683,7 +711,11 @@ def write_ko_by_timeframe_csv(path: str, split: str,
               "avg_mid_rest_frac_at_exit", "avg_max_mid_proximity",
               "mid_realized_vs_expected",
               "be_armed_count", "be_stop_count", "be_stop_rate",
-              "lev_gated", "lev_blocked", "lev_gated_rate"]
+              "lev_gated", "lev_blocked", "lev_gated_rate",
+              "closed_trade_count", "open_at_end_count",
+              "v9_entries_allowed", "v9_mr_blocked", "v9_ko_blocked",
+              "v9_fee_blocked", "v9_cap_blocked", "v9_entries_taken",
+              "v9_blocked_total", "v9_attempts", "attempts"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -725,7 +757,11 @@ def write_ko_by_ticker_csv(path: str, split: str,
               "avg_mid_rest_frac_at_exit", "avg_max_mid_proximity",
               "mid_realized_vs_expected",
               "be_armed_count", "be_stop_count", "be_stop_rate",
-              "lev_gated", "lev_blocked", "lev_gated_rate"]
+              "lev_gated", "lev_blocked", "lev_gated_rate",
+              "closed_trade_count", "open_at_end_count",
+              "v9_entries_allowed", "v9_mr_blocked", "v9_ko_blocked",
+              "v9_fee_blocked", "v9_cap_blocked", "v9_entries_taken",
+              "v9_blocked_total", "v9_attempts", "attempts"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -780,7 +816,11 @@ def write_ko_per_series_csv(path: str, split: str, method: str, results: Sequenc
               "target_exit_count", "avg_holding_close", "avg_holding_ko",
               "avg_holding_target", "cert_count_0", "cert_count_1", "cert_count_2",
               "cert_count_3", "signals_total", "signals_used",
-              "signals_ignored", "standalone_trades", "regime_filtered"]
+              "signals_ignored", "standalone_trades", "regime_filtered",
+              "closed_trade_count", "open_at_end_count",
+              "v9_entries_allowed", "v9_mr_blocked", "v9_ko_blocked",
+              "v9_fee_blocked", "v9_cap_blocked", "v9_entries_taken",
+              "v9_blocked_total", "v9_attempts", "attempts"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -809,7 +849,8 @@ def write_ko_trades_csv(path: str, results: Sequence[dict]):
               "entry_mid_target", "entry_atr_pct", "entry_partial_multiple",
               "mid_exit", "mid_rest_frac_at_exit", "max_mid_proximity",
               "max_proximity", "min_ko_dist_atr",
-              "be_armed", "be_stop_price", "be_stop_hit"]
+              "be_armed", "be_stop_price", "be_stop_hit",
+              "entry_ko_dist_atr", "v9_mr_ratio_ref", "v9_filter"]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -1089,6 +1130,58 @@ def v8c_report_block(split: str, is_v8c: bool, params: Dict[str, object]) -> Lis
             f"trigger {params['be_trigger_progress']:.2f}, "
             f"fee-cover ${params['be_fee_cover_usd']:.0f}, "
             f"trail {params['trail_atr']:.2f} ATR", ""]
+
+
+def v9_report_block(split: str, is_v9: bool,
+                    params: Dict[str, object]) -> List[str]:
+    """Markdown-Zeilen des V9-Blocks mit Schwellen und Zählern.
+
+    Erscheint nur bei geladenem Preset ``v9``; für V7/V8/Legacy bleibt der
+    Report ohne ``V9``-Etikett. ``params`` trägt die geladenen Schwellen sowie
+    unter ``aggs`` (oder direkt) die V9-Zähler.
+    """
+    if not is_v9:
+        return []
+    params = params or {}
+    v9_filter = bool(params.get("v9_filter", False))
+    block_mr = float(params.get("v9_block_mr_ratio", 2.67))
+    min_ko = float(params.get("v9_min_ko_atr", 0.0))
+    min_net = float(params.get("v9_min_expected_net_usd", 0.0))
+    max_trades = int(params.get("v9_max_trades_per_episode", 0))
+    lines = [
+        f"V9 Einstiegs-/Kostenfilter ({split.upper()}): "
+        f"v9_filter={v9_filter} v9_block_mr_ratio={block_mr:.2f} "
+        f"v9_min_ko_atr={min_ko:.2f} "
+        f"v9_min_expected_net_usd={min_net:.2f} "
+        f"v9_max_trades_per_episode={max_trades}",
+        "```",
+    ]
+    counter_fields = (
+        "v9_entries_allowed", "v9_mr_blocked", "v9_ko_blocked",
+        "v9_fee_blocked", "v9_cap_blocked", "v9_entries_taken",
+        "v9_blocked_total", "v9_attempts",
+    )
+    lines.append(f"{'method':<16} " + " ".join(
+        f"{feld:>19}" for feld in counter_fields))
+    aggs = params.get("aggs") or params.get("aggregates") or \
+        params.get("aggregate") or params.get("by_method")
+    if isinstance(aggs, dict) and aggs and all(
+            isinstance(v, dict) for v in aggs.values()):
+        rows = [(str(m), a) for m, a in aggs.items()]
+    else:
+        rows = [("rl_agent", params)]
+    for method, agg in rows:
+        values = []
+        for feld in counter_fields:
+            if feld == "v9_attempts" and feld not in agg:
+                wert = int(agg.get("v9_entries_allowed", 0)) + \
+                    int(agg.get("v9_blocked_total", 0))
+            else:
+                wert = int(agg.get(feld, 0) or 0)
+            values.append(f"{wert:>19d}")
+        lines.append(f"{method:<16} " + " ".join(values))
+    lines.extend(["```", ""])
+    return lines
 
 
 def format_ko_risk_table(split: str, aggs: Dict[str, dict]) -> str:
@@ -1424,6 +1517,12 @@ def main():
     variant = str(cfg.get("variant") or "")
     is_v8b = variant == "v8b"
     is_v8c = variant == "v8c"
+    is_v9 = variant == "v9"
+    v9_filter = bool(cfg.get("v9_filter", False)) if is_v9 else False
+    v9_block_mr_ratio = float(cfg.get("v9_block_mr_ratio", 2.67))
+    v9_min_ko_atr = float(cfg.get("v9_min_ko_atr", 0.0))
+    v9_min_expected_net_usd = float(cfg.get("v9_min_expected_net_usd", 0.0))
+    v9_max_trades_per_episode = int(cfg.get("v9_max_trades_per_episode", 0))
     risk_cycle = bool(cfg.get("risk_cycle", False))
     be_trigger_progress = float(cfg.get("be_trigger_progress", 0.5))
     be_fee_cover_usd = float(cfg.get("be_fee_cover_usd", 20.0))
@@ -1474,6 +1573,12 @@ def main():
                 f"min_ko_atr={gate_min_ko_atr:.2f} "
                 f"max_atr_pct={gate_max_atr_pct:.2f} "
                 f"max_dist_atr={gate_max_dist_atr:.2f}")
+        if is_v9:
+            log(f"V9: filter={v9_filter} "
+                f"block_mr_ratio={v9_block_mr_ratio:.2f} "
+                f"min_ko_atr={v9_min_ko_atr:.2f} "
+                f"min_expected_net_usd=${v9_min_expected_net_usd:.0f} "
+                f"max_trades_per_episode={v9_max_trades_per_episode}")
     else:
         log(f"costs={cost_bps}bps + {slippage_bps}bps slippage")
 
@@ -1543,6 +1648,11 @@ def main():
             be_fee_cover_usd=be_fee_cover_usd,
             trail_atr=trail_atr,
             risk_cycle=risk_cycle,
+            v9_filter=v9_filter,
+            v9_block_mr_ratio=v9_block_mr_ratio,
+            v9_min_ko_atr=v9_min_ko_atr,
+            v9_min_expected_net_usd=v9_min_expected_net_usd,
+            v9_max_trades_per_episode=v9_max_trades_per_episode,
             signal_bonus=signal_bonus, signal_conf_min=signal_conf_min,
         )
         methods = {
@@ -1676,6 +1786,14 @@ def main():
                 "be_fee_cover_usd": be_fee_cover_usd,
                 "trail_atr": trail_atr,
             })
+        if is_v9:
+            report.update({
+                "v9_filter": v9_filter,
+                "v9_block_mr_ratio": v9_block_mr_ratio,
+                "v9_min_ko_atr": v9_min_ko_atr,
+                "v9_min_expected_net_usd": v9_min_expected_net_usd,
+                "v9_max_trades_per_episode": v9_max_trades_per_episode,
+            })
     else:
         report.update({
             "cost_bps": cost_bps,
@@ -1760,6 +1878,12 @@ def main():
             md.append(f"- V8A risk cycle: risk_cycle {risk_cycle}, "
                       f"gate_max_mr_ratio {gate_max_mr_ratio:.2f}, "
                       f"gate_block_mr_ratio {gate_block_mr_ratio:.2f}")
+        if is_v9:
+            md.append(f"- V9 filter: v9_filter {v9_filter}, "
+                      f"v9_block_mr_ratio {v9_block_mr_ratio:.2f}, "
+                      f"v9_min_ko_atr {v9_min_ko_atr:.2f}, "
+                      f"v9_min_expected_net_usd ${v9_min_expected_net_usd:.0f}, "
+                      f"v9_max_trades_per_episode {v9_max_trades_per_episode}")
     else:
         md.append(f"- Costs: {cost_bps:.1f} bps + {slippage_bps:.1f} bps slippage")
     md.append(f"- High-confidence threshold: {args.high_conf:.2f}")
@@ -1805,6 +1929,14 @@ def main():
                 "be_trigger_progress": be_trigger_progress,
                 "be_fee_cover_usd": be_fee_cover_usd,
                 "trail_atr": trail_atr,
+            }))
+            md.extend(v9_report_block(split, is_v9, {
+                "v9_filter": v9_filter,
+                "v9_block_mr_ratio": v9_block_mr_ratio,
+                "v9_min_ko_atr": v9_min_ko_atr,
+                "v9_min_expected_net_usd": v9_min_expected_net_usd,
+                "v9_max_trades_per_episode": v9_max_trades_per_episode,
+                "aggs": aggs,
             }))
             md.extend(risk_report_block(split, aggs, risk_cycle))
         md.append(f"![equity](equity_{split}.png)")

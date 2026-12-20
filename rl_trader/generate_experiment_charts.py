@@ -30,12 +30,12 @@ FIGURES_DIR = DEFAULT_FIGURES_DIR
 REPORT_PATH = DEFAULT_REPORT
 
 # ---------------------------------------------------------------------------
-# Experiment-Katalog (Scope: F1-F13, F15, F17, F18, V6-Varianten, V7A/B/C, Regime-ATR)
+# Experiment-Katalog (Scope: F1-F13, F15, F17, F18, F19, V6-Varianten, V7A/B/C, Regime-ATR)
 # ---------------------------------------------------------------------------
 
 EXPERIMENT_SCOPE: List[str] = [
     "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10",
-    "F11", "F12", "F13", "F15", "F17", "F18",
+    "F11", "F12", "F13", "F15", "F17", "F18", "F19",
     "V6_mid_base", "V6_mid_ko_cap", "V6_mid_safe_lev",
     "V7A", "V7B", "V7C", "Regime-ATR",
 ]
@@ -63,6 +63,7 @@ _CHART_PLAN: List[tuple] = [
     ("f15", "v8_ko_rate", "F15 V8 – KO-Rate nach Variante", "Variante", "KO-Rate (%)", "%", "ko_rate"),
     ("f17", "v8b_net_by_ticker", "F17 V8B – Netto je Ticker (Test)", "Ticker", "Netto-PnL ($)", "$", "net_pnl"),
     ("f18", "v8c_net_by_ticker", "F18 V8C – Netto je Ticker (Test)", "Ticker", "Netto-PnL ($)", "$", "net_pnl"),
+    ("f19", "v9_net_by_ticker", "F19 V9 – Netto je Ticker (Test)", "Ticker", "Netto-PnL ($)", "$", "net_pnl"),
     ("v6_mid_base", "pnl_by_split", "V6 Mid-Base – PnL nach Split", "Split", "Net PnL ($)", "$", "net_pnl"),
     ("v6_mid_ko_cap", "ko_rate_reduction", "V6 Mid-KO-Cap – KO-Rate", "Variante", "KO-Rate (%)", "%", "ko_rate"),
     ("v6_mid_safe_lev", "leverage_safety", "V6 Mid-Safe-Lev – Sicherheit", "Hebel", "MaxDD (%)", "%", "maxdd"),
@@ -232,6 +233,10 @@ _CHART_DATA: Dict[str, tuple] = {
     ("f18", "v8c_net_by_ticker"): (
         ["AMZN", "DIA", "GOOG", "JNJ", "JPM", "MSFT", "NVDA", "V"],
         [85.11, 30.70, -346.86, 13.66, -447.32, -246.65, -152.57, -419.51],
+    ),
+    ("f19", "v9_net_by_ticker"): (
+        ["AMZN", "DIA", "GOOG", "JNJ", "JPM", "MSFT", "NVDA", "V"],
+        [-387.46, -231.88, 360.88, -359.68, -330.00, -85.92, -110.00, -366.06],
     ),
     ("v6_mid_base", "pnl_by_split"): (["Test", "OOT"], [-1211.0, 3579.0]),
     ("v6_mid_ko_cap", "ko_rate_reduction"): (
@@ -563,6 +568,7 @@ DETAIL_REPORTS: Dict[str, str] = {
     "F15": "reports/v8_mr_latebe_1h.md",
     "F17": "reports/v8_variants_1h.md",
     "F18": "reports/v8_variants_1h.md",
+    "F19": "reports/v9_v6mid_1h.md",
 }
 
 EXPERIMENT_INFO: Dict[str, Dict[str, str]] = {
@@ -582,6 +588,7 @@ EXPERIMENT_INFO: Dict[str, Dict[str, str]] = {
     "F15": {"ausgangslage": "V8 MR-/KO-Gate + späterer BE/Trail-Schutz.", "eingriff": "Gezieltes Gate auf extreme MR-Spitzen (entry_mr_ratio), späterer BE/Trail.", "wirkung": "positiv – KO-Rate V8 21.9 % vs. v6_mid_base 45.4 % (−23.5 pp); V7A 40.9 %, V7B 43.4 %.", "mechanismus": "80x nur bei ausreichendem KO-Puffer; Downgrade 80→60 bei entry_mr_ratio > 2.0; Block ≥ 2.67; BE/Trail später (0.65, 15 $, 1.5 ATR).", "grenze": "Grenze: kleine Stichprobe, Regime-/Pfad-Effekte; kein Handelssignal.", "run": "v8_mr_latebe_1h", "split": "Val/Test/OOT"},
     "F17": {"ausgangslage": "V8B: isolierter späterer/moderaterer BE/Trail-Schutz auf v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order), ohne Hebel-Gate.", "eingriff": "BE/Trail später armen (Trigger 0.65), Cover 15 $, Trail 1.5 ATR; lev_gate=False.", "wirkung": "neutral – Test −0.29 % / Net −234 $ (BE-Stops 10/79 = 12.7 %); OOT +21.04 % / Net 2104 $ / MaxDD 11.53 %; MSFT +11.11 % / 0 KOs, NVDA −11.85 % / 6 KOs.", "mechanismus": "Späteres Arming (65 % Weg zur Mitte) und weiterer Trail (1.5 ATR) lassen Trendgewinner länger laufen und halbieren die BE-Stop-Quote gegenüber V7B; Verlierer werden aber später geschützt, wodurch volatile Ticker (NVDA/GOOG) mehr KOs kassieren.", "grenze": "Grenze: kleine Stichprobe (Test 79 Trades/8 Serien, OOT 39 Trades/1 Ticker), keine Gates, Regime-/Pfad-Effekte; kein Handelssignal.", "run": "v8b_v6mid_1h", "split": "Val/Test/OOT"},
     "F18": {"ausgangslage": "V8C: Kombination aus gezieltem MR-/KO-Gate (V8A) und späterem/moderaterem BE/Trail (V8B) auf v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order).", "eingriff": "Gate 80→60 bei entry_mr_ratio > 2.0, Block ab 2.67 (Fallback 60→30), BE/Trail ab 65 % Weg, Cover 15 $, Trail 1.5 ATR; risk_cycle-Diagnose aktiv.", "wirkung": "neutral – Test −1.85 % / Net −1483 $ / MaxDD 4.10 % (schlechtester Ticker 5.65 %) / KOs 12 (22.6 %); OOT +6.92 % / Net 692 $ / MaxDD 7.46 % / KOs 7 (21.9 %); MSFT −2.47 % / 1 KO, NVDA −1.53 % / 3 KOs.", "mechanismus": "Das Gate blockt extrem gedehnte MR-Setups bzw. stuft 80x auf 60x herab, der späte BE/Trail sichert erst nach 65 % des Wegs zur Mitte; risk_cycle zählt Verlust-/KO-Serien und Bars seit Equity-Peak, greift aber nicht blockierend ein. Dadurch sinken KO-Rate und MaxDD, während der OOT-Ertrag gegenüber v6_mid_base deutlich leidet.", "grenze": "Grenze: kleine Stichprobe (Test 53 Trades/8 Serien, OOT 32 Trades/1 Ticker), Regime-/Pfad-Effekte, risk_cycle rein diagnostisch; kein Handelssignal.", "run": "v8c_v6mid_1h", "split": "Val/Test/OOT"},
+    "F19": {"ausgangslage": "V9: gezielter Einstiegs-/Kostenfilter auf v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order), ohne Hebel-Gate und ohne BE/Trail.", "eingriff": "MR-Block setup-level ratio_ref >= 2.67 (gegen max. Hebel), KO-Puffer-Gate < 1.0 ATR per Cert, Fee-Gate expected Net <= 20 $ per Cert; Cap implementiert, im Preset aus (0).", "wirkung": "negativ – Test −1.89 % / Net −1510.11 $ / MaxDD 3.32 % / KOs 11 (52.4 %) bei 21 Trades; OOT +5.97 % / Net +596.54 $ / MaxDD 4.98 % / KOs 1 (9.1 %) bei 11 Trades; Val −0.27 % / Net −216.45 $; Test 3 Blocks (12.5 %), OOT 0.", "mechanismus": "Die Filter greifen nur bei Einstiegsversuchen: MR-Block am Setup-Ratio, KO-Puffer und Expected-Net per Cert. Der Agent handelt im Voll-Lauf aber sehr wenig (Test 21 Trades) und ausschließlich 80x/50 %, sodass die Filter kaum auslösen (Test 3 Blocks: 2 MR, 1 Fee; NVDA/GOOG/V kein Block). NVDA (1 Trade, 1 KO, −110 $) und V (3 Trades, 2 KOs, −366.06 $) bleiben negativ; GOOG (+360.88 $, 3 Trades, 0 KO) positiv.", "grenze": "Grenze: sehr kleine Stichprobe (Val 12, Test 21, OOT 11 Trades; 8/8/1 Serien, alle 80x/50 %), OOT AAPL-only, keine Signifikanz; Filterwirkung im Voll-Lauf kaum getestet; kein Handelssignal.", "run": "v9_v6mid_1h", "split": "Val/Test/OOT", "datum": "2026-12-20"},
     "V6_mid_base": {"ausgangslage": "V6: Einstieg→Gegenextrem-Mitte (1h, ml4t), 80x-Hebel.", "eingriff": "Fixierte Mitte als Ziel (kein Ratio-Zwang).", "wirkung": "positiv OOT – Net PnL 3579 $, Return +11.93 %; Test −1211 $; KO-Rate 45.4 %, MaxDD 12.18 %.", "mechanismus": "Rückwärts-Suche des Gegenextrems im Fenster der letzten zwei SMA-Schnittpunkte; Mitte fixiert beim Einstieg.", "grenze": "Grenze: hohe KO-Rate/MaxDD, negativer Testsplit; kleine Stichprobe, kein Handelssignal.", "run": "v6_mid_base", "split": "Test/OOT"},
     "V6_mid_ko_cap": {"ausgangslage": "V6-Basis mit 80x-Hebel (45.4 % KOs, MaxDD 12.18 %).", "eingriff": "Hebel-Deckelung auf 60x (kein 80x).", "wirkung": "neutral – KO-Rate 45.4 % → 43.2 % (−2.2 pp); Test Net −1375 $ vs. −1211 $; MaxDD 6.04 %.", "mechanismus": "Begrenzung des Hebels reduziert KO-Puffer-Abhängigkeit und MaxDD.", "grenze": "Grenze: Netto sinkt im Test; kleine Stichprobe, kein Handelssignal.", "run": "v6_mid_ko_cap", "split": "Test/OOT"},
     "V6_mid_safe_lev": {"ausgangslage": "V6-Basis mit 80x-Hebel.", "eingriff": "Konservativer Hebel (max 30x), sauberes Sizing.", "wirkung": "positiv – KO-Rate 45.4 % → 11.5 % (−33.9 pp); MaxDD 12.18 % → 8.78 %; Win-Rate 34.8 % → 52.1 %.", "mechanismus": "Niedrigerer Hebel vergrößert KO-Puffer und senkt MaxDD deutlich.", "grenze": "Grenze: weniger Trades (48 vs. 66), Netto −1052 $; kleine Stichprobe, kein Handelssignal.", "run": "v6_mid_safe_lev", "split": "Test/OOT"},
@@ -618,6 +625,7 @@ def build_report_text(output_dir: Union[str, Path] = FIGURES_DIR) -> str:
         gren = info.get("grenze", "Grenze: kleine Stichprobe, kein Handelssignal.")
         run = info.get("run", f"{exp.slug}_run")
         split = info.get("split", "OOT")
+        datum = info.get("datum", "2026-11-29")
         lines.append(f"## Experiment: {exp.name}")
         lines.append("")
         lines.append("### (1) Ausgangslage & Eingriff")
@@ -629,7 +637,7 @@ def build_report_text(output_dir: Union[str, Path] = FIGURES_DIR) -> str:
         lines.append("### (3) Bild")
         lines.append(f"![{exp.name}]({img})")
         lines.append("")
-        lines.append(f"*Run: {run}; Split: {split}; Skript: generate_experiment_charts.py; Datum: 2026-11-29*")
+        lines.append(f"*Run: {run}; Split: {split}; Skript: generate_experiment_charts.py; Datum: {datum}*")
         lines.append("")
         lines.append("### (4) Bild-Erklärung")
         lines.append(f"Zeigt: {spec.title if spec else exp.name}. Mechanismus: {mech} {gren}")

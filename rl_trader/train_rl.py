@@ -449,6 +449,18 @@ def parse_args():
                    help="KO/V7B: USD-Puffer über den Gebühren im BE-Stopp.")
     p.add_argument("--trail-atr", type=float, default=None,
                    help="KO/V7B: Trail-Abstand in ATR (0 = kein Nachziehen).")
+    # V9-Varianten (A26): gezielte Einstiegs-/Kostenfilter (nur KO).
+    # Sentinel None: Nur wenn nicht explizit gesetzt, greift das Varianten-Preset.
+    p.add_argument("--v9-filter", action="store_true", default=None,
+                   help="KO/V9: gezielter MR-/KO-Puffer-/Fee-/Cap-Filter.")
+    p.add_argument("--v9-block-mr-ratio", type=float, default=None,
+                   help="KO/V9: MR-Block-Schwelle (setup-level ratio >= Wert).")
+    p.add_argument("--v9-min-ko-atr", type=float, default=None,
+                   help="KO/V9: Mindest-KO-Abstand in ATR (0 = aus).")
+    p.add_argument("--v9-min-expected-net-usd", type=float, default=None,
+                   help="KO/V9: Mindest-Expected-Net-USD (blockt <= Wert, 0 = aus).")
+    p.add_argument("--v9-max-trades-per-episode", type=int, default=None,
+                   help="KO/V9: maximal eröffnete Trades je Episode (0 = aus).")
     p.add_argument("--allow-run-overwrite", action="store_true",
                    help="Erlaubt das Überschreiben eines bestehenden Runs "
                         "(vorhandenes checkpoint.pt im Run-Verzeichnis).")
@@ -558,6 +570,10 @@ VARIANT_PRESETS: Dict[str, Dict[str, object]] = {
             "gate_max_dist_atr": 3.0, "gate_fallback_certs": (60.0, 30.0),
             "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
             "trail_atr": 1.5},
+    # V9 (A26): gezielte Einstiegs-/Kostenfilter; bewusst ohne Gate-/BE-Keys.
+    "v9": {"v9_filter": True, "v9_block_mr_ratio": 2.67,
+           "v9_min_ko_atr": 1.0, "v9_min_expected_net_usd": 20.0,
+           "v9_max_trades_per_episode": 0},
 }
 
 V7_FLAG_NAMES = ("lev_gate", "gate_high_lev", "gate_min_ko_atr",
@@ -625,6 +641,48 @@ def unused_v7_flags(env_cls) -> List[str]:
     return [name for name in V7_FLAG_NAMES if name not in supported]
 
 
+V9_FLAG_NAMES = ("v9_filter", "v9_block_mr_ratio", "v9_min_ko_atr",
+                 "v9_min_expected_net_usd", "v9_max_trades_per_episode")
+
+# Defaults der V9-Flags: neutral/Env-Defaults (Filter aus).
+V9_FLAG_DEFAULTS: Dict[str, object] = {
+    "v9_filter": False,
+    "v9_block_mr_ratio": 2.67,
+    "v9_min_ko_atr": 0.0,
+    "v9_min_expected_net_usd": 0.0,
+    "v9_max_trades_per_episode": 0,
+}
+
+
+def resolve_v9_flags(args) -> Dict[str, object]:
+    """Löst V9-Preset und Defaults in ``args`` auf und liefert sie.
+
+    Sentinel-Regel wie bei V7: explizite CLI-Flags gewinnen gegen das Preset,
+    das Preset gegen den Default.
+    """
+    preset = VARIANT_PRESETS.get(args.variant or "", {})
+    resolved: Dict[str, object] = {}
+    for name in V9_FLAG_NAMES:
+        value = getattr(args, name)
+        if value is None:
+            value = preset.get(name, V9_FLAG_DEFAULTS[name])
+        setattr(args, name, value)
+        resolved[name] = value
+    return resolved
+
+
+def v9_env_kwargs(args, env_cls) -> Dict[str, object]:
+    """V9-Flags, die ``env_cls`` tatsächlich als Konstruktorparameter kennt."""
+    supported = set(inspect.signature(env_cls.__init__).parameters)
+    return {name: getattr(args, name) for name in V9_FLAG_NAMES if name in supported}
+
+
+def unused_v9_flags(env_cls) -> List[str]:
+    """V9-Flags ohne Env-Parameter (nur in Checkpoint-Config/Meta wirksam)."""
+    supported = set(inspect.signature(env_cls.__init__).parameters)
+    return [name for name in V9_FLAG_NAMES if name not in supported]
+
+
 def main():
     args = parse_args()
     # Sentinel vor der Preset-Auflösung: explizite BE-Schwellen brauchen --env ko.
@@ -632,7 +690,17 @@ def main():
         name for name in ("be_trigger_progress", "be_fee_cover_usd", "trail_atr")
         if getattr(args, name) is not None
     ]
+    # V9-Flags vor der Preset-Auflösung prüfen (Sentinel None = nicht gesetzt).
+    explicit_v9_flags = [
+        name for name in V9_FLAG_NAMES if getattr(args, name) is not None
+    ]
+    if args.env != "ko" and (args.variant == "v9" or explicit_v9_flags):
+        raise ValueError(
+            f"--variant {args.variant!r} bzw. die V9-Flags "
+            f"({', '.join('--' + n.replace('_', '-') for n in explicit_v9_flags) or '--variant v9'}) "
+            "erfordern --env ko: die V9-Filter leben in KOTradingEnv.")
     resolve_v7_flags(args)
+    resolve_v9_flags(args)
     if args.env != "ko" and args.mid_mode != "legacy":
         raise ValueError(
             f"--mid-mode {args.mid_mode!r} erfordert --env ko: die V6-Mitte "
@@ -749,6 +817,15 @@ def main():
             f"fallback={args.gate_fallback_certs}) "
             f"be(trigger={args.be_trigger_progress},cover=${args.be_fee_cover_usd},"
             f"trail_atr={args.trail_atr})")
+        v9_kwargs = v9_env_kwargs(args, EnvClass)
+        env_kwargs.update(v9_kwargs)
+        log(f"V9: filter={args.v9_filter} "
+            f"block_mr_ratio={args.v9_block_mr_ratio} "
+            f"min_ko_atr={args.v9_min_ko_atr} "
+            f"min_expected_net_usd={args.v9_min_expected_net_usd} "
+            f"max_trades_per_episode={args.v9_max_trades_per_episode} "
+            f"env_kwargs={sorted(v9_kwargs)} "
+            f"config_only={unused_v9_flags(EnvClass)}")
         if args.variant == "v8a":
             log(f"V8A: risk_cycle={args.risk_cycle} lev_gate={args.lev_gate} "
                 f"gate_max_mr_ratio={args.gate_max_mr_ratio} "

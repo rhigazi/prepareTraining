@@ -93,6 +93,9 @@ def test_t72_variant_presets_setzen_das_passende_buendel(monkeypatch):
                 "gate_fallback_certs": (60.0, 30.0),
                 "be_trigger_progress": 0.65, "be_fee_cover_usd": 15.0,
                 "trail_atr": 1.5},
+        "v9": {"v9_filter": True, "v9_block_mr_ratio": 2.67,
+               "v9_min_ko_atr": 1.0, "v9_min_expected_net_usd": 20.0,
+               "v9_max_trades_per_episode": 0},
     }
 
     erwartet = {
@@ -464,3 +467,130 @@ def test_a25_t15_v8c_flag_override_gewinnt_gegen_preset(monkeypatch, tmp_path):
         assert cfg["be_trigger_progress"] == pytest.approx(0.8)
         assert cfg["be_fee_cover_usd"] == pytest.approx(12.0)
         assert cfg["trail_atr"] == pytest.approx(1.9)
+
+
+# ---------------------------------------------------------------------------
+# V9-Wiring (A26.V9.005, Tests V9.T12–V9.T15 + R5)
+# ---------------------------------------------------------------------------
+def test_v9_t12_preset_present():
+    """V9.T12: ``VARIANT_PRESETS["v9"]`` exakt, ohne Gate-/BE-Keys."""
+    assert train_rl.VARIANT_PRESETS["v9"] == {
+        "v9_filter": True,
+        "v9_block_mr_ratio": 2.67,
+        "v9_min_ko_atr": 1.0,
+        "v9_min_expected_net_usd": 20.0,
+        "v9_max_trades_per_episode": 0,
+    }
+    verboten = {"lev_gate", "be_trail", "risk_cycle", "trail_atr"}
+    for key in train_rl.VARIANT_PRESETS["v9"]:
+        assert not key.startswith("gate_")
+        assert not key.startswith("be_")
+        assert key not in verboten
+    # V7/V8-Presets bleiben unverändert.
+    assert train_rl.VARIANT_PRESETS["v7a"] == {"lev_gate": True}
+    assert train_rl.VARIANT_PRESETS["v7b"] == {"be_trail": True}
+    assert train_rl.VARIANT_PRESETS["v7c"] == {"lev_gate": True, "be_trail": True}
+    assert train_rl.VARIANT_PRESETS["v8"]["gate_block_mr_ratio"] == 2.67
+    assert train_rl.VARIANT_PRESETS["v8a"] == {
+        "lev_gate": True, "risk_cycle": True,
+        "gate_max_mr_ratio": 2.0, "gate_block_mr_ratio": 2.67,
+        "be_trail": False,
+    }
+    assert train_rl.VARIANT_PRESETS["v8b"] == {
+        "be_trail": True, "be_trigger_progress": 0.65,
+        "be_fee_cover_usd": 15.0, "trail_atr": 1.5,
+    }
+    assert train_rl.VARIANT_PRESETS["v8c"]["risk_cycle"] is True
+
+
+def test_v9_t13_smoke_schreibt_artefakte_und_flags(monkeypatch, tmp_path):
+    """V9.T13: Smoke ``--variant v9`` schreibt Artefakte und V9-Werte."""
+    _run_main(monkeypatch, tmp_path, _smoke_argv("v9_smoke", ["--variant", "v9"]))
+    run_dir = tmp_path / "runs" / "v9_smoke"
+    for name in ("checkpoint.pt", "train_meta.json", "learning_curve.csv",
+                 "learning_curve.png", "training_run.log"):
+        assert (run_dir / name).is_file(), f"{name} fehlt"
+    checkpoint = torch.load(run_dir / "checkpoint.pt", weights_only=False)
+    meta = json.loads((run_dir / "train_meta.json").read_text())
+    log_text = (run_dir / "training_run.log").read_text()
+    assert "V9: filter=True" in log_text
+    for cfg in (checkpoint["config"], meta["config"]):
+        assert cfg["variant"] == "v9"
+        assert cfg["v9_filter"] is True
+        assert cfg["v9_block_mr_ratio"] == pytest.approx(2.67)
+        assert cfg["v9_min_ko_atr"] == pytest.approx(1.0)
+        assert cfg["v9_min_expected_net_usd"] == pytest.approx(20.0)
+        assert cfg["v9_max_trades_per_episode"] == 0
+        assert cfg["mid_mode"] == "v6"
+        assert cfg["lev_gate"] is False
+        assert cfg["be_trail"] is False
+
+
+def test_v9_t14_cli_override_und_env_kwargs(monkeypatch):
+    """V9.T14: Explizite V9-Flags gewinnen; Env-Weitergabe nur unterstützter Params."""
+    monkeypatch.setattr("sys.argv", [
+        "train_rl.py", "--env", "ko", "--variant", "v9",
+        "--v9-block-mr-ratio", "3.5", "--v9-min-ko-atr", "1.5",
+        "--v9-min-expected-net-usd", "35",
+        "--v9-max-trades-per-episode", "2",
+    ])
+    args = train_rl.parse_args()
+    resolved = train_rl.resolve_v9_flags(args)
+    assert args.v9_filter is True                      # aus Preset
+    assert args.v9_block_mr_ratio == pytest.approx(3.5)          # explizit
+    assert args.v9_min_ko_atr == pytest.approx(1.5)              # explizit
+    assert args.v9_min_expected_net_usd == pytest.approx(35.0)   # explizit
+    assert args.v9_max_trades_per_episode == 2                   # explizit
+    assert resolved["v9_block_mr_ratio"] == pytest.approx(3.5)
+
+    kw = train_rl.v9_env_kwargs(args, train_rl.KOTradingEnv)
+    assert set(kw) == set(train_rl.V9_FLAG_NAMES)
+    assert kw["v9_filter"] is True
+    assert kw["v9_block_mr_ratio"] == pytest.approx(3.5)
+    assert kw["v9_min_ko_atr"] == pytest.approx(1.5)
+    assert kw["v9_min_expected_net_usd"] == pytest.approx(35.0)
+    assert kw["v9_max_trades_per_episode"] == 2
+    assert train_rl.unused_v9_flags(train_rl.KOTradingEnv) == []
+    # Die klassische Env kennt keine V9-Parameter.
+    assert train_rl.v9_env_kwargs(args, train_rl.TradingEnv) == {}
+    assert set(train_rl.unused_v9_flags(train_rl.TradingEnv)) == set(
+        train_rl.V9_FLAG_NAMES)
+
+
+@pytest.mark.parametrize("extra", [
+    ["--variant", "v9"],
+    ["--v9-filter"],
+    ["--v9-block-mr-ratio", "3"],
+    ["--v9-min-ko-atr", "1.0"],
+    ["--v9-min-expected-net-usd", "20"],
+    ["--v9-max-trades-per-episode", "2"],
+])
+def test_v9_t15_requires_ko_env(monkeypatch, extra):
+    """V9.T15: ``--variant v9`` bzw. V9-Flags verlangen ``--env ko``."""
+    monkeypatch.setattr("sys.argv", ["train_rl.py", "--env", "classic", *extra])
+    with pytest.raises(ValueError, match="--env ko"):
+        train_rl.main()
+
+
+def test_v9_t15_requires_ko_env_default_env(monkeypatch):
+    """V9.T15: Auch ohne ``--env`` (Default classic) scheitert ``v9``."""
+    monkeypatch.setattr("sys.argv", ["train_rl.py", "--variant", "v9"])
+    with pytest.raises(ValueError, match="--env ko"):
+        train_rl.main()
+
+
+def test_v9_r5_overwrite_guard(tmp_path):
+    """R5: bestehender ``checkpoint.pt`` wird ohne Flag nicht überschrieben."""
+    run_dir = tmp_path / "runs" / "v9_v6mid_1h"
+    run_dir.mkdir(parents=True)
+    checkpoint = run_dir / "checkpoint.pt"
+    checkpoint.write_bytes(b"alter-v9-checkpoint")
+    with pytest.raises(FileExistsError) as fehler:
+        train_rl.ensure_run_dir(str(run_dir))
+    meldung = str(fehler.value)
+    assert "checkpoint.pt" in meldung
+    assert "nicht überschrieben" in meldung
+    assert "allow-run-overwrite" in meldung
+    assert checkpoint.read_bytes() == b"alter-v9-checkpoint"
+    # Mit Flag ist der Lauf erlaubt (Guard greift nicht).
+    assert train_rl.ensure_run_dir(str(run_dir), allow_overwrite=True) == str(run_dir)
