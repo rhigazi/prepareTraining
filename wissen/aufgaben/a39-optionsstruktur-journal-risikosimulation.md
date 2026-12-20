@@ -1,0 +1,76 @@
+---
+type: Task
+title: 'A39: Optionsstruktur-, Journal- & Risikosimulation mit QuantLib (Extremstress < 1 %)'
+description: 'Optionsstruktur- und Risikosimulation für die Smolinski-These mit QuantLib==1.44.1: Pricing/Greeks/IV-Inversion, Journal-Vertrag nach Smolinski (Profit Mechanism, Signal Overlay, Structure Overlay, Sequenzieller Zustand), strukturierte Exits (IV-Zeit-Stopp, Underlying-Stopp), Mid-vs-Fill/Fees/Slippage pro Leg, Extrem-Move- und IV-Schock-Repricing mit < 1 %-Positionsgrößen-Cap und Drei-Zonen-Circuit-Breaker.'
+task_status: geplant
+phase: 3 Umsetzung
+priority: hoch
+assigned_to: coder
+owner: ai
+aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+---
+
+# Ziel
+
+Die Thesis-Elemente 3 und 4 (regelbasierter Ausstieg, kontrolliertes Risiko durch Stresstesting) als deterministische, testbare Simulation mit vollständigem Trade-Journal umsetzen. Optionsbewertung, Greeks, IV-Inversion und Stress-Repricing erfolgen mit **QuantLib 1.44.1**.
+
+**Abhängigkeit:** baut auf A36 (Gates/Replay/Reporting), A37 (Daten/Manifeste) und A38 (Regeln S1/S2) auf.
+
+# Verbindliche Vorgaben
+
+## QuantLib
+
+- Abhängigkeit in `vol_pipeline_standalone/pyproject.toml`: `QuantLib==1.44.1` (BSD-3-Clause; Wheel `cp39-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64` verifiziert, kompatibel mit Python 3.13).
+- Nur in der Thesis-Linie/A39; A36 bleibt ohne QuantLib. Installation/Aufruf deterministisch, keine Netzaufrufe in Tests; Importfehler fail-closed mit klarer Meldung.
+- Annahmen explizit konfigurierbar und dokumentiert: Bewertungsdatum, Verfall, Day-Count, risikofreier Zins, Dividendenrendite, Volatilitätsfläche (Flat-Vol/IV aus Snapshot/Term Structure), Mid vs. Fill.
+
+## Erlaubte Strukturen (erster Wurf, Erweiterung nur mit Test)
+
+- Long Straddle / Long Strangle (S1, definiertes Risiko)
+- Debit Vertical Spread (S1, Vergleich)
+- Credit Vertical Spread / Iron Condor (S2, definiertes Risiko)
+- Short Straddle / Short Strangle (S2, **nur** wenn Stresstest den `< 1 %`-Cap nachweisbar einhält; sonst Fail-closed-Sperre)
+
+## Journal-Vertrag (Pflichtfelder je Trade)
+
+- **Identität:** `trade_id`, `ticker`, `earnings_date`, `strategy` (`S0/S1/S2`), `pricing_mode` (`market_mid`/`quantlib_theory`), `split`, `evidence_tag` (`exploration`/`confirmation`), `regime_tag`.
+- **1. Profit Mechanism:** `profit_mechanism` (`pre_earnings_iv_ramp`, `post_earnings_iv_crush`, `baseline`), Hypothese.
+- **2. Signal Overlay:** `signal_timestamp`, `dte`, `iv_rank`/`iv_percentile`/`iv_source`, `expected_move`, Underlying-Status.
+- **3. Structure Overlay:** Legs (Call/Put, Strike, Expiry, Delta, Menge), `entry_mid`, `entry_fill`, `exit_mid`, `exit_fill`, `fees_usd` je Leg/Order, `slippage_usd`, `slippage_pct`.
+- **4. Sequenzieller Zustand:** `portfolio_phase` (`Normal`/`Caution`/`Halt`), `drawdown_pct`, `open_risk_pct`, Kapital, `exit_reason` (`iv_time_stop`, `underlying_stop`, `target`, `time_exit`, `earnings_exit`, `risk_halt`), `realized_net_pnl_usd`.
+
+## Risiko- & Stresstest-Regeln
+
+- **Extrem-Events:** aus Historie je Ticker/Event empirisch bestimmen (größter Earnings-Gap, 99 %-Perzentil, Intraday-High-Low, definierte Schockszenarien); zusätzlich IV-Schock-Szenarien (Crush/Spike).
+- **Repricing:** jede Struktur unter Extrem-Spot-Bewegung **und** IV-Schock mit QuantLib neu bewerten; Maximalverlust je Kontrakt/Struktur.
+- **Positionsgröße:** `allowed_contracts = floor(portfolio_usd * max_extreme_event_loss_pct / 100 / extreme_loss_per_contract)`; `< 1 %` Portfolioverlust im Extremfall; 1 Kontrakt über Cap → sperren/Exit 20.
+- **Circuit Breaker:** `dd < 5 %` Normal, `5–12 %` Caution linear skaliert, `>= 12 %` Halt; Halt blockiert neue Entries bis Review/Reset.
+- **Kosten:** Gebühren pro Order/Leg, Spread/Slippage, Mid-vs-Fill; Netto-Kennzahlen immer kostenbereinigt.
+
+# Arbeitspakete
+
+1. **Pricing-Modul (`pricing/quantlib_pricer.py`):** europäische Call/Put-Preise, Greeks, IV-Inversion (Roundtrip-Test), Portfolio-/Multi-Leg-Bewertung, Schockszenarien (Spot, IV); deterministische Referenzwerte in Tests.
+2. **Struktur-Engine (`thesis_structures.py`):** Aufbau der erlaubten Long-/Short-Strukturen aus Regel-Config (Strike/Delta/DTE), Entry/Exit-Zeitpunkte, Gebühren-/Slippage-Berechnung pro Leg; `market_mid` vs. `quantlib_theory` strikt getrennt.
+3. **Journal & Exits (`thesis_journal.py`):** CSV/JSON-Schema, Schema-Validierung, Exit-Regeln (IV-Zeit-Stopp nach 3–5 Tagen ohne Expansion, Underlying-Stopp, Gewinnziel, Zeit-Exit, Earnings-Exit), Exploration/Confirmation- und Regime-Tags, Preis-/Exit-Historie.
+4. **Stresstest & Sizing (`thesis_stress.py`):** Extrem-Move-Extraktion, IV-Schock-Repricing, `allowed_contracts`, `< 1 %`-Cap, Circuit-Breaker-Zonen, Portfolio-Pfad mit Drawdown und offenem Risiko.
+5. **Simulation & Reporting:** deterministischer Trade-Simulator über Events/Splits; `thesis_trades.csv`, `thesis_summary.csv`, `thesis_meta.json`, `thesis_report.md`; 300-DPI-Grafiken (Equity, Fees vs. Gross, Exit-Gründe, Drawdown).
+
+# Akzeptanzkriterien (Definition of Done)
+
+- `cd vol_pipeline_standalone && python -m pytest -q` grün inkl. QuantLib-Tests (Put-Call-Parität, Greeks-Plausibilität, IV-Roundtrip, deterministische Referenzpreise, keine Netzaufrufe).
+- Journal-Contract vollständig: jeder simulierte Trade enthält alle Pflichtfelder, Exit-Grund und Kosten/Slippage je Leg; Schema-Validierung fail-closed.
+- IV-Zeit-Stopp und Underlying-Stopp sind als getestete Regeln implementiert (Fixture: ausbleibende IV-Expansion → sofortiger Exit unabhängig vom P&L).
+- Extremstress-Test weist für jede Struktur Maximalverlust und `allowed_contracts` aus; `< 1 %`-Cap und 1-Kontrakt-Breach-Test bestehen; Circuit-Breaker-Zonen `Normal/Caution/Halt` getestet.
+- Reproduzierbarkeit: zwei Läufe in leere Zielverzeichnisse erzeugen byte-identische Summary-/Meta-/Journal-/Manifest-Hashes (keine Wall-Clock-Zeit/absoluten Pfade); PNG 300 DPI vorhanden.
+- Keine Änderungen an A36-Kernmodulen ohne grüne Regression; keine Altcode-/Core-/Alt-Run-Änderungen; `QuantLib` nur hier gepinnt.
+
+# Betroffene Dateien
+
+- `vol_pipeline_standalone/pyproject.toml` (QuantLib-Pin), `src/vol_pipeline/pricing/quantlib_pricer.py`, `thesis_structures.py`, `thesis_journal.py`, `thesis_stress.py`, `thesis_simulation.py`
+- `vol_pipeline_standalone/tests/test_thesis_pricing_journal_stress.py`, Fixtures
+- `vol_pipeline_standalone/artifacts/thesis/…` (generiert)
+- Dokumentation nach Umsetzung (`documenter`)
+
+# Ergebnisse
+
+- _Vom `documenter` zu pflegen._

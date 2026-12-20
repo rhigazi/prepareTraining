@@ -8,13 +8,25 @@ priority: hoch
 assigned_to: coder
 owner: ai
 aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+freigabe: true
 ---
 
 # Ziel
 
 Die vollständige Validierungs-, Orchestrator- und Hybrid-News-Replay-Pipeline als **komplett eigenständiges, isoliertes Modul** unter `vol_pipeline_standalone/` neu aufbauen — **ohne jede Abhängigkeit vom bestehenden Code**. Bestehende Kern- und Datenbestände werden ausschließlich lesend über explizite CLI-Parameter referenziert.
 
-**Scope:** AP1–AP4. **Out of scope:** AP5 (eigene RL-/Ablations-Simulation), alte Artefakte (`a29_report.md`, `a29_comparison.png`, `checkpoint.pt`, `train_meta.json`, `v7a/v7b/v7c`), Schreibzugriffe auf `rl_trader/`, `runs/`, `raw_data/`, `prepared_data/`, `production_models/`; Optionspreis-/IV-Modell (keine Black-Scholes-/IV-Neubewertung); IV-Rank/Expected-Move/DTE/Delta-Journal; GDELT-Importer.
+**Scope:** AP1–AP4 (Baseline-/Grundlagen-Pipeline). **Nicht in A36, sondern in der Thesis-Roadmap A37–A40:** historische Options-/IV-Datenbeschaffung, IV-Event-Study, Optionsstruktur-/Journal-/Risikosimulation mit QuantLib und Evidenz-Gate zur Smolinski-These. **Out of scope bleiben:** AP5 (eigene RL-/Ablations-Simulation), alte Artefakte (`a29_report.md`, `a29_comparison.png`, `checkpoint.pt`, `train_meta.json`, `v7a/v7b/v7c`), Schreibzugriffe auf `rl_trader/`, `runs/`, `raw_data/`, `prepared_data/`, `production_models/`; GDELT-Importer.
+
+# Thesis-Roadmap & Abgrenzung (Ergänzung 2026-12-20)
+
+A36 liefert nur die entkoppelte Infrastruktur (Config, Inventur, Gates, Dry-Run, News-Overlay, Replay, Reporting) und **keine Evidenz zur These**. Die eigentliche Untersuchung der Smolinski-These („IV-Ramp/IV-Crush, Prozessdisziplin/Law of Large Numbers, Quantify & Qualify + regelbasierter Ausstieg, Stresstesting < 1 %“) liegt in vier Folgeaufgaben:
+
+- **A37 – Daten- & Machbarkeits-Gate (freie Quellen):** Multi-Jahres-OHLCV über Yahoo Finance/`yfinance`, historische Earnings-Events über SEC EDGAR 8-K Item `2.02`, aktuelle Optionsketten-/IV-Snapshots über Yahoo Finance/CBOE Delayed Quotes und optionale Alpha-Vantage-Premium-Adapter. **Befund:** Yahoo Finance liefert live aktuelle Optionsketten inkl. `impliedVolatility`/`bid`/`ask` (verifiziert), aber keine historischen Optionsketten; Alpha Vantage `HISTORICAL_OPTIONS` ist Premium. Daher: historische IV-Reihe nur, falls eine freie Quelle im Gate belegt wird; sonst dokumentierter Realized-Vol-/Gap-Proxy **plus** ab Implementierungsdatum laufende Forward-Snapshot-Sammlung. Keine bezahlten Daten.
+- **A38 – IV-Event-Study & Regeldefinition:** Quantifizierung von Pre-Earnings-IV-Ramp (~T-14) und Post-Earnings-IV-Crush je Ticker/Quartal/Regime, soweit echte IV-Daten verfügbar sind (sonst Proxy mit klarem Label); Vorschlag: Earnings-Aktienuniversum `AAPL, AMZN, GOOG, JNJ, JPM, MSFT, NVDA, V`, Markt-/Regime-Referenzen `SPY, QQQ` (und `DIA` nur als ETF-Referenz), OOT-Ticker `AAPL, AMZN`; Zeitraum 2021-01-01 bis 2026-11-04 (Explore 2021–2024, Validierung 2025, Test 2026-01-01–2026-11-04); Strategien S1 Pre-Earnings IV-Ramp (Long Vol) und S2 Post-Earnings IV-Crush (Short Premium) getrennt.
+- **A39 – Optionsstruktur-, Journal- & Risikosimulation (QuantLib):** Einführung von `QuantLib==1.44.1` (BSD-3-Clause, cp39-abi3-manylinux-Wheel, kompatibel mit Python 3.13; **nur** in dieser Thesis-Linie, nicht in A36) für Pricing, Greeks, IV-Inversion und Stress-Repricing; Trade-Journal-Vertrag (Profit Mechanism, Signal Overlay, Structure Overlay, Sequenzieller Zustand, Exploration/Confirmation-/Regime-Tag); Extrem-Move- + IV-Crush-Repricing, Max-Verlust `< 1 %`, Positionsgrößen und Circuit Breaker; Fees/Slippage pro Leg und Mid-vs-Fill.
+- **A40 – Evidenz-Gate & Abschlussbericht:** Stichproben-/Power-Gate, Bootstrap-/Permutationstests, Multiple-Testing-Korrektur, chronologische Splits + Out-of-Ticker-Holdout, Stabilität je Ticker/Quartal, abschließendes Urteil je These-Element (gestützt / widerlegt / nicht prüfbar wegen Datenlage).
+
+**Daten- und Abhängigkeitsregel für A37–A40:** ausschließlich freie Quellen; Alpha Vantage nur mit seinen freien Endpoints (kein `NEWS_SENTIMENT`/`HISTORICAL_OPTIONS`-Zwang, Premium-Endpoints nur optional gemockt); `yfinance` ist im Environment bereits vorhanden (0.2.66). QuantLib wird in A39 gepinnt und über `pyproject.toml` eingebunden; alle Netzaufrufe sind in Tests gemockt, Secrets/Keys niemals in Artefakten.
 
 # Verbindliche Entscheidungen (Projektleitung, 2026-12-20)
 
@@ -172,3 +184,29 @@ vol_pipeline_standalone/
 # Ergebnisse
 
 - _Vom `documenter` zu pflegen (Datum, Rolle, Ergebnis, Befunde, offene Punkte)._
+
+# Nachträge
+
+> **Nachtrag (Mensch, 2026-12-20):** Gemini Referenz https://gemini.google.com/app/75a0ce010b32583b
+>
+> Grund These :
+>
+> Eine prägnante Kern-These auf Basis der Ausführungen von Erik Smolinski lautet:
+>
+> > **„Nachhaltiger Erfolg im Optionshandel beruht nicht auf der Vorhersage von Kursrichtungen oder Unternehmensergebnissen, sondern auf der prozessgesteuerten Ausnutzung berechenbarer Volatilitätsmuster, abgesichert durch mathematisches Stresstesting und getragen vom Gesetz der großen Zahlen.“**
+>
+> ---
+>
+> ### Kernelemente und Begründung der These:
+>
+> 1. **Systematische Volatilitätsmuster statt Richtungsspekulation**:
+>    Klassische Prognosen zu Quartalszahlen scheitern oft daran, dass Märkte trotz guter Zahlen fallen können. Der tatsächliche statistische Vorteil liegt im mechanischen Verhalten der impliziten Volatilität (IV) – etwa im planbaren IV-Anstieg etwa zwei Wochen vor der Veröffentlichung oder dem abrupten IV-Verfall (*IV Crush*) direkt nach der Meldung.
+>
+> 2. **Prozessdisziplin & Entkopplung vom Einzelergebnis**:
+>    Ein einzelner Trade ist stark pfadabhängig und anfällig für unvorhersehbare Marktnachrichten. Ein stabiler Ertrag entsteht erst über eine hohe Stichprobenanzahl (*Law of Large Numbers*), indem Trades klein dimensioniert und über den gesamten Earnings-Zyklus verteilt werden.
+>
+> 3. **Empirische Quantifizierung & Regelbasierter Ausstieg**:
+>    Eine erfolgreiche Strategie erfordert das genaue Erfassen historischer Volatilitätsverläufe („Quantify & Qualify“). Bleibt der historisch übliche IV-Anstieg nach wenigen Tagen aus, wird der Trade konsequent geschlossen, anstatt auf eine Wende zu hoffen.
+>
+> 4. **Kontrolliertes Risiko durch Stresstesting**:
+>    Beim Verkauf von Optionen wird Risiko nicht aus Angst vermieden, sondern strikt modelliert. Durch das Simulieren historischer Extrem-Kurssprünge wird die Positionsgröße so berechnet, dass selbst ein historischer Höchstausreißer den Verlust auf unter 1 % des Gesamtportfolios begrenzt.

@@ -1,0 +1,57 @@
+---
+type: Task
+title: 'A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These'
+description: 'Evidenz-Gate und Abschlussbericht zur Smolinski-These: Stichproben-/Power-Regeln, Bootstrap-/Permutationstests, Multiple-Testing-Korrektur, chronologische Splits plus Out-of-Ticker-Holdout, Stabilität je Ticker/Quartal/Regime und klares Urteil je These-Element (gestützt/widerlegt/nicht prüfbar) inkl. Datenlimitationen.'
+task_status: geplant
+phase: 3 Umsetzung
+priority: hoch
+assigned_to: coder
+owner: ai
+aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+---
+
+# Ziel
+
+Aus den Event-Study- und Simulationsergebnissen (A38/A39) eine belastbare, gegen Overfitting und Zufallstreffer abgesicherte Evidenzprüfung der Smolinski-These machen und ein abschließendes Urteil dokumentieren.
+
+**Abhängigkeit:** A37 (Daten/Machbarkeit), A38 (Event-Study/Regeln), A39 (Journal/Stress/Simulation). Kein Live-Trading, keine Promotion ohne menschliche Freigabe.
+
+# Inhaltliche Vorgaben
+
+- **These-Elemente getrennt bewerten:**
+  1. Systematische Volatilitätsmuster (Pre-Earnings-IV-Ramp / Post-Earnings-IV-Crush)
+  2. Prozessdisziplin & Law of Large Numbers (Stichprobenstabilität, kleine Positionsgrößen, Zyklusverteilung)
+  3. Empirische Quantifizierung & regelbasierter Ausstieg (Quantify & Qualify, IV-Zeit-Stopp, Underlying-Stopp)
+  4. Kontrolliertes Risiko durch Stresstesting (`< 1 %` Extremverlust, Circuit Breaker)
+- **Evidenz-Grenze:** `exploration`- und `confirmation`-Trades strikt trennen; Parameter nur auf Explore/Validierung festlegen, auf Test/OOT einfrieren (Pre-Registration-Hash aus A38).
+- **Splits:** chronologisch (Explore `2021–2024`, Validierung `2025`, Test `2026-01-01–2026-11-04`) plus Out-of-Ticker-Holdout `AAPL, AMZN`; kein Tuning auf Test/OOT.
+- **Mindeststichprobe (Vorschlag, im Plan final festzulegen):** mindestens 100 Earnings-Events gesamt über das Universum, je Strategie/Split mindestens 30 Trades; unterschritten → Urteil `Datenlage unzureichend`, nicht „bestanden“.
+- **Statistik:** kostenbereinigte Erwartungswerte, Trefferquote, Payoff-Ratio, Max Drawdown, KO-/Stop-Raten, Slippage-/Gebührenanteil; Bootstrap-Konfidenzintervalle (95 %), Vorzeichen-/Permutationstest, Multiple-Testing-Korrektur (z. B. Holm/Benjamini-Hochberg) bei Variantenvergleich; keine p-Wert-Jagd.
+- **Stabilität:** Ergebnis je Ticker, je Quartal und je Regime; positiver Befund nur aus einzelnen Tickern/Episoden → `nicht robust` / `single-ticker bias`.
+- **Datenlimitationen aus A37 explizit ausweisen:** wo keine echte IV-Historie vorlag, nur Proxy-Ergebnisse und getrennte Forward-Snapshot-Perspektive; Element 1 ggf. `nicht historisch prüfbar mit freien Quellen`.
+
+# Arbeitspakete
+
+1. **Statistik-Modul (`thesis_evidence.py`):** Kennzahlen, Confidence-Intervals, Bootstrap/Permutation, Multiple-Testing-Korrektur, Stichproben-Gate, Stabilitätsmatrix; deterministisch mit Seed.
+2. **Urteilslogik:** je These-Element und Strategie ein Urteil `gestützt` / `widerlegt` / `nicht prüfbar (Datenlage)` mit Begründung und Konfidenz; keine Promotion-Empfehlung ohne ausdrückliche menschliche Freigabe.
+3. **Abschlussbericht:** `artifacts/thesis/final_report.md` + `final_summary.csv` + `final_manifest.json`; grafische Übersicht (Equity/Netto nach Kosten, Drawdown, Exit-Gründe, IV-/Proxy-Kurven, Coverage); Quellen-/Manifest-Hashes; klare Trennung von Evidenz und Vermutung.
+4. **Review-/Übergabe-Checkliste:** Reproduktionskommandos, offene Datenlücken, empfohlene nächste Schritte (z. B. Premium-IV-Daten, längere Forward-Sammlung), Liste aller berührten/geschützten Pfade.
+
+# Akzeptanzkriterien (Definition of Done)
+
+- `pytest -q` in `vol_pipeline_standalone/` grün inkl. Tests für Bootstrap/CI, Permutation, Multiple-Testing-Korrektur, Stichproben-Gate, Split-/OOT-Schutz und Urteilslogik (Fixture-Fälle: gestützt, widerlegt, unzureichend, Single-Ticker-Bias).
+- `final_report.md` enthält je These-Element ein explizites Urteil mit Datenbasis, Stichprobe, Split, Kosten, Datenlimitation und Quellenreferenzen.
+- Statistik reproduzierbar mit festem Seed; zwei Läufe erzeugen byte-identische `final_summary.csv`, `final_manifest.json` und `final_report.md`; Grafik 300 DPI vorhanden.
+- Keine Promotion/Änderung an Produktionsmodellen oder Alt-Runs; `git status`/`git diff` bestätigt 0 Änderungen an `rl_trader/**`, `raw_data/**`, `prepared_data/**`, `runs/**`, `production_models/**`.
+- Doku-Abschluss durch `documenter`; PM legt Ergebnis der Projektleitung zur Abnahme vor.
+
+# Betroffene Dateien
+
+- `vol_pipeline_standalone/src/vol_pipeline/thesis_evidence.py`, `thesis_final_report.py`
+- `vol_pipeline_standalone/tests/test_thesis_evidence.py`, Fixtures
+- `vol_pipeline_standalone/artifacts/thesis/final_*` (generiert)
+- `wissen/log.md`, `wissen/entscheidungen/log.md` (nach Umsetzung)
+
+# Ergebnisse
+
+- _Vom `documenter` zu pflegen._
