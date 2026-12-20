@@ -2,14 +2,14 @@
 type: Task
 title: 'A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/'
 description: 'Diagnostische Auswertung der eingefrorenen C1-Läufe aus A29 (a29_c1_1h, a29_c1_15m; 200 $, 10 $/Order, ml4t) auf test und oot (AAPL, AMZN) je Timeframe/Ticker inkl. Diagnose 100-%-80x/0-BE-Stops, aktualisierter A29-Bericht + Grafik (300 DPI, 4 Pflichtbausteine); Übernahme der Baum-Module nach rl_trader/ nur mit gesondertem Gate 2.'
-task_status: zur Abnahme
-phase: 7 Abschluss
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-10-c1-auswertung-test-oot.md
 feature: /features/f24-c1-test-oot-auswertung.md
 owner: ai
-aktuell: "PM: Gate-1-Auswertung abgeschlossen (Review+Tester PASS), zur Abnahme durch Projektleitung vorgelegt; Gate 2 geschlossen"
+aktuell: ""
 freigabe: true
 ---
 
@@ -225,3 +225,4 @@ Fehlendes Feld/Datei/JSON-Schlüssel → `–` (Gedankenstrich) + Eintrag in „
 - **2026-12-12 — reviewer (P1–P7, rein lesend):** **Nachbesserung nötig (eng eingegrenzt).** Realbestand/Bericht/Scope/Testqualität ohne Befund; latent mittel **M1** (TF-übergreifende Teilsumme als „Summe beider TFs“ bei fehlender TF-Zelle, Diagnose a+b) und **M2** (A31-Plotdaten ohne C1-Filter, C0-Lauf würde still summiert) — Fix + Regressionstests auferlegt; gering G1 (doppelte Fußnote), G2 (Guard `abspath` statt `realpath`), G3 (Panel-Count-Assertion). Auslegungen a–c (additive `*_a31`-Panel-Schlüssel/F1, T31.28-CSV-Unterscheidung, P4-Gleichstand) als vertretbar/plan-konform bewertet — PM-Akzeptanz im Entscheidungslog vermerkt.
 - **2026-12-12 — tester (Finalprüfung Fix-Stand, rein lesend):** **PASS.** Volle Baum-Suite **267 passed** (197,72 s, Exit 0; A31-Datei einzeln 35 passed, alle 5 `test_r31_*` namentlich grün), Generator-Reproduktion in beiden Dir-Reihenfolgen byte-identisch (MD `2186026d…`, PNG `8cbc2f5e…` 4800×1350 @ ~300 DPI), eigene M1-Direktprobe (vollständig → Summe korrekt; nur 1Hour/`None`/leer → `(False,{})` → Keine-Angabe-Form), M2 per Code+Test (nur `a31_c1_lauefe`), Symlink-Guard per `/tmp`-Simulat Exit 1 ohne Datei, G1-Zählung je 1×, Zahlen-Stichproben (TF-Aggregate + OOT-Zellen) Soll=Ist, Hashprobe 80/80 C1-eval-Dateien identisch zum Pre-Fix-Stand, Isolation sauber (Originale leer, kein `rl_trader/runs/a29_*`). Vorprüfung auf dem Vor-Fix-Stand ebenfalls PASS (262 passed).
 - **2026-12-12 — PM (Gate-1-Abschluss):** Auswertung P1–P7 abgeschlossen und zur Abnahme vorgelegt (`zur Abnahme`/`7 Abschluss`). Kernbefund test/oot (keine Auswahl/Parameteränderung daraus): test/1Hour +14,50 $ (KO 48,98 %), test/15Min −623,34 $ (22,22 %), oot/1Hour +3.209,00 $ (47,76 %), oot/15Min −82,24 $ (19,30 %); OOT 1Hour AAPL +2.156,12 $/AMZN +1.052,88 $, 15Min AAPL +474,59 $/AMZN −556,84 $; 80x-Anteil 100 % und BE_STOP 0 in allen 18 test/oot-Zellen mit Trades (Fees/Trade Ist 13,00–20,00 $). **Gate 2 (Übernahme nach `rl_trader/`) bleibt geschlossen** und ist nicht Teil dieser Abnahme. Telegram-`config.json` fehlt → Meldung im Chat.
+- 2026-12-20 (PM, Abnahme): Abnahme durch die Projektleitung am 2026-12-20 per Chat („alle abgenommen“) für Gate 1. Status auf `abgeschlossen` / Phase 8, `aktuell` geleert; Gate 2 (Übernahme nach `rl_trader/`) bleibt ausdrücklich geschlossen. Abnahme in Index, Features und Logs nachgetragen.

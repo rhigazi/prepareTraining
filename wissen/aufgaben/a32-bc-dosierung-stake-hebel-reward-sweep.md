@@ -2,14 +2,14 @@
 type: Task
 title: 'A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)'
 description: 'Gezielter Sweep der offenen Verhältnisse auf der bestehenden rl_trader-Pipeline (CLI-only): bc_samples-Dosierung (0/2k/5k/10k/20k), Stake-Stufen (50/100/200 $), Hebel-Mengen (22x/30x/60x/80x-Teilmengen), Reward-Gewichte (DD/KO/Trade-Strafe); getrennt 1Hour/15Min und Profile, Auswahl nur Validation, final Test/OOT, Bericht MD+PNG mit Fee/Gross und BC-Grenzen.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-11-bc-dosierung-stake-hebel-reward-sweep.md
 feature: /features/f25-bc-dosierung-stake-hebel-reward-sweep.md
 owner: ai
-aktuell: "PM: DoD erfüllt (P0–P8, Tester PASS), zur Abnahme durch die Projektleitung vorgelegt"
+aktuell: ""
 freigabe: true
 ---
 
@@ -135,3 +135,4 @@ Als Lücken ausweisen, nicht erfinden:
 - **2026-12-12 — coder (Final-Pool-Fix, PM-geprüft):** Final-Winner getrennt vom Screening-Pool (`select_final_winners`: nur `a32_c1_win_<prof>_<tf>_s42_i100`, seed 42/100 Iter. aus Meta; kein Fallback auf Screening-Sieger), `final_gaps` darauf verdrahtet, §8/Panel G speisen sich nur aus C1-Finals, §2-Rollenzeile. Tests **28 → 31** (3 neue Final-Fälle + angepasste T8/W1/K1-Fixtures auf C1-Basis). Echter Endbericht 2× erzeugt: MD-SHA `c04b7a86…004e` (deterministisch, Lauf 1 = 2), PNG 5400×3900/300 DPI. Banner danach: 0 missing, 0 Ladefehler, nur 4 Lücken `test/AAPL|AMZN` je TF — vom PM artefakt-geprüft als strukturell (test = 7 Pool-Ticker, oot = AAPL/AMZN) eingestuft → K1-Korrektur-Fix beauftragt (s. Entscheidungslog): Vollständig = Splits test+oot mit Aggregat + oot-AAPL/AMZN + test-by_ticker nicht leer; §8/Panel G erhalten Test-/OOT-Aggregatzeilen (1h test −0,72 % fehlte in der Tabelle). Keine neuen Läufe.
 - **2026-12-12 — coder (K1-Split-Semantik + §8-Aggregate, PM-verifiziert):** `final_gaps` auf echte Split-Semantik korrigiert (vollständig = test+oot mit Aggregat + oot-AAPL/AMZN + test-by_ticker nicht leer; PM-Quelle als Code-Kommentar), §8 je TF mit test-Aggregat/oot-Aggregat/oot-AAPL/oot-AMZN-Zeilen, Panel G auf Split-Aggregate. Tests **31 → 33** (PM-Nachlauf **33 passed**). Endbericht 2× erzeugt: **Banner frei** („alle Registry-Läufe liegen vor“, nur bedingtes S4-ml4t-15Min als Hinweis), MD-SHA `afbe833a…7319` (Lauf 1 = 2 deterministisch, PM-Gegenprobe gleich), PNG 5400×3900 @ 300 DPI (PM-Header geprüft). §8: 1h test −0,72 %/70, oot +22,04 %/84 (AAPL +20,27 %/38, AMZN +23,81 %/46); 15m alle FLAT. Modul-Hashes unverändert. → `tester` P8 startet (T22/T23 + Panel-Sichtung + hlk-Gegenprobe); danach PM-Commit/Push bei PASS.
 - **2026-12-12 — tester (P8 PASS MIT HINWEISEN, Protokoll `reports/a32_acceptance.md`):** T22-Nachrechnung (27 Läufe gestuft + Vollvergleich aller 48 §9-/31 Val-Zeilen; max. Abweichung 0,0048 pp = Rundung; FLAT ungeglättet, Fee/Gross-`n/a` korrekt); Auswahl-Reproduktion aller Stufen ok (inkl. Stake50-FLAT literal als dokumentierter Methodenvermerk); §8/Finals, hlk-Gegenprobe (§5-Basiszeile = Stufen-Doku + Meta, 4 hlk-Läufe vorhanden), Anker §3 = 4 Zeilen gegen Registry/Doku verifiziert; alle 48 Screening-Evals nur `{val}` (T21); Determinismus MD+PNG bytegleich über 2 Läufe, PNG-Panels A–G gesichtet (Panel A X-Anker, E Screening, G Aggregate ok). T23: Modul-/Bestands-Hashes bytegleich, Overwrite-Grep nur 2 Verbots-Hinweise in Registry (0 in exp-Dokus), Git nur A32-Baum neu. Suites: A32 **33 passed**, bereinigt **326 passed** (Baseline 300 + 26; Originalbefehl weiter durch vorbestehende A29-Conftest-Kollision blockiert). Hinweise (nicht blockierend): B1 alter SHA/Banner-Text in `summary_results.md` — per PM-Nachtrag dort als überholt gekennzeichnet; B2 Panel-D-Beschriftung überlagert (optionaler coder-Polish). **PM setzt `zur Abnahme`/`8 Abgeschlossen` und committet+pusht den A32-Stand (Sicherungs-Push nach grünem Tester).**
+- 2026-12-20 (PM, Abnahme): Abnahme durch die Projektleitung am 2026-12-20 per Chat („alle abgenommen“). Status auf `abgeschlossen` / Phase 8, `aktuell` geleert; Abnahme in Index, Features und Logs nachgetragen.

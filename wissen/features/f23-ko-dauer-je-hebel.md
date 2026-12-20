@@ -2,7 +2,7 @@
 type: Feature
 title: KO-Dauer je Hebel — Zeit bis zum Knockout über alle Zeitrahmen
 description: 'Rein deskriptive Auswertung auf den 27 CSV-Testdaten (9 Ticker × 5Min/15Min/1Hour): hypothetischer Einstieg zum Open jeder Kerze (Long und Short getrennt), reine Preisbarriere mit Abstand 1/Hebel für Hebel 20/30/40/50, gemessen wird die Zeit (Kerzen und Minuten) bis zum ersten Barriere-Bruch inkl. Verteilung und Überlebenskurve.'
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 

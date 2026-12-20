@@ -2,7 +2,7 @@
 type: Feature
 title: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/
 description: Diagnostische Auswertung der eingefrorenen A29-C1-Läufe auf test/oot je Timeframe/Ticker (80x-Konzentration, 0 BE-Stops, Fees/DD/KO) mit aktualisiertem A29-Bericht + Grafik; Übernahme der Baum-Module nach rl_trader/ nur mit gesondertem Gate 2.
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 
