@@ -8,6 +8,7 @@ priority: hoch
 assigned_to: coder
 owner: ai
 aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+freigabe: true
 ---
 
 # Ziel
