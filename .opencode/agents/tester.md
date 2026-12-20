@@ -1,7 +1,7 @@
 ---
 description: Führt TDD-Testfälle und Szenario-Tests auf der laufenden Anwendung über den Moli-Browser aus
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: opencode-go/deepseek-v4.1-flash
 color: "#69db7c"
 ---
 

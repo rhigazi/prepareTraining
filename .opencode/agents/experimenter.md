@@ -1,7 +1,7 @@
 ---
 description: Führt RL Training Experimente durch, parametrisiert Parameter und dokumentiert Ergebnisse selbstständig
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: opencode-go/deepseek-v4.1-flash
 color: "#f59e0b"
 ---
 
