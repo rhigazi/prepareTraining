@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: A35 per Chat freigegeben
+
+**Entscheidung:** Die Projektleitung hat A35 („QMD-frage ohne Reranking nutzbar machen — `--no-rerank` im Wrapper, CPU-Umgebung“) am 2026-12-20 per Chat ausdrücklich freigegeben („mach A35“). In `wissen/aufgaben/a35-qmd-frage-no-rerank-cpu.md` steht `freigabe: true`.
+
+**Begründung:** Chat-Freigabe ist gemäß Entscheidung 2026-12-13 gleichwertig zur App; die Nachricht benennt die Aufgabe eindeutig. Keine Wellen-Zuordnung vorhanden, daher genügt das Aufgaben-Gate.
+
+**Auswirkung:** Umsetzung von A35 darf beauftragt werden (planner → coder → reviewer → tester → documenter), Whitelist laut Aufgaben-Datei; kein `qmd pull`, keine Modell-Downloads.
+
 ## 2026-12-13: Freigaben auch per Chat — App bleibt gleichwertig, fail-closed bleibt
 
 **Entscheidung:** Die Projektleitung darf Aufgaben- und Wellen-Freigaben (und Entzüge) ab sofort **per Chat** geben — explizit und die Aufgabe/Welle eindeutig benennend. Der PM trägt dann `freigabe: true` (bzw. Entzug) in die Datei ein und protokolliert die Chat-Freigabe hier im Entscheidungslog. Der App-Kanal (`POST /api/freigabe`) bleibt gleichwertig gültig. Die KI setzt `freigabe` weiterhin nie selbst (KI-Weg `POST /api/meta` = 403); vage Signale ohne eindeutigen Bezug sind keine Freigabe (fail-closed).

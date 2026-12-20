@@ -7,7 +7,8 @@ phase: 2 Planung
 priority: mittel
 assigned_to: coder
 owner: ai
-aktuell: "PM: Aufgabe angelegt und zur Delegation an eine neue Session bereit; Umsetzung erst nach Planung (planner) + Freigabe der Projektleitung (App)"
+aktuell: "planner: TDD-Plan erstellen"
+freigabe: true
 ---
 
 # Ziel
