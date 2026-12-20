@@ -1,3 +1,10 @@
+## 2026-12-20: A36 abgenommen — Standalone-Vol-Pipeline freigegeben
+
+- **Abnahme:** Projektleitung hat A36 am 2026-12-20 per Chat abgenommen („abgenommen“). `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabendatei, Index (verschoben zu Abgeschlossene Aufgaben), Feature F27, Entscheidungslog und Projekt-Log aktualisiert.
+- **Stand:** `vol_pipeline_standalone/` mit 10 Modulen; 211 Tests grün; Review-Befunde M1–M5/G1/G2 behoben, Re-Review freigabefähig; keine Änderungen an Core-/Bestandsdaten, keine Secrets.
+- **Commit/Push:** `de6687d` auf `main` nach `prepareTraining` gepusht.
+- **Folge:** A37–A40 und AP5 bleiben eigene Aufgaben.
+
 ## 2026-12-20: A36 Standalone-Pipeline umgesetzt — Review freigabefähig, zur Abnahme
 
 - **Umsetzung:** `vol_pipeline_standalone/` (Zero-Coupling, 10 Module unter `src/vol_pipeline/`, Config/Schema/Contract, Tests/Fixtures, `README.md`, `PLAN.md` des `planner`): Config-Guard/Schema/Contract, read-only Dateninventur mit SHA-256-Manifest, Stresstest/Positionsgrößen-Cap `< 1 %` und Drei-Zonen-Circuit-Breaker, 6-Schritt-Dry-Run, SEC-EDGAR-8-K-2.02-Importer, optionaler Alpha-Vantage-Adapter (Premium/Rate-Limit → Exit `21`), News-Validator, Hybrid-A/B-Replay (News vs. `session_proxy` mit `America/New_York`/DST), Demo-SMA-Signale, deterministisches Reporting (`scenario_summary.csv`, `scenario_meta.json`, `scenario_report.md`, `scenario_manifest.json`, 300-DPI-PNG). Exit-Codes `0,1,10,11,12,13,20,21,30,40,50` (+ argparse `2`); Validator `0/10/11/12/13`. Kein neues venv, keine neuen Abhängigkeiten (vorhandene `pandas`, `numpy`, `PyYAML`, `jsonschema`, `matplotlib`, `pytest`).

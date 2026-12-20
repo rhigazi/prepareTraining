@@ -33,7 +33,7 @@ Die Validierungs-, Orchestrator- und Hybrid-News-Replay-Pipeline als komplett ei
 - Folgeaufgaben: [A37](/aufgaben/a37-thesis-datenfundament-machbarkeit.md), [A38](/aufgaben/a38-iv-event-study-regeldefinition.md), [A39](/aufgaben/a39-optionsstruktur-journal-risikosimulation.md), [A40](/aufgaben/a40-evidenz-gate-abschlussbericht.md)
 
 # Stand & Ergebnisse (2026-12-20, A36)
-**Status:** umgesetzt, Review freigabefähig, `zur Abnahme` durch die Projektleitung; die Abnahme steht aus.
+**Status:** umgesetzt und am 2026-12-20 durch die Projektleitung abgenommen (Commit `de6687d`).
 **Module/Tests:** 10 Module unter `vol_pipeline_standalone/src/vol_pipeline/`, Config/Schema/Contract, Tests mit Fixtures (`test_config_and_dry_run.py`, `test_news_validator_and_replay.py`, `test_causality_and_isolation.py`), `README.md`, `PLAN.md`.
 **Tests:** `cd vol_pipeline_standalone && python -m pytest -q` → **211 passed**, keine Skips/xFails; `-k real_data_root_readonly_optional` → **1 passed** (read-only Probelauf gegen `/content/prepareTraining`, Exit `0`); keine Secrets, kein echtes Netz in Tests, keine Änderungen an Core-/Bestandsdaten.
 **Review:** Bericht mit 5 mittleren Befunden M1–M5 und G1/G2; alle behoben (M1 AV-Marker nur Top-Level außerhalb `feed`, M2 Ablehnung von Windows-Drive-Pfaden, M3 zentraler Schreibziel-Guard in allen schreibenden CLIs mit Exit `12`, M4 `is_ko`-bool-Parsing, M5 Contract-Prüfung `--scenario-summary`, G1 guarded `google.colab`-Import, G2 Cache-Pfad-Doku). Re-Review: **freigabefähig**.

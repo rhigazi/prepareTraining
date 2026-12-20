@@ -2,12 +2,12 @@
 type: Task
 title: 'A36: Standalone-Volatilitäts-, Orchestrator- & Hybrid-News-Replay-Pipeline (Zero-Coupling)'
 description: 'Eigenständige, strikt entkoppelte Validierungs- und Replay-Pipeline unter vol_pipeline_standalone/: Config-/Schema-Validierung, read-only Dateninventur und Kausalitätsgate, Stresstest/Positionsgrößen-Cap und Circuit Breaker, 6-Schritt-Dry-Run mit deterministischen Exit-Codes, SEC-EDGAR-8-K-2.02-Event-Importer plus manueller News-CSV-Validator, Hybrid-A/B-Replay (News vs. session_proxy) und deterministisches Reporting. Kein Import aus Altcode, keine Änderungen an Core-Dateien oder Alt-Runs, kein neues venv, kein echter Alpha-Vantage-Aufruf in Tests.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend"
+aktuell: ""
 freigabe: true
 ---
 
@@ -213,7 +213,14 @@ vol_pipeline_standalone/
 - **Tests (`coder`/verifiziert):** `cd vol_pipeline_standalone && python -m pytest -q` → **211 passed**, keine Skips/xFails; `-k real_data_root_readonly_optional` → **1 passed** (read-only Probelauf gegen `/content/prepareTraining`, Exit `0`). Keine Änderungen an Core-/Bestandsdaten (`rl_trader/env.py`, `train_rl.py`, `eval_rl.py`, `raw_data/`, `prepared_data/`, `runs/`, `production_models/` unverändert), keine Secrets, kein echtes Netz in Tests.
 - **Determinismus:** `scenario_summary.csv`, `scenario_meta.json`, `scenario_report.md` und `scenario_manifest.json` sind über zwei Läufe in leere Zielordner byte-identisch; PNG (`scenario_comparison.png`) separat auf Existenz/DPI `300` geprüft.
 - **Abgrenzung:** A37–A40 (Options-/IV-Daten, Event-Study, QuantLib-Risikosimulation, Evidenz-Gate) und AP5 sind ausdrücklich nicht Teil von A36; keine Änderung an Bestandsdaten oder Core.
-- **Offene Punkte:** Abnahme durch die Projektleitung steht aus; Umsetzung von A37–A40/AP5 erfolgt in eigenen Aufgaben.
+- **Abnahme:** Projektleitung hat A36 am 2026-12-20 per Chat abgenommen („abgenommen“); Umsetzung von A37–A40/AP5 erfolgt in eigenen Aufgaben.
+
+## 2026-12-20 — Abnahme (Projektleitung)
+
+- **Abnahme:** A36 durch die Projektleitung am 2026-12-20 per Chat abgenommen („abgenommen“).
+- **Stand:** `vol_pipeline_standalone/` mit 10 Modulen; 211 Tests grün; Review-Befunde M1–M5/G1/G2 behoben, Re-Review freigabefähig; keine Core-/Bestandsdaten-Änderungen, keine Secrets.
+- **Commit/Push:** `de6687d` auf `main` nach `prepareTraining` gepusht.
+- **Folge:** A37–A40 und AP5 bleiben eigene Aufgaben.
 
 # Nachträge
 
