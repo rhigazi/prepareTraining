@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: A41 per Chat freigegeben
+
+**Entscheidung:** Die Projektleitung hat A41 („Build-vs-Use — Optopsy-PoC & Backtest-Cross-Check für die Options-Simulation“) am 2026-12-20 per Chat ausdrücklich freigegeben („kannst loslegen“). In `wissen/aufgaben/a41-build-vs-use-optopsy-poc.md` steht `freigabe: true`; die Umsetzung startet.
+
+**Begründung:** Chat-Freigabe ist gemäß Entscheidung 2026-12-13 gleichwertig zur App; die Nachricht beantwortet die Frage nach der Freigabe von A41 eindeutig. Keine Wellen-Zuordnung vorhanden, daher genügt das Aufgaben-Gate.
+
+**Auswirkung:** A41 `task_status: in Umsetzung`, `freigabe: true`; PoC isoliert unter `/tmp/opencode/a41_optopsy/`, Bericht nach `wissen/projekt/build-vs-use-optopsy.md`.
+
 ## 2026-12-20: Build-vs-Use Backtesting — Optopsy-PoC (A41), TradingAgents abgelehnt
 
 **Entscheidung:** Für die Options-Simulation (A39) bleibt der deterministische Eigenbau der Kern. `goldspanlabs/optopsy` (v2.4.2, AGPL-3.0-or-later, aktiv, Python 3.12–3.13) wird in einem isolierten PoC (eigene venv unter `/tmp`, kein Projekt-Dependency) als optionale Research-/Cross-Check-Engine geprüft; die Aufnahme in den Kern entscheidet die Projektleitung nach dem Bericht. Die übrigen Kandidaten werden als Kern-/Backtest-Engine abgelehnt: `backtrader` (GPL-3.0, alt, keine Optionslogik), `backtesting.py` (Single-Asset), `qstrader` (Aktien/ETFs), `btgym` (RL/alt), `Finance` (kein Options-Backtest), `pyrust-bt` (kein Options-Support, Rust-Toolchain fehlt), `TauricResearch/TradingAgents` (Apache-2.0, TypeScript-LLM-Research-CLI mit externen API/LLM-Keys, kein Backtesting/Optionen). **Lizenzfrage ist laut Projektleitung für diese persönlichen Untersuchungen ohne Produktabsicht nicht entscheidungsrelevant** (AGPL/GPL kein Ausschlussgrund; Lizenzangaben nur dokumentieren). Neue Aufgabe **A41** legt den PoC fest.
