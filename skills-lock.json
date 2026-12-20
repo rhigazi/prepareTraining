@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "okf-knowledge-base": {
+      "commit": "30eb01c901acdff9b117fa1fd65b31cf0d76f186",
+      "computedHash": "99b067517b2cedd0a5d9df99fc75f70b82d39e1b8dc156292730acde46da1f5d",
+      "skillPath": "skills/starter-packs/okf-knowledge-base/okf-knowledge-base/SKILL.md",
+      "source": "inkeep/open-knowledge-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -30,10 +30,16 @@ __MACOSX/
 # Lokale Archiv-/Arbeitsdateien
 *.zip
 
+# Lokale, sehr große Experiment-Artefakte / Helfer (nicht committen)
+rl_trader/experiments/20261213_a30b_ko_timing/results/a30b_per_entry.csv
+/x.sh
+
 # Session-Laufzeitdateien (A45) — wissen/sessions/log.md bleibt getrackt
 wissen/sessions/*.json
 wissen/sessions/**/*.lock
 wissen/sessions/postfach/
+wissen/sessions/*/inbox/
+wissen/sessions/*/gelesen/
 
 # QMD-Index (projektlokal, generiert)
 .qmd/
