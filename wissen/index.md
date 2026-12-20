@@ -10,6 +10,7 @@ Einstiegspunkt für den Projektmanager. Zu Session-Beginn diese Datei und die ve
 
 * [Projektkonzept](projekt/konzept.md) - Ziel, Vision und Rahmenbedingungen des Projekts
 * [Technische Spec](projekt/technische-spec.md) - Architektur, Technologien, Datenmodell und Schnittstellen
+* [Datenquellen-Katalog](projekt/datenquellen-katalog.md) - Wiederverwendbare freie Datenquellen für die Vol-/Options-Simulationen (A36–A40): Endpunkte, Grenzen, Defaults, Ablage- und Qualitätsregeln
 * [User Stories](projekt/user-stories/index.md) - Vom Projektmanager aus den Anforderungen abgeleitete User Stories
 * [Phasen & Zuständigkeiten](projekt/phasen.md) - Pipeline, Rollen, TDD-Regeln und Formate
 

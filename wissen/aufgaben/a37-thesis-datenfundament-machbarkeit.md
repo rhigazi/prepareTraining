@@ -19,6 +19,8 @@ Das Datenfundament für die Prüfung der Smolinski-These unter `vol_pipeline_sta
 
 # Verbindliche Vorgaben (Projektleitung, 2026-12-20)
 
+Verbindliche Quellenreferenz: [Datenquellen-Katalog](/projekt/datenquellen-katalog.md) (befundbasierter Stand 2026-12-20, inkl. SEC EDGAR, CBOE und Optionen-Traps). Die Live-Gate-Prüfung in A37 bestätigt/präzisiert diese Befunde und hält Abweichungen im `feasibility_report.md` fest. Ein maschinenlesbares Quellen-Register (z. B. `vol_pipeline_standalone/config/data_sources.yaml`) soll aus dem Katalog abgeleitet werden.
+
 ## Quellen (nur frei, in dieser Priorität)
 
 1. **DoltHub `post-no-preference/options` — primäre historische EOD-Optionsquelle:**
