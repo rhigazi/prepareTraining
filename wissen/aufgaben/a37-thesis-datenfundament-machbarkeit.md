@@ -50,6 +50,13 @@ Das Datenfundament für die Prüfung der Smolinski-These unter `vol_pipeline_sta
 - Erste 30 Minuten nach Börsenöffnung haben weite Spreads; Open- vs. 10:30-Einstiege unterscheiden sich; Mid-Fills nicht garantieren. DoltHub-EOD (Tagesende) vs. Alpaca-5-Min-Bars (ab 2024) getrennt ausweisen.
 - Forward-Collector bleibt sinnvoll für laufende OPRA-nahe Snapshots; davidariasfinance-/QVeris-Hinweise zu Survivorship, expired contracts, bid/ask/open-interest/volume-Filtern und Lizenz/Provenienz übernehmen.
 
+# Abhängigkeiten & Reihenfolge
+
+- **Vorgänger:** **A36 abgeschlossen** (Paket-Skeleton, Config-Guard, Manifest-/Reporting-Grundlagen, SEC-Event-Vertrag). **Eigene Session:** ja (`worker-a37`), nicht parallel zu A36/A38/A39 auf `vol_pipeline_standalone/` schreiben.
+- **Nachfolger:** **A38** (braucht A37-Daten/Manifeste + Machbarkeitsurteil) und **A39** (braucht A37-Optionsschema/Quellqualität). 
+- **Startbedingung:** `freigabe: true` für A37; Zugriff auf Alpaca-Keys (`APCA_API_KEY_ID`/`APCA_API_SECRET_KEY`) in der Session-Umgebung oder gitignorierter `.env`; Alpha-Vantage-Key optional. DoltHub-Zugriff ist keylos.
+- **Abschluss-Gate:** `feasibility_report.md` mit Urteil je These-Element, Datenqualitäts-/Provenienz-Befund DoltHub und funktionierenden Loader-Fixtures. Erst danach A38 starten.
+
 # Arbeitspakete
 
 1. **Quellen-Gate & Machbarkeitsbericht (`artifacts/thesis/feasibility_report.md`):** Je Quelle Verfügbarkeit, Lizenz/ToS/Provenienz, Zeitabdeckung, Spalten, Rate-Limits, Feed-Qualität, expired contracts, Point-in-Time-Tauglichkeit prüfen; Urteil je These-Element:

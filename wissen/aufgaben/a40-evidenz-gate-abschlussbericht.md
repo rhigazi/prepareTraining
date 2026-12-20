@@ -30,6 +30,13 @@ Aus den Event-Study- und Simulationsergebnissen (A38/A39) eine belastbare, gegen
 - **Stabilität:** Ergebnis je Ticker, je Quartal und je Regime; positiver Befund nur aus einzelnen Tickern/Episoden → `nicht robust` / `single-ticker bias`.
 - **Datenlimitationen aus A37 explizit ausweisen:** wo keine echte IV-Historie vorlag, nur Proxy-Ergebnisse und getrennte Forward-Snapshot-Perspektive; Element 1 ggf. `nicht historisch prüfbar mit freien Quellen`.
 
+# Abhängigkeiten & Reihenfolge
+
+- **Vorgänger:** **A38 abgeschlossen** (Event-Study + Regeln) und **A39 abgeschlossen** (Trades/Journal/Stress/Summary). **Eigene Session:** ja (`worker-a40`).
+- **Nachfolger:** keine; Ergebnisvorlage an Projektleitung/Abnahme.
+- **Startbedingung:** `freigabe: true` für A40; A38-/A39-Artefakte vollständig und manifestiert.
+- **Abschluss-Gate:** Abschlussbericht mit Urteil je These-Element, Statistik-/OOT-Nachweisen, Datenlimitationen; Abnahme durch Projektleitung.
+
 # Arbeitspakete
 
 1. **Statistik-Modul (`thesis_evidence.py`):** Kennzahlen, Confidence-Intervals, Bootstrap/Permutation, Multiple-Testing-Korrektur, Stichproben-Gate, Stabilitätsmatrix; deterministisch mit Seed.

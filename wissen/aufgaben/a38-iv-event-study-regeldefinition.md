@@ -37,6 +37,13 @@ Die beobachtbaren Volatilitätsmuster der These systematisch messen und daraus *
 
 - Kein Trade/Cash sowie Buy-and-Hold des Basiswerts als Referenz; Vergleich nur auf identischen Splits/Tickern.
 
+# Abhängigkeiten & Reihenfolge
+
+- **Vorgänger:** **A37 abgeschlossen** (Datenmanifeste, Proxy-Modul, Machbarkeitsurteil); nutzt außerdem A36-Gates/Reporting. **Eigene Session:** ja (`worker-a38`).
+- **Nachfolger:** **A39** (Regel-Config S1/S2 + Event-Study-Erkenntnisse) und **A40** (Event-Study-Ergebnisse). 
+- **Startbedingung:** `freigabe: true` für A38; A37-Ergebnis liegt vor (keine parallele Annahme von Datenquellen ohne A37-Gate).
+- **Abschluss-Gate:** deterministische Event-Study + validierte `thesis_rules.yaml` (S0/S1/S2, pre-registriert). Erst danach A39/A40 starten (A40 zusätzlich erst nach A39).
+
 # Arbeitspakete
 
 1. **Event-Study-Engine:** Earnings-Event-Zeitachse `T-14 … T+5`, Kennzahlen Pre-Event-IV-Ramp (absolute/relative Änderung, Steigung, Tragequote), Post-Event-Crush (Drop in %, Halbwertszeit), Expected-Move vs. realisierter Move, Earnings-Gap; je Ticker, Quartal und Regime (`low/high vol`, `risk-on/off`).

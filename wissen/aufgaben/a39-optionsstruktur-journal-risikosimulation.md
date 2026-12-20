@@ -48,6 +48,14 @@ Die Thesis-Elemente 3 und 4 (regelbasierter Ausstieg, kontrolliertes Risiko durc
 - **Circuit Breaker:** `dd < 5 %` Normal, `5–12 %` Caution linear skaliert, `>= 12 %` Halt; Halt blockiert neue Entries bis Review/Reset.
 - **Kosten:** Gebühren pro Order/Leg, Spread/Slippage, Mid-vs-Fill; Netto-Kennzahlen immer kostenbereinigt.
 
+# Abhängigkeiten & Reihenfolge
+
+- **Vorgänger:** **A37 abgeschlossen** (Options-/OHLCV-Daten, Manifeste, Quellqualität) und **A38 abgeschlossen** (Regeln S1/S2, Event-Study). Nutzt A36-Gates/Reporting. **Eigene Session:** ja (`worker-a39`).
+- **Nachfolger:** **A40** (Evidenz-Gate braucht Trades/Summary/Reporting aus A39).
+- **Startbedingung:** `freigabe: true` für A39; `QuantLib==1.44.1` installierbar; A38-Regel-Config eingefroren.
+- **Optionale Parallelität:** Nur mit ausdrücklicher PM-Freigabe dürfte eine reine QuantLib-Pricing-Teilaufgabe parallel zu A38 laufen; Default ist strikt sequenziell, um gemeinsame Dateien/Journal-Schema nicht zu zersplittern.
+- **Abschluss-Gate:** grüne QuantLib-/Journal-/Stress-Tests + deterministische Artefakte. Danach A40 starten.
+
 # Arbeitspakete
 
 1. **Pricing-Modul (`pricing/quantlib_pricer.py`):** europäische Call/Put-Preise, Greeks, IV-Inversion (Roundtrip-Test), Portfolio-/Multi-Leg-Bewertung, Schockszenarien (Spot, IV); deterministische Referenzwerte in Tests.

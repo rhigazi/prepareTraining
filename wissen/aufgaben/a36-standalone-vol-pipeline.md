@@ -113,6 +113,13 @@ vol_pipeline_standalone/
 └── artifacts/            # gitignored bzw. isoliert; cache/, runs/, reports/
 ```
 
+# Abhängigkeiten & Reihenfolge
+
+- **Vorgänger:** keine. **Eigene Session:** ja (`worker-a36`), keine parallele Schreibsession in `vol_pipeline_standalone/`.
+- **Nachfolger:** A37 (direkt), mittelbar A38–A40. A36 legt Paket-Skeleton, `pyproject.toml`, Config/Schema, Manifest-/Reporting- und SEC-Event-Grundlagen fest; A37 darf darauf aufbauen, aber A36-Kern-APIs nur mit grünen Regressionstests ändern.
+- **Startbedingung:** `freigabe: true` (vorhanden per Nachtrag Mensch), Planung durch `planner`.
+- **Abschluss-Gate:** bestandene A36-Tests/Review; danach A37-Session starten.
+
 # Arbeitspakete (Reihenfolge: Test → Minimum → Refactor)
 
 ## AP 1 — Konfigurations- & Isolations-Fundament
