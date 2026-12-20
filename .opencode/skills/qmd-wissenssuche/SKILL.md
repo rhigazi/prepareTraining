@@ -79,6 +79,13 @@ python3 tools/qmd_wissen.py doctor
 | Hybrid (RRF + Rerank) | `frage $'intent: ...\nlex: ...\nvec: ...'` | Idee anders formuliert, konzeptionelle Fragen, deutsche Umschreibungen |
 | Semantisch | `suche "..." --modus vsearch` | nur Bedeutung, wenn exakte Begriffe nicht helfen |
 
+**CPU-Umgebung:** Auf CPU-Umgebungen `frage` mit `--no-rerank` nutzen (RRF statt
+LLM-Reranking, deutlich schneller), z. B.
+`python3 tools/qmd_wissen.py frage $'intent: ...\nlex: ...' --no-rerank`.
+Fehlt das Reranker-Modell im QMD-Cache, ergänzt der Wrapper `--no-rerank`
+automatisch und warnt auf stderr. `suche` (BM25) bleibt unverändert schnell;
+ein `qmd pull` ist nicht nötig.
+
 **Query-Handwerk:** Schreibe `intent:`, `lex:`, `vec:` und bei Bedarf `hyde:`
 selbst. `intent:` sagt, was gesucht wird **und was vermieden werden soll**;
 `lex:` enthält exakte Anker; `vec:` paraphrasiert in Quellsprache; `hyde:`

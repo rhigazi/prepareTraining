@@ -9,6 +9,9 @@ vorbereitet und ein klarer Hinweis ausgegeben.
 
 Vor ``suche``/``frage`` wird ein vorhandener, veralteter Index automatisch
 aktualisiert; abschaltbar mit ``--kein-update`` oder ``QMD_AUTO_UPDATE=0``.
+Auf CPU-Umgebungen läuft ``frage`` mit ``--no-rerank`` (RRF statt
+LLM-Reranking); fehlt das Reranker-Modell im QMD-Cache, ergänzt der Wrapper
+das Flag automatisch mit einer Warnung auf stderr.
 
 Aufrufe (Auszug)::
 
@@ -274,6 +277,48 @@ def _embed_timeout() -> int:
     except ValueError:
         return DEFAULT_EMBED_TIMEOUT
     return wert if wert > 0 else DEFAULT_EMBED_TIMEOUT
+
+
+def _qmd_modell_cache_dir() -> Path:
+    """Modell-Cache-Verzeichnis der QMD-CLI (``$XDG_CACHE_HOME/qmd/models``)."""
+    xdg = os.environ.get("XDG_CACHE_HOME", "").strip()
+    basis = Path(xdg).expanduser() if xdg else Path.home() / ".cache"
+    return basis / "qmd" / "models"
+
+
+def _im_modellcache_vorhanden(teilstring: str) -> bool:
+    """Prüft case-insensitive, ob eine Cache-Datei ``teilstring`` im Namen trägt."""
+    try:
+        cache = _qmd_modell_cache_dir()
+        if not cache.is_dir():
+            return False
+        gesucht = teilstring.lower()
+        return any(
+            gesucht in pfad.name.lower()
+            for pfad in cache.iterdir()
+            if pfad.is_file() and pfad.suffix.lower() == ".gguf"
+        )
+    except (OSError, RuntimeError):
+        return False
+
+
+def _reranker_vorhanden() -> bool:
+    """Erkennt, ob das QMD-Reranker-Modell lokal bzw. remote verfügbar ist.
+
+    Wirft nie: Dateisystemfehler gelten als ``False`` (Auto-Fallback greift).
+    """
+    try:
+        modell = os.environ.get("QMD_RERANK_MODEL", "").strip()
+        if not modell:
+            return _im_modellcache_vorhanden("qwen3-reranker-0.6b-q8_0.gguf")
+        if modell.startswith("hf:"):
+            basename = modell.rsplit("/", 1)[-1].strip()
+            return bool(basename) and _im_modellcache_vorhanden(basename)
+        if "://" in modell or modell.startswith("typesafe:"):
+            return True
+        return Path(modell).expanduser().is_file()
+    except (OSError, RuntimeError):
+        return False
 
 
 def _starte(
@@ -589,9 +634,16 @@ def _suche_optionen(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="kein automatisches Index-Update vor der Suche (auch QMD_AUTO_UPDATE=0)",
     )
+    parser.add_argument(
+        "--no-rerank",
+        action="store_true",
+        help="LLM-Reranking auslassen (RRF statt Reranking; nur bei frage/query wirksam)",
+    )
 
 
-def _suche_argumente(args: argparse.Namespace, modus: str) -> list[str]:
+def _suche_argumente(
+    args: argparse.Namespace, modus: str, no_rerank: bool = False
+) -> list[str]:
     argumente = [modus, args.frage]
     if args.limit is not None:
         argumente += ["-n", str(args.limit)]
@@ -603,6 +655,8 @@ def _suche_argumente(args: argparse.Namespace, modus: str) -> list[str]:
         argumente.append("--all")
     if args.min_score is not None:
         argumente += ["--min-score", str(args.min_score)]
+    if no_rerank and modus == "query":
+        argumente.append("--no-rerank")
     return argumente
 
 
@@ -624,11 +678,33 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 0
     if args.befehl == "suche":
         _auto_update(projekt, aktiv=not args.kein_update)
-        _run(projekt, _suche_argumente(args, args.modus))
+        modus = args.modus
+        explizit = getattr(args, "no_rerank", False)
+        auto = modus == "query" and not explizit and not _reranker_vorhanden()
+        effektiv = explizit or auto
+        if auto:
+            print(
+                "Warnung: Reranker-Modell fehlt im QMD-Cache — --no-rerank wird "
+                "automatisch ergänzt (RRF-Ranking statt LLM-Reranking).",
+                file=sys.stderr,
+                flush=True,
+            )
+        _run(projekt, _suche_argumente(args, modus, no_rerank=effektiv))
         return 0
     if args.befehl == "frage":
         _auto_update(projekt, aktiv=not args.kein_update)
-        _run(projekt, _suche_argumente(args, "query"))
+        modus = "query"
+        explizit = getattr(args, "no_rerank", False)
+        auto = not explizit and not _reranker_vorhanden()
+        effektiv = explizit or auto
+        if auto:
+            print(
+                "Warnung: Reranker-Modell fehlt im QMD-Cache — --no-rerank wird "
+                "automatisch ergänzt (RRF-Ranking statt LLM-Reranking).",
+                file=sys.stderr,
+                flush=True,
+            )
+        _run(projekt, _suche_argumente(args, modus, no_rerank=effektiv))
         return 0
     if args.befehl == "hole":
         if args.eintrag is not None:

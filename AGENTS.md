@@ -88,6 +88,7 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 ## Arbeitsweise & Grenzen
 
 - Erst suchen, dann lesen: bei Wissensfragen zuerst QMD (Skill `qmd-wissenssuche`, `python3 tools/qmd_wissen.py`) nutzen und nur die Treffer öffnen — nie alle Dateien unter `wissen/` durchsuchen.
+  `frage` auf CPU-Umgebungen mit `--no-rerank` nutzen (RRF statt LLM-Reranking); fehlt das Reranker-Modell, ergänzt der Wrapper `--no-rerank` automatisch mit Warnung — kein `qmd pull` nötig.
 - Bei mehrdeutigen Anforderungen erst nachfragen, dann umsetzen; bei größeren Aufgaben zuerst den Plan zeigen (analysieren → planen → umsetzen).
 - Löschschutz: Nichts löschen oder überschreiben ohne vorherige Bestätigung — eigene, gerade angelegte Dateien ausgenommen.
 - Keine erfundenen Fakten: bei Unsicherheit nachschauen, testen oder nachfragen.

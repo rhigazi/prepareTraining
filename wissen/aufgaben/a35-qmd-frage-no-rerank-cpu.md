@@ -2,12 +2,12 @@
 type: Task
 title: 'A35: QMD-frage ohne Reranking nutzbar machen (--no-rerank im Wrapper, CPU-Umgebung)'
 description: 'Der Wrapper tools/qmd_wissen.py reicht kein --no-rerank durch; auf dieser CPU-Umgebung (1 Kern, Reranker-Modell nicht geladen) hängt frage daher im Reranking. --no-rerank-Flag (Durchreichen an qmd query) plus Auto-Fallback mit Warnung ergänzen, in pmTool/definitions als Quelle implementieren, testen und nach prepareTraining verteilen. Kein qmd pull, keine Modell-Downloads.'
-task_status: geplant
-phase: 3 Umsetzung
+task_status: zur Abnahme
+phase: 7 Abnahme
 priority: mittel
 assigned_to: coder
 owner: ai
-aktuell: "coder: P0–P4 Umsetzung (Flag, Auto-Fallback, Tests, Doku)"
+aktuell: ""
 freigabe: true
 ---
 
@@ -64,6 +64,33 @@ Die Hybrid-Suche (BM25 + Vektor, RRF-Ranking) bleibt erhalten; es wird nur das L
 - **A34** (Metadata-Frontmatter) ist eine separate Aufgabe und wird hier nicht mitbearbeitet.
 - `qmd pull` / Reranker-Modell installieren: ausdrücklich **außerhalb** dieser Aufgabe (siehe Kontext). Falls die Projektleitung später Pull anordnet, ist das eine eigene Entscheidung/Aufgabe.
 - GPU-Beschleunigung, qmd-Konfiguration über Flags hinaus (`--candidate-limit` o. ä.): nicht Teil dieser Aufgabe.
+
+# Ergebnis
+
+## 2026-12-20 — coder (Umsetzung, pmTool-Quelle)
+
+- **Ergebnis:** Flag `--no-rerank` in `definitions/tools/qmd_wissen.py` ergänzt — akzeptiert bei `frage` und `suche --modus query`, Durchreiche nur an `qmd query` (BM25-`suche`/`vsearch` unverändert). Auto-Fallback per Cache-Erkennung: Fehlt das Reranker-Modell im QMD-Cache, wird `--no-rerank` automatisch ergänzt mit stderr-Warnung „Warnung: Reranker-Modell fehlt im QMD-Cache — --no-rerank wird automatisch ergänzt (RRF-Ranking statt LLM-Reranking).“ (bei explizitem Flag keine Warnung; RRF-Ranking). Kein `qmd pull`, keine Modell-Downloads.
+- **Tests:** 18 neue Tests → **59 in `test_qmd_wissen` + 16 Struktur = 75 passed**.
+- **Doku-Quelle:** Hinweise zu `--no-rerank`/Auto-Fallback in `definitions/AGENTS.md` und `definitions/skills/qmd-wissenssuche/SKILL.md`; Root-Spiegel `AGENTS.md` per D1 mitgeführt.
+
+## 2026-12-20 — reviewer
+
+- **Ergebnis:** Review **FREIGEGEBEN**. Whitelist eingehalten (s. Verteilung unten); kein `qmd pull` ausgeführt, keine Downloads.
+
+## 2026-12-20 — tester (Verteilung & Funktionsproben)
+
+- **Verteilung byte-identisch nach prepareTraining:** SHA-256 `tools/qmd_wissen.py` `400259a8…`, `AGENTS.md` `b7dd4d54…`, `.opencode/skills/qmd-wissenssuche/SKILL.md` `2174aed5…` (Verteilkopien = Quelle).
+- **Whitelist (gesamt):** pmTool 5 Dateien (`definitions/tools/qmd_wissen.py`, `definitions/tools/tests/test_qmd_wissen.py`, `definitions/AGENTS.md`, `definitions/skills/qmd-wissenssuche/SKILL.md`, Root-Spiegel `AGENTS.md` per D1); prepareTraining `tools/qmd_wissen.py`, `AGENTS.md`, `.opencode/skills/qmd-wissenssuche/SKILL.md`.
+- **Tests/Proben:** Alt-Tests in prepareTraining **41 passed** — das alte Testfile dort bleibt bewusst unverändert (kein Sync der pmTool-Tests nach prepareTraining); **S1** explizit `--no-rerank` Exit 0 in 53 s; **S2** Auto-Fallback Exit 0 in 54 s mit exakter Warnung und `--no-rerank` im qmd-Aufruf; **S3** BM25-`suche` Exit 0 in 2,39 s ohne Warnung; **S4** `verify.sh` Exit 0 (QMD-Abschnitt grün).
+
+## Offene Abweichung T35.04 (dokumentiert, kein A35-Codefehler)
+
+- A33-Datei nicht unter den Top-Treffern der Funktionsprobe: Der vorbestehende projektlokale Index hat nur 20/87 Dokumente embeddet (67/87 Embeddings fehlen vorbestehend; A33 ohne Vektor). `qmd embed`-Versuche liefen auf 1 CPU in 9 bzw. 25 min in einen Timeout ohne Indexänderung (kein `qmd pull`/Modell-Download); die direkte `qmd query`-Gegenprobe des Testers zeigte identische Top-Treffer → kein A35-Codefehler.
+- **Belegt bleibt:** Funktionsprobe Exit 0 + Warnung (S1/S2), BM25 ohne Warnung (S3), `verify.sh` Exit 0 (S4). Cache unverändert (2 Modelle, keine Downloads). Das vollständige Nach-Embedden (67/87) ist ein vorbestehender Indexzustand außerhalb von A35 — bei Bedarf eigene Aufgabe/Folgeaktion durch PM, nicht stillschweigend hier nachholen.
+
+## 2026-12-20 — documenter (P7 OKF-Appends)
+
+- Entscheidungslog: Eintrag „--no-rerank als CPU-Standard für QMD-frage/query“ (Entscheidung + Begründung) oben eingefügt; `features.md`: knapper Punkt zur QMD-Wissenssuche mit A35-Verweis; `wissen/log.md`: Tages-Eintrag 2026-12-20 mit Umsetzung, Tests, SHA-256-Verteilung, Proben S1–S4 und Abweichung T35.04. Nur additive Einträge in diesen vier Dateien; keine fremden Änderungen überschrieben, kein Commit/Push (folgt durch PM).
 
 # TDD-Plan (planner, 2026-12-20)
 
