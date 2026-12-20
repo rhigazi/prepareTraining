@@ -2,12 +2,12 @@
 type: Task
 title: 'A37: Thesis-Datenfundament & Machbarkeits-Gate (freie Quellen: DoltHub-options, Alpaca Basic, Yahoo Finance, SEC EDGAR)'
 description: 'Daten- und Machbarkeits-Gate für die Smolinski-These: freie Quellen für historische Optionsketten (DoltHub post-no-preference/options täglich seit Feb 2019 inkl. Bid/Ask/IV/Greeks; Alpaca Basic/Indicative ab Feb 2024 für 5-Min-Bars; Yahoo nur aktuelle Chains), Multi-Jahres-OHLCV (Yahoo/yfinance), Earnings-Events (SEC EDGAR 8-K 2.02) prüfen und anbinden. Keine bezahlten Daten; Provenienz/Lizenz/Qualität im Gate belegen; Point-in-Time-Schutz und Manifest in vol_pipeline_standalone/.'
-task_status: geplant
+task_status: zur Abnahme
 phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+aktuell: ""
 freigabe: true
 ---
 
@@ -92,4 +92,33 @@ Verbindliche Quellenreferenz: [Datenquellen-Katalog](/projekt/datenquellen-katal
 
 # Ergebnisse
 
-- _Vom `documenter` zu pflegen._
+## 2026-12-20 — Umsetzung, Review, Tests und Live-Gate
+
+- **Umsetzung (`coder`):** Neues Paket-Modul `vol_pipeline_standalone/src/vol_pipeline/sources/` mit `common.py` (Manifest/SHA-256 mit relativen Pfaden, Secret-Scrubbing, UTC-Helfer, `mid`/`relative_spread`, Schreibziel-Guard) und sieben Loadern/Gate-Modulen:
+  - `dolt_options_loader.py` (DoltHub `post-no-preference/options`, keylose SQL-API, chunked pro `act_symbol`/`date`, `LIMIT`-Validierung Default 10000/max 100000, Timeout 60 s, Retries/Backoff, optional `volatility_history`).
+  - `alpaca_options_loader.py` (Contracts/Bars/Trades/Snapshots, `status=inactive` für abgelaufene Kontrakte, Pacing ≤ 200 Calls/Minute, Keys nur aus ENV/`.env`, Secret-Scrubbing).
+  - `yahoo_loader.py` (Yahoo-Chart-OHLCV via direktem urllib-Aufruf wegen bestehendem AST-Import-Guard, optional CBOE-VIX-CSV).
+  - `sec_earnings_loader.py` (Multi-Jahres-8-K-Item-2.02-Events, `acceptanceDateTime` UTC, Session-Klassifikation in `America/New_York`, User-Agent-Pflicht, Cache).
+  - `options_snapshot_collector.py` (Forward-Collector Yahoo/Alpaca-Snapshots unter `artifacts/sources/options_snapshots/<YYYY-MM-DD>/`).
+  - `realized_vol_proxy.py` (kausaler Proxy: `log_return`, `rv_cc_20`, `parkinson_20`, `garman_klass_20`, `gap_pct`/`gap_abs_pct`, explizit `proxy_not_iv`).
+  - `thesis_feasibility.py` (Gate-Runner offline/live, Urteile je These-Element, deterministischer Report).
+  - Quellen-Register `config/data_sources.yaml` (aus dem Datenquellen-Katalog abgeleitet), Fixtures unter `tests/fixtures/thesis/`.
+- **Tests:** **232 Tests gesamt grün** (211 aus A36 + **21 fokussierte** in `tests/test_thesis_data_sources.py`), keine echten Netzaufrufe in Tests (Mock/Fixtures). Review und Test durch `reviewer`/`tester` abgenommen (232 Tests grün, Live-Gate alle Quellen ok); zur Abnahme durch die Projektleitung.
+- **Live-Gate (`artifacts/thesis/feasibility_report.md`, `gate_mode: live`, `run_date: 2026-12-20`):** alle Quellen ok:
+  - **DoltHub `option_chain` (AAPL):** `2024-02-16` 144 Zeilen, `2024-10-31` 110 Zeilen (Stichprobe gesamt 254), Spalten `act_symbol, ask, bid, call_put, date, delta, expiration, gamma, rho, strike, theta, vega, vol`; aber lückenhaft (einzelne Handelstage können 0 Zeilen liefern).
+  - **SEC EDGAR 8-K 2.02:** 182 Events im Studienfenster `2021-01-01..2026-11-04` für AAPL, AMZN, GOOG, JNJ, JPM, MSFT, NVDA, V (`2021-01-26T13:06:06Z..2026-11-02T21:30:23Z`; `after_market` 144, `pre_market` 38; `available_at` = `acceptanceDateTime`).
+  - **CBOE VIX:** 9341 Tageszeilen (`1990-01-02..2026-12-18`).
+  - **Yahoo OHLCV (AAPL):** 1467 Zeilen (`2021-01-04T14:30:00Z..2026-11-04T14:30:00Z`, Enddatum inklusiv).
+  - **Alpaca Basic/Indicative (AAPL, Verfall 2024-03-15):** Status ok; Contracts 154 (`status=inactive`), 5-Min-Bars 70, Trades 100, Snapshots 100 (`feed=indicative`, ohne Greeks). **Befund:** `bars` und `trades` lehnen den Parameter `feed` mit HTTP 400 ab; nur Snapshots akzeptieren `feed=indicative`.
+  - **Dolt-vs-Alpaca-Stichprobe `AAPL240315C00180000`** (Call 180, 2024-03-15): Dolt-Mid `5.875000`, Alpaca-5-Min-Close `5.800000`, Diff `-0.075000` (`-1.2766 %`); Vergleich EOD-Mid vs. letzter 5-Min-Bar-Close, kein OPRA-Fill.
+  - **DoltHub-Datenqualität (Stichprobe 254 Zeilen):** `null_bid=0`, `null_ask=0`, `invalid_quotes=0`, `negative_spreads=0`, `iv_nan=0`, `iv_nonpositive=0`, `iv_above_500pct=0`; Spread median `0.062829`, p90 `0.390000`, max `2.000000`; 6 Verfälle, 40 Strikes, 1 Ticker.
+- **Urteile je These-Element** (alle `prüfbar`, jeweils mit Einschränkungen):
+  1. Systematische Volatilitätsmuster (IV-Ramp/Crush): `prüfbar` — DoltHub-EOD 2019–2026 als Langhistorie, EOD statt Intraday, Community-Provenienz, keine echten OPRA-Fills; Alpaca-Indicative ab Feb 2024 nur als Gegenprobe.
+  2. Prozessdisziplin & Law of Large Numbers: `prüfbar` — SEC liefert Point-in-Time-Earnings-Timing; Stichprobe ~8 Aktien × 23 Quartale begrenzt, LLN erst über ausreichende Stichprobe.
+  3. Empirische Quantifizierung & regelbasierter Ausstieg: `prüfbar` — regelbasierter Ausstieg nur tagesweise (EOD) bzw. ab 2024 5-Min-Indicative; keine echten Intraday-OPRA-Quotes, Mid-Fills nicht garantiert.
+  4. Kontrolliertes Risiko durch Stresstesting (< 1 % Extremverlust, Circuit Breaker): `prüfbar` — Extrem-Gaps aus OHLCV kombiniert mit Options-Repricing (EOD/Proxy); `< 1 %`-Cap ist Modell-/Simulationsannahme, kein Datenproblem.
+- **DoltHub-Provenienz/Lizenz:** Community-Daten; Herkunft, Lizenz und ToS nicht ausdrücklich dokumentiert, keine Börsen-/OPRA-Lizenz → **nur interne Forschung, keine Redistribution**; Stichprobenvalidierung gegen Alpaca/Yahoo und Qualitätsmessung erforderlich.
+- **Artefakte (gitignored, `vol_pipeline_standalone/artifacts/`):** Report `artifacts/thesis/feasibility_report.md`; Quellen-Caches mit Manifest unter `artifacts/sources/{dolt_options, alpaca_indicative, yahoo, cboe_vix, sec_earnings, realized_vol_proxy}/` (Manifeste verifiziert; Zeilen: 254 / 424 / 1467 / 9341 / 182 / 1467). Keine Secrets in Logs/Artefakten; keine Schreibzugriffe außerhalb erlaubter Artefaktpfade.
+- **Verbleibende fachliche Einschränkungen:** EOD statt Intraday; keine echten OPRA-Fills; keine NYSE-Feiertagskalender-Klassifikation der SEC-Sessions; Proxy ist keine echte IV; Earnings-Gap nur als Overnight-Gap (`open_t/close_{t-1}-1`). Alpaca-Basic liefert keine Greeks; `bars`/`trades` ohne `feed`-Parameter.
+- **Abgrenzung & Folge:** Keine Änderungen an A36-Modulen/Altcode; A38 (IV-Event-Study & Regeldefinition) und A39 (Optionsstruktur, Journal & Risikosimulation) bauen auf dem Datenfundament auf. Nutzungsdoku: `vol_pipeline_standalone/docs/THESIS_DATA_SOURCES.md`.
+

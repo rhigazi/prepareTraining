@@ -1,0 +1,51 @@
+{
+  "query_execution_message": "",
+  "query_execution_status": "Success",
+  "rows": [
+    {
+      "act_symbol": "AAPL",
+      "ask": "1.70",
+      "bid": "1.50",
+      "call_put": "Call",
+      "date": "2024-02-01",
+      "delta": "0.5500",
+      "expiration": "2024-02-02",
+      "gamma": "0.0600",
+      "rho": "0.0050",
+      "strike": "185.0",
+      "theta": "-0.2000",
+      "vega": "0.0300",
+      "vol": "0.3000"
+    },
+    {
+      "act_symbol": "AAPL",
+      "ask": "1.60",
+      "bid": "1.40",
+      "call_put": "Put",
+      "date": "2024-02-01",
+      "delta": "-0.4500",
+      "expiration": "2024-02-02",
+      "gamma": "0.0600",
+      "rho": "-0.0050",
+      "strike": "185.0",
+      "theta": "-0.1800",
+      "vega": "0.0300",
+      "vol": "0.3200"
+    },
+    {
+      "act_symbol": "AAPL",
+      "ask": "4.20",
+      "bid": "3.90",
+      "call_put": "Call",
+      "date": "2024-02-01",
+      "delta": "0.5200",
+      "expiration": "2024-02-16",
+      "gamma": "0.0350",
+      "rho": "0.0200",
+      "strike": "185.0",
+      "theta": "-0.0900",
+      "vega": "0.0900",
+      "vol": "0.2700"
+    }
+  ]
+}

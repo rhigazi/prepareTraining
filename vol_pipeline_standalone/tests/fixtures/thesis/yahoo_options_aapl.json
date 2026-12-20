@@ -1,0 +1,56 @@
+{
+  "optionChain": {
+    "error": null,
+    "result": [
+      {
+        "expirationDates": [
+          1708387200
+        ],
+        "options": [
+          {
+            "calls": [
+              {
+                "ask": 2.8,
+                "bid": 2.5,
+                "change": 0.1,
+                "contractSize": "REGULAR",
+                "contractSymbol": "AAPL240220C00185000",
+                "currency": "USD",
+                "expiration": 1708387200,
+                "impliedVolatility": 0.28,
+                "inTheMoney": false,
+                "lastPrice": 2.65,
+                "lastTradeDate": 1708113600,
+                "openInterest": 500,
+                "percentChange": 3.9,
+                "strike": 185.0,
+                "volume": 100
+              }
+            ],
+            "expirationDate": 1708387200,
+            "puts": [
+              {
+                "ask": 4.4,
+                "bid": 4.0,
+                "change": -0.1,
+                "contractSize": "REGULAR",
+                "contractSymbol": "AAPL240220P00185000",
+                "currency": "USD",
+                "expiration": 1708387200,
+                "impliedVolatility": 0.3,
+                "inTheMoney": true,
+                "lastPrice": 4.2,
+                "lastTradeDate": 1708113600,
+                "openInterest": 420,
+                "percentChange": -2.3,
+                "strike": 185.0,
+                "volume": 80
+              }
+            ]
+          }
+        ],
+        "underlyingSymbol": "AAPL"
+      }
+    ]
+  }
+}

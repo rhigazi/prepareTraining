@@ -1,0 +1,200 @@
+schema_version: "1.0"
+title: "Datenquellen-Register (abgeleitet aus wissen/projekt/datenquellen-katalog.md, Stand 2026-12-20)"
+defaults:
+  period:
+    start: "2021-01-01"
+    end: "2026-11-04"
+  splits:
+    explore: "2021-01-01..2024-12-31"
+    validation: "2025-01-01..2025-12-31"
+    test: "2026-01-01..2026-11-04"
+  universe:
+    earnings_tickers: [AAPL, AMZN, GOOG, JNJ, JPM, MSFT, NVDA, V]
+    etf_references: [SPY, QQQ]
+    etf_reference_only: [DIA]
+    regime_context: [VIX]
+    out_of_ticker_holdout: [AAPL, AMZN]
+  data_rules:
+    free_sources_only: true
+    paid_subscriptions: false
+    scraping_against_tos: false
+    secrets_in_artifacts_or_logs: false
+    invented_iv_history: false
+
+sources:
+  dolt_options:
+    priority: 1
+    kind: historical_options_eod
+    enabled: true
+    access:
+      auth: none
+      method: sql_api
+      base_url: "https://www.dolthub.com/api/v1alpha1/post-no-preference/options/master"
+      repo: post-no-preference/options
+      branch: master
+      query_strategy: per_act_symbol_date
+      full_scans: false
+    tables: [option_chain, volatility_history]
+    option_chain_columns: [date, act_symbol, expiration, strike, call_put, bid, ask, vol, delta, gamma, theta, vega, rho]
+    coverage:
+      first_date_verified: "2019-02-09"
+      last_date_verified: "2026-12-18"
+      sample: "AAPL 2024-02-16 (144 Quotes)"
+    limits:
+      - only_eod_snapshots
+      - no_open_interest_volume_last
+      - large_queries_timeout
+      - community_data_quality_unverified
+    provenance:
+      origin: "DoltHub community repo post-no-preference/options"
+      license: not_explicitly_documented
+      tos: not_explicitly_documented
+      exchange_or_opra_license: false
+      redistribution: not_allowed
+      intended_use: internal_research_only
+      validation_required: [cross_check_alpaca_yahoo, measure_null_bid_ask_wide_spreads_iv_artifacts]
+    normalization:
+      source: dolt_options
+      quote_type: eod
+      iv_source: dolt_vol
+      mid: "(bid+ask)/2"
+      relative_spread: "(ask-bid)/mid"
+    artifacts_dir: artifacts/sources/dolt_options
+
+  alpaca_indicative:
+    priority: 2
+    kind: historical_options_intraday_secondary
+    enabled: true
+    access:
+      auth: env_keys
+      env_vars: [APCA_API_KEY_ID, APCA_API_SECRET_KEY]
+      trading_base_url: "https://paper-api.alpaca.markets"
+      data_base_url: "https://data.alpaca.markets"
+      feed: indicative
+      rate_limit_per_minute: 200
+      history_starts: "2024-02"
+    endpoints:
+      contracts:
+        path: /v2/options/contracts
+        params: [underlying_symbols, status, expiration_date, limit, page_token]
+        expired_contracts: true
+        feed_parameter: false
+      bars:
+        path: /v1beta1/options/bars
+        params: [symbols, timeframe, start, end, limit, page_token]
+        feed_parameter: false
+        note: "Kein feed-Parameter; fuehrt zu HTTP 400 'unexpected query parameter(s): feed'."
+      trades:
+        path: /v1beta1/options/trades
+        params: [symbols, start, end, limit, page_token]
+        feed_parameter: false
+        note: "Live-Befund: feed-Parameter fuehrt zu HTTP 400 'unexpected query parameter(s): feed'; Basic-Pfad nutzt Indicative-Feed."
+        fields: [c, p, s, t, x]
+      snapshots:
+        path: /v1beta1/options/snapshots/{underlying_symbol}
+        params: [feed]
+        fields: [dailyBar, latestQuote, latestTrade, minuteBar, prevDailyBar]
+        greeks_in_basic: false
+      quotes:
+        path: /v1beta1/options/quotes
+        status_verified: 404
+        note: "Historische Quote-Route im Basic-Pfad nicht verfuegbar."
+    provenance:
+      feed: "Indicative Pricing Feed (Ableitung des OPRA-Feeds)"
+      real_opra_quotes: false
+      trades_delay_minutes: 15
+      opra_paid_plan_used: false
+      keys_never_logged: true
+    normalization:
+      source: alpaca_indicative
+      quote_type: "intraday|bar"
+      mid: "(bid+ask)/2"
+      relative_spread: "(ask-bid)/mid"
+    artifacts_dir: artifacts/sources/alpaca_indicative
+
+  yahoo:
+    priority: 3
+    kind: multi_year_ohlcv_and_current_options
+    enabled: true
+    access:
+      auth: none
+      method: http_api_injection
+      chart_url: "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}"
+      options_url: "https://query2.finance.yahoo.com/v7/finance/options/{ticker}"
+      yfinance_installed_version: "0.2.66"
+      implementation_note: "Direkter urllib-HTTP-Aufruf (yfinance-kompatible Semantik) wegen bestehendem AST-Import-Guard."
+    coverage:
+      ohlcv: "Multi-Jahres daily; intraday nur im Yahoo-Rueckblickfenster"
+      option_chain: current_expirations_only
+    limits:
+      - no_historical_option_chains
+    normalization:
+      fields: [timestamp_utc, ticker, timeframe, adjusted, open, high, low, close, adj_close, volume]
+      source: yahoo
+    vix:
+      url: "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+      source: cboe
+      columns: [DATE, OPEN, HIGH, LOW, CLOSE]
+    artifacts_dir: artifacts/sources/yahoo
+
+  sec_edgar:
+    priority: 4
+    kind: earnings_event_timing
+    enabled: true
+    access:
+      auth: user_agent_required
+      env_vars: [SEC_EDGAR_USER_AGENT, SEC_USER_AGENT]
+      company_tickers_url: "https://www.sec.gov/files/company_tickers.json"
+      submissions_url: "https://data.sec.gov/submissions/CIK{cik}.json"
+      archive_url: "https://data.sec.gov/submissions/{name}"
+      pacing_min_interval_seconds: 0.2
+    event_contract:
+      event_type: earnings_8k
+      direction: 0
+      confidence: 1.0
+      timestamp_source: acceptanceDateTime
+      timezone: UTC
+      session_classification_timezone: America/New_York
+      sessions: [pre_market, during_market, after_market, non_trading_day]
+    limits:
+      - user_agent_required
+      - historical_files_paginated_via_filings_files
+    artifacts_dir: artifacts/sources/sec_earnings
+
+  cboe_vix:
+    priority: 5
+    kind: regime_context
+    enabled: true
+    access:
+      auth: none
+      url: "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+      coverage: "ab 1990 (daily)"
+    limits:
+      - no_free_historical_option_chains
+      - cboe_datashop_paid_excluded
+    artifacts_dir: artifacts/sources/cboe_vix
+
+  optionale_vergleichsquellen:
+    enabled: false
+    sources:
+      optionsdx:
+        description: "10 Ticker 2010-2023, EOD bis minutely, teils kostenlose Slices nach Checkout"
+        registration_required: true
+        not_assumed: true
+      kaggle_spy_options_eod:
+        description: "SPY-EOD-IV 2010-2023, kein Earnings-Titel; ggf. Methoden-/Benchmark-Referenz"
+        not_assumed: true
+      qveris_quality_guide:
+        description: "Nur Checkliste (Provenienz, Lizenz, IV-/Greek-Herkunft, Survivorship, Quote-vs-Trade), keine Datenquelle"
+
+not_used:
+  - name: opra_paid
+    reason: "kostenpflichtig (Algo Trader Plus 99 USD/Monat), nicht erlaubt"
+  - name: cboe_datashop
+    reason: "kostenpflichtige historische Optionsketten, nicht erlaubt"
+  - name: nse_india
+    reason: "indischer Markt, nicht relevant"
+  - name: alpha_vantage_historical_earnings
+    reason: "EARNINGS/EARNINGS_CALENDAR Premium bzw. nur kommende Termine; SEC EDGAR statt dessen"
+  - name: scraping_against_tos
+    reason: "verboten"
