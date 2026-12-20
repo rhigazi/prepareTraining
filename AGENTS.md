@@ -16,6 +16,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 - Bei Arbeit an der App (SPA, `server.py`, JSON-API): lies zuerst `app/AGENTS.md` (Dev-Repo: `definitions/app/AGENTS.md`).
 - Bei Arbeit an den Werkzeugen unter `tools/`: lies zuerst `tools/AGENTS.md`.
 - Bei Aufgaben annehmen, planen, freigeben, abschließen oder Tagesplan pflegen: lies zuerst `docs/agents/aufgaben-lebenszyklus.md`.
+- Bei neuer Komponente/Methode oder vor Planung/Umsetzung eines Bausteins (Build vs. Use): lies zuerst `docs/agents/build-vs-use.md`.
 - Bei Tagesstart, Sessions, Sperren, Postfach oder Meldungen: lies zuerst `docs/agents/tagesstart-sessions.md`.
 - Bei Wissens- oder Codesuche (QMD, Graphify, `rg`): lies zuerst `docs/agents/wissen-und-code-navigation.md`.
 - Bei Pflege von `wissen/` (Log, features, Entscheidungen): lies zuerst `docs/agents/okf-pflege.md`.
@@ -91,6 +92,7 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - Erst suchen, dann lesen: bei Wissensfragen zuerst QMD (Skill `qmd-wissenssuche`, `python3 tools/qmd_wissen.py`) nutzen und nur die Treffer öffnen — nie alle Dateien unter `wissen/` durchsuchen.
   `frage` auf CPU-Umgebungen mit `--no-rerank` nutzen (RRF statt LLM-Reranking); fehlt das Reranker-Modell, ergänzt der Wrapper `--no-rerank` automatisch mit Warnung — kein `qmd pull` nötig.
 - Bei mehrdeutigen Anforderungen erst nachfragen, dann umsetzen; bei größeren Aufgaben zuerst den Plan zeigen (analysieren → planen → umsetzen).
+- **Nicht neu erfinden (Build vs. Use):** Vor Planung/Umsetzung einer neuen Komponente oder Methode benennt der Master Suchbegriffe und Prüfkriterien; die Projektleitung sucht nach bestehenden freien Lösungen. Erst nach dokumentiertem Entscheid (`übernehmen` / `teilweise übernehmen` / `ablehnen` mit Lizenz-, Wartungs- und Kompatibilitätsprüfung) wird geplant und gebaut — Details in `docs/agents/build-vs-use.md`.
 - Löschschutz: Nichts löschen oder überschreiben ohne vorherige Bestätigung — eigene, gerade angelegte Dateien ausgenommen.
 - Keine erfundenen Fakten: bei Unsicherheit nachschauen, testen oder nachfragen.
 - Keine sensiblen Daten (API-Keys, Passwörter, Tokens) in Dateien schreiben oder in Ausgaben zeigen.

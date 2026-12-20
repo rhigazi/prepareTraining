@@ -6,9 +6,10 @@ Zweck: Der Weg einer Aufgabe von der Wahrnehmung bis zum Abschluss — Kennung u
 
 1. **Wahrnehmen:** Signal `neu` in der App plus `git status` und `wissen/aufgaben/` (Dateiname ohne `aNN-`/`aNN.NNN`-Präfix, `task_status: offen`, `owner: ai`).
 2. **Annehmen:** Kennung `A<N>` vergeben, den Titel sofort auf `A<N>: <Titel>` setzen und die Datei auf `a<N>-<slug>.md` umbenennen. Aufgabe und Index-Eintrag danach sofort committen und pushen (**Sofort-Push**), damit ein Container- oder Sitzungs-Reset nichts verliert.
-3. **Planen:** Der `planner` zerlegt nach TDD; die Aufgabe erhält den Status `geplant`.
-4. **Gate prüfen:** Umsetzung erst nach Freigabe (siehe unten).
-5. **Umsetzen und einzeln abschließen:** `coder` → `reviewer` → `tester` (fokussierte Tests + direkt betroffene Nachbartests) → `documenter`; kritische Befunde gehen als Rücklauf an den `coder`. Nach grünem Aufgaben-Gate wird committet, gepusht und auf `zur Abnahme` gesetzt; die nächste Aufgabe startet ohne Wartezeit auf einen Gesamtlauf.
+3. **Build vs. Use (vor der Planung):** Für neue Komponenten/Methoden gibt der Master der Projektleitung einen Rechercheauftrag (Bedarf, Muss-Kriterien, Suchbegriffe); erst nach dokumentierter Entscheidung (`übernehmen` / `teilweise übernehmen` / `ablehnen`) wird geplant. Details in [build-vs-use.md](build-vs-use.md).
+4. **Planen:** Der `planner` zerlegt nach TDD; die Aufgabe erhält den Status `geplant`.
+5. **Gate prüfen:** Umsetzung erst nach Freigabe (siehe unten).
+6. **Umsetzen und einzeln abschließen:** `coder` → `reviewer` → `tester` (fokussierte Tests + direkt betroffene Nachbartests) → `documenter`; kritische Befunde gehen als Rücklauf an den `coder`. Nach grünem Aufgaben-Gate wird committet, gepusht und auf `zur Abnahme` gesetzt; die nächste Aufgabe startet ohne Wartezeit auf einen Gesamtlauf.
 
 ## Kennung, Titel, Dateiname
 
