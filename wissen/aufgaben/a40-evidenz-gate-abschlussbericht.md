@@ -24,7 +24,7 @@ Aus den Event-Study- und Simulationsergebnissen (A38/A39) eine belastbare, gegen
   3. Empirische Quantifizierung & regelbasierter Ausstieg (Quantify & Qualify, IV-Zeit-Stopp, Underlying-Stopp)
   4. Kontrolliertes Risiko durch Stresstesting (`< 1 %` Extremverlust, Circuit Breaker)
 - **Evidenz-Grenze:** `exploration`- und `confirmation`-Trades strikt trennen; Parameter nur auf Explore/Validierung festlegen, auf Test/OOT einfrieren (Pre-Registration-Hash aus A38).
-- **Splits:** chronologisch (Explore `2021–2024`, Validierung `2025`, Test `2026-01-01–2026-11-04`) plus Out-of-Ticker-Holdout `AAPL, AMZN`; kein Tuning auf Test/OOT.
+- **Splits:** chronologisch für die Options-Simulation (Alpaca-Indicative ab `2024-02-01`): Explore `2024-02-01–2025-09-30`, Validierung `2025-10-01–2026-03-31`, Test `2026-04-01–2026-11-04`; Langhistorie `2021-01-01–2026-11-04` nur als Proxy-Event-Study (Yahoo-OHLCV + SEC-Earnings). Out-of-Ticker-Holdout `AAPL, AMZN`; kein Tuning auf Test/OOT.
 - **Mindeststichprobe (Vorschlag, im Plan final festzulegen):** mindestens 100 Earnings-Events gesamt über das Universum, je Strategie/Split mindestens 30 Trades; unterschritten → Urteil `Datenlage unzureichend`, nicht „bestanden“.
 - **Statistik:** kostenbereinigte Erwartungswerte, Trefferquote, Payoff-Ratio, Max Drawdown, KO-/Stop-Raten, Slippage-/Gebührenanteil; Bootstrap-Konfidenzintervalle (95 %), Vorzeichen-/Permutationstest, Multiple-Testing-Korrektur (z. B. Holm/Benjamini-Hochberg) bei Variantenvergleich; keine p-Wert-Jagd.
 - **Stabilität:** Ergebnis je Ticker, je Quartal und je Regime; positiver Befund nur aus einzelnen Tickern/Episoden → `nicht robust` / `single-ticker bias`.

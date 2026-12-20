@@ -22,7 +22,8 @@ Die Thesis-Elemente 3 und 4 (regelbasierter Ausstieg, kontrolliertes Risiko durc
 
 - Abhängigkeit in `vol_pipeline_standalone/pyproject.toml`: `QuantLib==1.44.1` (BSD-3-Clause; Wheel `cp39-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64` verifiziert, kompatibel mit Python 3.13).
 - Nur in der Thesis-Linie/A39; A36 bleibt ohne QuantLib. Installation/Aufruf deterministisch, keine Netzaufrufe in Tests; Importfehler fail-closed mit klarer Meldung.
-- Annahmen explizit konfigurierbar und dokumentiert: Bewertungsdatum, Verfall, Day-Count, risikofreier Zins, Dividendenrendite, Volatilitätsfläche (Flat-Vol/IV aus Snapshot/Term Structure), Mid vs. Fill.
+- Annahmen explizit konfigurierbar und dokumentiert: Bewertungsdatum, Verfall, Day-Count, risikofreier Zins, Dividendenrendite, Volatilitätsfläche (Flat-Vol/IV aus Snapshot/Term Structure), Mid vs. Fill. **Wichtig laut Reddit-/Praxis-Befund:** Ein einzelner Flat-IV-Wert (Black-Scholes) ist für Options-Backtests unrealistisch (Skew/Term Structure/Verschiebungen); wo Markt-IV/Quotes vorliegen (Alpaca Indicative ab Feb 2024), müssen diese verwendet und als `alpaca_indicative` gekennzeichnet werden; QuantLib-Modellpreise nur als klar markierte Ergänzung (`quantlib_theory`), nie als echte Fills.
+- **Datenquelle:** Optionsquotes/-bars/-greeks aus A37 (Alpaca Basic/Indicative ab `2024-02-01`; vor Feb 2024 nur Proxy). Feed-Qualität (Indicative ≠ OPRA), 15-Minuten-Verzögerung und Ausführungsrealität (erste 30 Min weite Spreads; Mid-Fill nicht garantiert) explizit im Journal ausweisen.
 
 ## Erlaubte Strukturen (erster Wurf, Erweiterung nur mit Test)
 
