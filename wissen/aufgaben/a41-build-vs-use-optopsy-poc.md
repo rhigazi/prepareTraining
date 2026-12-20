@@ -2,12 +2,12 @@
 type: Task
 title: 'A41: Build-vs-Use — Optopsy-PoC & Backtest-Cross-Check für die Options-Simulation'
 description: 'Isolierter PoC für goldspanlabs/optopsy als optionale Research-/Cross-Check-Engine gegen die A39-Optionssimulation (eigene venv unter /tmp, kein Projekt-Dependency, keine Änderung an vol_pipeline_standalone/): DoltHub-EOD-Mapping auf das optopsy-Schema, S1/S2-Beispielstrategien, Fills/Kosten/Kennzahlen, Lückenanalyse (IV-Zeit-/Underlying-Stopp, Stress, Circuit Breaker, Journal) und dokumentierter Build-vs-Use-Entscheid.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 8 Abgeschlossen
 priority: mittel
 assigned_to: coder
 owner: ai
-aktuell: "PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend"
+aktuell: ""
 freigabe: true
 ---
 

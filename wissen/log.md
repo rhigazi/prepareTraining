@@ -1,3 +1,7 @@
+## 2026-12-20: A41 abgenommen — optopsy als optionale Cross-Check-Engine
+
+- **Abnahme:** Projektleitung hat A41 am 2026-12-20 abgenommen; `wissen/aufgaben/a41-build-vs-use-optopsy-poc.md` auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert, Index aktualisiert. Empfehlung bestätigt: optopsy 2.4.2 als optionale, isolierte Cross-Check-Engine (kein Projekt-Dependency, keine Codeübernahme); A39 bleibt Kern. Folgepunkte: Abgleich gegen echte A39-Ergebnisse nach A39-Abschluss; DoltHub-Provenienz/Qualität im A37-Gate.
+
 ## 2026-12-20: A41 Optopsy-PoC — umgesetzt, Bericht und Empfehlung, zur Abnahme
 
 - **PoC (`/tmp/opencode/a41_optopsy/`, isoliert):** `optopsy==2.4.2` in eigener venv (Python 3.13.18, 22 Pakete, 262 MB, kein `[ui]`/Projekt-Dependency, keine Änderung an `vol_pipeline_standalone/`/`rl_trader/`), keyloser DoltHub-Abruf (`option_chain`, 1.332 Zeilen: AAPL/AMZN, 11 Quote-Daten, 3 Verfälle) + Yahoo-Underlying-Tageskurse (48 Zeilen), getesteter Schema-Adapter (`act_symbol→underlying_symbol`, `date→quote_date`, `call_put→option_type`, `vol→implied_volatility`; 0 verworfene Zeilen, `optopsy.options_data()` OK). Läufe S1 Long Straddle **7 Raw-Trades / 6 Summary-Gruppen** (Mid; mit Spread+Commission `total_commission=2.60`, 7 Trades), S2 Iron Condor **3 Trades / 3 Summary-Gruppen** (Spread+Commission `5.20`) plus Credit Vertical **2 Trades**; `simulate()`-Ergänzung 1/2 Trades; Laufzeiten 0,065–0,156 s.

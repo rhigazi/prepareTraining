@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: A41 abgenommen — optopsy als optionale Cross-Check-Engine
+
+**Entscheidung:** Die Projektleitung hat A41 („Build-vs-Use — Optopsy-PoC & Backtest-Cross-Check für die Options-Simulation“) am 2026-12-20 per Chat abgenommen („abgenommen“). Die Empfehlung des Berichts wird bestätigt: `goldspanlabs/optopsy` 2.4.2 wird als **optionale, isolierte Cross-Check-/Research-Engine** genutzt (eigene venv/Umgebung, separates Werkzeug außerhalb `vol_pipeline_standalone/`), **kein Projekt-Dependency, keine Codeübernahme** in den Projektbaum; A39 bleibt führend für Exits, Stress, Sizing, Circuit Breaker und Journal. Die Lizenzfrage (AGPL-3.0-or-later) bleibt für diese persönlichen Untersuchungen ohne Produktabsicht nicht entscheidungsrelevant.
+
+**Begründung:** Der PoC hat Machbarkeit, Determinismus und Lückenmatrix belegt; Review/Tester PASS, T41.1–T41.8 grün (19/19 Unit-Tests). Die Engine ergänzt bekannte Backtest-Mechanik (Strategien, Delta-/DTE-Auswahl, Slippage/Commission, Kennzahlen), ersetzt aber die A39-Eigenlogik (IV-Zeit-/Underlying-Stopp, Extremstress-Repricing, Cap `< 1 %`, Circuit Breaker, Journal) nicht. Ein Abgleich mit echten A39-Ergebnissen folgt, sobald A39 vorliegt.
+
+**Auswirkung:** A41 auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Index-Eintrag aktualisiert. Bericht `wissen/projekt/build-vs-use-optopsy.md` bleibt Referenz. Offene Folgepunkte: Abgleich optopsy vs. A39-Engine nach A39-Abschluss; DoltHub-Provenienz-/Qualitätsprüfung im A37-Gate; PoC-Dateien liegen nur unter `/tmp/opencode/a41_optopsy/` (nicht versioniert).
+
 ## 2026-12-20: A41 per Chat freigegeben
 
 **Entscheidung:** Die Projektleitung hat A41 („Build-vs-Use — Optopsy-PoC & Backtest-Cross-Check für die Options-Simulation“) am 2026-12-20 per Chat ausdrücklich freigegeben („kannst loslegen“). In `wissen/aufgaben/a41-build-vs-use-optopsy-poc.md` steht `freigabe: true`; die Umsetzung startet.
