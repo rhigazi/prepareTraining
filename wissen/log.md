@@ -11,6 +11,7 @@
 - **Verteilung byte-identisch nach prepareTraining:** SHA-256 `tools/qmd_wissen.py` `400259a8…`, `AGENTS.md` `b7dd4d54…`, `SKILL.md` `2174aed5…`; altes Testfile in prepareTraining bleibt bewusst unverändert (41 Tests grün).
 - **Tester:** Alt-Tests 41 passed; **S1** explizit `--no-rerank` Exit 0 in 53 s; **S2** Auto-Fallback Exit 0 in 54 s mit exakter Warnung und `--no-rerank` im qmd-Aufruf; **S3** BM25-`suche` Exit 0 in 2,39 s ohne Warnung; **S4** `verify.sh` Exit 0 (QMD-Abschnitt grün).
 - **Befund/Abweichung T35.04 (kein A35-Codefehler):** A33-Datei nicht unter den Top-Treffern, weil der vorbestehende projektlokale Index nur 20/87 Dokumente embeddet hat (A33 ohne Vektor); `qmd embed`-Versuche liefen auf 1 CPU in 9 bzw. 25 min in einen Timeout ohne Indexänderung (kein `qmd pull`/Download); direkte `qmd query`-Gegenprobe des Testers zeigte identische Top-Treffer. Kein `qmd pull`, keine Modell-Downloads; Cache unverändert 2 Modelle.
+- **Abnahme (2026-12-20):** Durch die Projektleitung per Chat („ja“) abgenommen; Aufgabenstatus `abgeschlossen`, Phase 8, `aktuell` geleert; `wissen/aufgaben/index.md` und `wissen/features.md` auf Abnahmestand synchronisiert (Commit `c2290ed`, Doku `9079b1a`).
 
 ## 2026-12-20: A30, A31, A32 durch die Projektleitung abgenommen
 

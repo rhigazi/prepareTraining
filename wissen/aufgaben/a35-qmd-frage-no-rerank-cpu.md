@@ -2,8 +2,8 @@
 type: Task
 title: 'A35: QMD-frage ohne Reranking nutzbar machen (--no-rerank im Wrapper, CPU-Umgebung)'
 description: 'Der Wrapper tools/qmd_wissen.py reicht kein --no-rerank durch; auf dieser CPU-Umgebung (1 Kern, Reranker-Modell nicht geladen) hängt frage daher im Reranking. --no-rerank-Flag (Durchreichen an qmd query) plus Auto-Fallback mit Warnung ergänzen, in pmTool/definitions als Quelle implementieren, testen und nach prepareTraining verteilen. Kein qmd pull, keine Modell-Downloads.'
-task_status: zur Abnahme
-phase: 7 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: mittel
 assigned_to: coder
 owner: ai
@@ -91,6 +91,10 @@ Die Hybrid-Suche (BM25 + Vektor, RRF-Ranking) bleibt erhalten; es wird nur das L
 ## 2026-12-20 — documenter (P7 OKF-Appends)
 
 - Entscheidungslog: Eintrag „--no-rerank als CPU-Standard für QMD-frage/query“ (Entscheidung + Begründung) oben eingefügt; `features.md`: knapper Punkt zur QMD-Wissenssuche mit A35-Verweis; `wissen/log.md`: Tages-Eintrag 2026-12-20 mit Umsetzung, Tests, SHA-256-Verteilung, Proben S1–S4 und Abweichung T35.04. Nur additive Einträge in diesen vier Dateien; keine fremden Änderungen überschrieben, kein Commit/Push (folgt durch PM).
+
+## 2026-12-20 — PM (Abnahme)
+
+- Abnahme durch die Projektleitung am 2026-12-20 per Chat („ja“); Status auf `abgeschlossen` / Phase 8, `aktuell` geleert; Abnahme in Index, Features und Log nachgetragen. Belege: Commit `c2290ed` (Verteilung, zur Abnahme) und `9079b1a` (Doku-Abschluss).
 
 # TDD-Plan (planner, 2026-12-20)
 
