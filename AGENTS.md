@@ -63,6 +63,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 - Single Source of Truth ist `definitions/` (Dev-Repo-Regel; im verteilten Projekt sind die installierten Dateien die Quelle); dort ändern und spiegeln, `bash definitions/setup.sh <ziel>` (Dev-Repo) verteilt alles in neue Projekte.
 - `bash definitions/verify.sh .` prüft das Definitions-Repo; Tests laufen im Dev-Repo mit `python3 -m pytest definitions/app/tests/ definitions/tools/tests/ -q`.
 - Arbeiten und Committen auf dem Arbeitsbranch; kein Push oder Merge nach `main` ohne ausdrücklichen Auftrag der Projektleitung — für den Push je grüner Aufgabe liegt der Auftrag vor (Entscheidung 2026-12-15).
+- Push-Ziel ist ausschließlich das GitHub-Repo **`prepareTraining`** (Projektleitung 2026-12-20). `/content/pmTool` ist lokale Quelle und wird **nicht** nach GitHub gepusht; ein lokaler `ahead`-Stand dort ist kein offener Punkt.
 - Keine neuen Abhängigkeiten ohne Ansage und Begründung; generierte Dateien nicht von Hand bearbeiten.
 
 ## Code-Navigation (Graphify)

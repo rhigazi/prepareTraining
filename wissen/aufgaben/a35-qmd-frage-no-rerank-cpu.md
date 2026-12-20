@@ -47,7 +47,7 @@ Die Hybrid-Suche (BM25 + Vektor, RRF-Ranking) bleibt erhalten; es wird nur das L
   - `definitions/AGENTS.md`, `definitions/skills/qmd-wissenssuche/SKILL.md` — je ein kurzer Hinweis
 - **Verteilung (prepareTraining, Kopien der Quelle):** `tools/qmd_wissen.py`, `AGENTS.md`, `.opencode/skills/qmd-wissenssuche/SKILL.md` — per Einzeldatei-Kopie aus der Quelle (kein volles `setup.sh --force` für diese Aufgabe; das würde die Modell-Zeilen und Verteilungen aus A33 erneut überschreiben).
 - **Workflow:** diese Aufgaben-Datei + `wissen/aufgaben/index.md` (bereits eingetragen) und die üblichen Doku-Appends in `prepareTraining/wissen/` (Entscheidungslog: Entscheidung „CPU-Standard `--no-rerank`“; Features/Log) nach grünem Tester.
-- **Zwei Repos:** Die Umsetzung berührt `pmTool` (Quelle) und `prepareTraining` (Verteilung + Aufgabe). Commits je Repo mit expliziter Whitelist; **Hinweis:** Der Push für `pmTool` scheiterte am 2026-12-13 in der Shell an der GitHub-Auth (Commit `7847b27` lag lokal `ahead 1`) — die ausführende Session prüft den Push-Stand beider Repos und meldet einen ausstehenden pmTool-Push an die Projektleitung, statt zu forcen.
+- **Zwei Repos — nur `prepareTraining` wird gepusht:** Die Umsetzung berührt `pmTool` (lokale Quelle) und `prepareTraining` (Verteilung + Aufgabe). Commits je Repo mit expliziter Whitelist. **`pmTool` bleibt rein lokal: kein Push an GitHub `pmTool`.** Ein lokaler `ahead`-Stand in `/content/pmTool` ist kein offener Punkt und kein Fehler. Gepusht wird ausschließlich das GitHub-Repo `prepareTraining`.
 
 # Vorgehen für die neue Session (Rollenfolge)
 
@@ -57,7 +57,7 @@ Die Hybrid-Suche (BM25 + Vektor, RRF-Ranking) bleibt erhalten; es wird nur das L
 4. **Coder (pmTool):** Änderung nur in `definitions/tools/qmd_wissen.py` + Tests `definitions/tools/tests/test_qmd_wissen.py`; Doku-Hinweise in den beiden Quell-Doku-Dateien. Vorher qmd-CLI-Syntax für `--no-rerank` je Modus verifizieren (`qmd query --help`, `qmd search --help`, `qmd vsearch --help`).
 5. **Reviewer:** Diff-Audit gegen die Whitelist in beiden Repos; kein `qmd pull` ausgeführt, keine Downloads, keine Suite-Fremdänderungen.
 6. **Tester:** pmTool-Tests (`test_qmd_wissen.py` + berührte App-Tests) grün; dann Verteilung der geänderten Dateien nach `prepareTraining` (SHA-256-Gleichheit T35.05), dort die Funktionsproben (T35.04) und `verify.sh` (T35.06).
-7. **Documenter + PM:** Appends in `prepareTraining/wissen/` (Entscheidung zu `--no-rerank` als CPU-Standard); PM commit-tet und pusht je Repo nur die Whitelist und meldet der Projektleitung den Abschluss (inkl. etwaigem ausstehendem pmTool-Push).
+7. **Documenter + PM:** Appends in `prepareTraining/wissen/` (Entscheidung zu `--no-rerank` als CPU-Standard); PM commit-tet und pusht nur `prepareTraining` (Whitelist). `pmTool` bleibt lokal ohne Push; kein offener pmTool-Push im Abschluss melden.
 
 # Abgrenzung
 
@@ -447,12 +447,13 @@ aus P6 durch.
      Fremdstand durch den PM separat sichern/committen lassen, statt ihn mitzustagen).
      Commit z. B. `A35: QMD-Wrapper (--no-rerank) aus pmTool verteilen, Doku`,
      `git push origin main`.
-  3. **Push-Fehlschlag-Regel:** schlägt ein Push fehl (Auth — historischer pmTool-Fall
-     vom 2026-12-13: lokal `ahead 1`), bleibt der Commit lokal stehen, **kein Force**;
-     offener Push wird der Projektleitung gemeldet (Session-/Repo-Name + Commit-Hash),
-     Aufgabe erst nach erfolgreichem Push beider Repos als abgeschlossen melden.
-- **Akzeptanz:** je Repo genau ein A35-Commit mit Whitelist-Diff, `git status -sb`
-  ohne `ahead`, Push-Quittung im Ergebnis.
+  3. **Push-Regel:** Gepusht wird ausschließlich `prepareTraining`. Schlägt der
+     `prepareTraining`-Push fehl, bleibt der Commit lokal stehen, **kein Force**;
+     offener Push wird der Projektleitung gemeldet (Session + Commit-Hash).
+     `pmTool` wird **nie** nach GitHub gepusht (lokale Quelle; `ahead` ist normal).
+- **Akzeptanz:** in `prepareTraining` genau ein A35-Commit mit Whitelist-Diff,
+  `git status -sb` ohne `ahead`, Push-Quittung im Ergebnis. Für `pmTool` genügt der
+  lokale Commit (kein Push-Nachweis).
 
 ## AK-Abdeckung
 
@@ -514,7 +515,13 @@ vergeben): **P1/P2/P3** (dieselben zwei Code-/Testdateien, sequenziell durch
   Sie sind sequenziell zu fahren, nicht parallel (wettlaufende Embeddings verfälschen
   die <180-s-Messung). Transiente Last im Container kann die Dauer strecken — bei
   Überschreitung Ergebnis rot melden statt still zu wiederholen.
-- **R7 — Push-Auth:** pmTool-Push scheiterte am 2026-12-13 laut Aufgabe an der
-  GitHub-Auth (Commit lag lokal `ahead 1`); Planner-Probe am 2026-12-20 zeigt
-  `main...origin/main` ohne Ahead. P9 prüft den Stand trotzdem frisch und meldet einen
-  offenen Push, statt zu forcen.
+- **R7 — Push-Auth (geklärt, Projektleitung 2026-12-20):** `pmTool` wird nicht
+  nach GitHub gepusht. Der lokale Stand (`8cd3217` `ahead 1`) ist beabsichtigt und
+  kein offener Punkt; ein GitHub-Auth-Fehler für `pmTool` ist kein Defekt. Nur
+  `prepareTraining` wird gepusht; dort gilt bei Fehlschlag: kein Force, Push melden.
+
+# Nachtrag (Projektleitung, 2026-12-20): Push-Ziel
+
+- Gepusht wird ausschließlich das GitHub-Repo **`prepareTraining`** (Arbeitsverzeichnis `/content/prepareTraining`).
+- **`/content/pmTool` wird nicht nach GitHub gepusht** — es ist lokale Quelle; ein lokaler `ahead`-Stand (`8cd3217`) ist kein offener Punkt und kein Fehler.
+- Der frühere Hinweis „pmTool-Push fehlt / GitHub-Auth / Commit lokal ahead 1" in R7 und in Abschnitt „Zwei Repos" ist damit **aufgehoben**.
