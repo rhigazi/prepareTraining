@@ -2,6 +2,22 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: A26 per Chat freigegeben und in Umsetzung
+
+**Entscheidung:** Die Projektleitung hat A26 („V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V“) am 2026-12-20 per Chat ausdrücklich freigegeben („mach A26“). In `wissen/aufgaben/a26-v9-gezielte-ko-gebuehren-begrenzung.md` steht `freigabe: true`; der bestehende planner-Plan (10 Pakete, V9.000–V9.010) ist umsetzungsreif.
+
+**Begründung:** Chat-Freigabe ist gemäß Entscheidung 2026-12-13 gleichwertig zur App; die Nachricht benennt die Aufgabe eindeutig. Keine Wellen-Zuordnung vorhanden, daher genügt das Aufgaben-Gate.
+
+**Auswirkung:** Umsetzung von A26 beauftragt (coder → reviewer → tester → documenter); V9a als Hauptlauf gemäß PM-Entscheidung Q1, OOT AAPL-only (Q2), Fee-Schwelle 20 $ (Q3), Cap aus (Q4), Feature-ID F19 (Q5).
+
+## 2026-12-20: A30, A31, A32 durch die Projektleitung abgenommen
+
+**Entscheidung:** Die Projektleitung hat A30 (KO-Dauer je Hebel), A31 (C1-Auswertung test & oot, Gate 1) und A32 (BC-Dosierung/Stake-Hebel/Reward-Sweep) am 2026-12-20 per Chat abgenommen („alle abgenommen“). A31 ist nur mit Gate 1 abgenommen; Gate 2 (Übernahme nach `rl_trader/`) bleibt geschlossen.
+
+**Begründung:** Die Projektleitung ist Abnahmeinstanz; alle drei Aufgaben hatten `task_status: zur Abnahme` und die jeweiligen Gates bestanden (A30: 43 Tests, Nachrechnung 7/7; A31: Review+Tester PASS 267 Tests; A32: P0–P8, Tester PASS 33/326).
+
+**Auswirkung:** A30, A31 und A32 stehen auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Index, Features (F23/F24/F25) und Projekt-Log sind nachgetragen.
+
 ## 2026-12-20: A35 per Chat freigegeben
 
 **Entscheidung:** Die Projektleitung hat A35 („QMD-frage ohne Reranking nutzbar machen — `--no-rerank` im Wrapper, CPU-Umgebung“) am 2026-12-20 per Chat ausdrücklich freigegeben („mach A35“). In `wissen/aufgaben/a35-qmd-frage-no-rerank-cpu.md` steht `freigabe: true`.

@@ -1,3 +1,10 @@
+## 2026-12-20: A30, A31, A32 durch die Projektleitung abgenommen
+
+- **Update** A30 abgeschlossen: KO-Dauer je Hebel (20/30/40/50) über alle Zeitrahmen — Abnahme durch die Projektleitung am 2026-12-20 (Chat); Pakete P1–P7, 43 Tests, Voll-Lauf 432.000 Einträge über 27 Dateien, Abnahme-Nachrechnung 7/7 bestanden; Aufgabenstatus `abgeschlossen`, Phase 8, `aktuell` geleert.
+- **Update** A31 abgeschlossen: Auswertung C1 auf test & oot (AAPL, AMZN) — Gate 1 durch die Projektleitung am 2026-12-20 abgenommen (Review+Tester PASS 267 Tests; Commit `f5b5890`); Gate 2 (Übernahme nach `rl_trader/`) bleibt geschlossen; Aufgabenstatus `abgeschlossen`, Phase 8, `aktuell` geleert.
+- **Update** A32 abgeschlossen: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte — Abnahme durch die Projektleitung am 2026-12-20 (P0–P8, Tester PASS 33/326, Commit `7fabf12`); Aufgabenstatus `abgeschlossen`, Phase 8, `aktuell` geleert.
+- **Update** `wissen/aufgaben/index.md`, `wissen/features.md`, F23/F24/F25 auf Abnahmestand synchronisiert.
+
 ## 2026-12-13: Regeln nachgeschärft — Freigabe per Chat erlaubt, Neustart-Handbuch + Trainings-Zip gesichert
 
 - **Entscheidung (Projektleitung per Chat):** Freigaben/Entzüge per App **oder per Chat** (explizit, eindeutig benannt; PM trägt ein + protokolliert); KI setzt nie selbst, fail-closed. Eingetragen im [Entscheidungslog](/entscheidungen/log.md), [AGENTS.md](/AGENTS.md), `projekt/phasen.md` (live + `definitions/wissen-vorlage/`) und QMD-Skill (`hyd:`-Beispiel).

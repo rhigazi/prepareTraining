@@ -7,20 +7,18 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A35: QMD-frage ohne Reranking nutzbar machen (--no-rerank im Wrapper, CPU-Umgebung)](a35-qmd-frage-no-rerank-cpu.md) — **offen** (neu angelegt 2026-12-13 zur Delegation an eine neue Session; `frage` hängt im Reranking, weil das Modell im Cache fehlt; Lösung: `--no-rerank`-Flag + Auto-Fallback im Wrapper, kein `qmd pull`)
 * [A34: QMD-Metadata-Frontmatter reparieren (8 Dateien mit ungültigem YAML)](a34-qmd-metadata-frontmatter-reparieren.md) — **abgeschlossen** (8 `title:`/`description:`-Zeilen single-quotiert; YAML 8→0 Fehler, QMD 0 Metadata-Fehler, `verify.sh` Exit 0; T34.04-Auslegung ohne `qmd.metadata`-Scope von Projektleitung bestätigt; Abnahme durch Projektleitung 2026-12-13; Commit `2fd385b`)
 * [A33: PM-Tool neue Version integrieren (wissen/ unverändert)](a33-pm-tool-neue-version-integrieren.md) — **zur Abnahme** (P0–P5 umgesetzt: `reviewer` P3 PASS nach Cleanup + `tester` P4 PASS — app/tests 1677/96, tools/tests 188/38, 0 failed, `verify.sh` Exit 0; Doku P5/F26 gesetzt; PM-Commit P6 erfolgt mit diesem Stand — Abnahme durch Projektleitung ausstehend)
-* [A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)](a32-bc-dosierung-stake-hebel-reward-sweep.md) — **zur Abnahme** (P0–P8 abgeschlossen: Sweep 47 Läufe + Finals, Bericht banner-frei, `tester` PASS 33/326 Tests — Abnahme durch Projektleitung ausstehend)
-* [A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](a31-c1-auswertung-test-oot-uebernahme.md) — **geplant** (Gate 1 erteilt; TDD-Plan R31.0/P1–P8 + T31.01–30 abgenommen, F1–F5 entschieden; wartet auf R31.0-Abgleich, dann `coder` — Übernahme nach `rl_trader/` nur mit gesondertem Gate 2, geschlossen)
-* [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **geplant** (Welle 1 / V9; Planung abgeschlossen — 10 Pakete, 25 Testfälle; Umsetzung erst nach Freigabe)
-
 
 # Laufende Aufgaben
 
-*Noch keine.*
+* [A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V](a26-v9-gezielte-ko-gebuehren-begrenzung.md) — **in Umsetzung** (per Chat freigegeben 2026-12-20; Pakete V9.001–V9.006 an `coder`)
 
 # Abgeschlossene Aufgaben
 
 * [A27: Subagenten auf gpt-6-luna umstellen](a27-subagenten-auf-gpt-6-luna-umstellen.md) — **abgeschlossen** (T1–T4/T6 bestanden; `definitions/verify.sh` erfolgreich; Commit `f65d9c3`; T8 optional, nicht ausgeführt)
 
-* [A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](a30-ko-dauer-je-hebel-zeit-bis-knockout.md) — **abgeschlossen** (Pakete P1–P7, 43 Tests; Voll-Lauf 432.000 Einträge über 27 Dateien, Report + 4 Figuren @300 DPI, Abnahme-Nachrechnung BESTANDEN 7/7; Abnahme durch Projektleitung 2026-12-12; Commit `ed58c40`)
+* [A32: BC-Dosierung, Stake-/Hebel-Verhältnisse & Reward-Gewichte (Sweep + Bericht/PNG)](a32-bc-dosierung-stake-hebel-reward-sweep.md) — **abgeschlossen** (P0–P8 abgeschlossen: Sweep 47 Läufe + Finals, Bericht banner-frei, `tester` PASS 33/326 Tests; Abnahme durch Projektleitung 2026-12-20; Commit `7fabf12`)
+* [A31: Auswertung C1 auf test & oot (AAPL, AMZN) und Übernahmebedingungen für rl_trader/](a31-c1-auswertung-test-oot-uebernahme.md) — **abgeschlossen** (Gate-1-Auswertung P1–P7: Review+Tester PASS 267 Tests, Bericht/Grafik aktualisiert; Abnahme durch Projektleitung 2026-12-20; Commit `f5b5890`; Gate 2 Übernahme nach `rl_trader/` bleibt geschlossen)
+* [A30: Zeit bis zum Knockout je Hebel (20/30/40/50) über alle Zeitrahmen](a30-ko-dauer-je-hebel-zeit-bis-knockout.md) — **abgeschlossen** (Pakete P1–P7, 43 Tests; Voll-Lauf 432.000 Einträge über 27 Dateien, Report + 4 Figuren @300 DPI, Abnahme-Nachrechnung BESTANDEN 7/7; Abnahme durch Projektleitung 2026-12-20; Commit `ed58c40`)
 * [A29: Strategie- & Verhältnis-Optimierung (1Hour vs. 15Min & Out-of-Ticker) mit Reporting-Lauf & Grafik](a29-strategie-verhaeltnis-optimierung-reporting.md) — **abgeschlossen** (Pakete 1–8, Tester PASS 232 Tests; C1 val-Sieger je TF; Bericht vollständig `35a5c72`; Abnahme Projektleitung 2026-12-12 — Tester-Nachprüfung lief bei Abnahme noch, Wiederöffnung bei Mangel vermerkt)
 * [A28: RL Mean-Reversion & systematische Parameter-Suche](a28-rl-mean-reversion-systematische-parameter-suche.md) — **abgeschlossen** (Sweep Stufe 2: 1Hour `v8b`/`ml4t` Val +1,72 % / Test −0,59 % / OOT +20,23 %; 15Min negativ; Abnahme Projektleitung 2026-12-12)
 
