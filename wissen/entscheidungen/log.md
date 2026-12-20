@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-20: Build-vs-Use Backtesting — Optopsy-PoC (A41), TradingAgents abgelehnt
+
+**Entscheidung:** Für die Options-Simulation (A39) bleibt der deterministische Eigenbau der Kern. `goldspanlabs/optopsy` (v2.4.2, AGPL-3.0-or-later, aktiv, Python 3.12–3.13) wird in einem isolierten PoC (eigene venv unter `/tmp`, kein Projekt-Dependency) als optionale Research-/Cross-Check-Engine geprüft; die Aufnahme in den Kern entscheidet die Projektleitung nach dem Bericht. Die übrigen Kandidaten werden als Kern-/Backtest-Engine abgelehnt: `backtrader` (GPL-3.0, alt, keine Optionslogik), `backtesting.py` (Single-Asset), `qstrader` (Aktien/ETFs), `btgym` (RL/alt), `Finance` (kein Options-Backtest), `pyrust-bt` (kein Options-Support, Rust-Toolchain fehlt), `TauricResearch/TradingAgents` (Apache-2.0, TypeScript-LLM-Research-CLI mit externen API/LLM-Keys, kein Backtesting/Optionen). **Lizenzfrage ist laut Projektleitung für diese persönlichen Untersuchungen ohne Produktabsicht nicht entscheidungsrelevant** (AGPL/GPL kein Ausschlussgrund; Lizenzangaben nur dokumentieren). Neue Aufgabe **A41** legt den PoC fest.
+
+**Begründung:** „Build vs. Use“ soll unnötiges Nachbauen vermeiden. `optopsy` deckt 40 Optionsstrategien, Delta-Targeting, DTE-Fenster, Slippage-/Commission-Modelle, Early Exits und gängige Risikokennzahlen ab und akzeptiert ein DataFrame-Schema, das sich aus DoltHub `option_chain` mappen lässt. Es ersetzt aber A39 nicht: IV-Zeit-/Underlying-Stopps, Extremstress-Repricing (<1 %-Cap), Drei-Zonen-Circuit-Breaker und der Journal-Vertrag fehlen bzw. bleiben unsere Eigenlogik. `TradingAgents` ist ein LLM-gestütztes Research-Werkzeug (Equity/Macro/Quant/Risk-Agents, Tauric-/Modell-API-Keys, kein Backtest/Optionen) und deshalb für die deterministische Simulation ungeeignet.
+
+**Auswirkung:** A41 angelegt (`wissen/aufgaben/a41-build-vs-use-optopsy-poc.md`, Index-Eintrag, `task_status: geplant`, **ohne** `freigabe: true`). PoC nur unter `/tmp/opencode/a41_optopsy/`; keine Änderung an `vol_pipeline_standalone/` oder Projekt-Dependencies. Ergebnis: Bericht `wissen/projekt/build-vs-use-optopsy.md` mit Schema-Mapping, S1/S2-Beispielstrategien, Lückenmatrix und Empfehlung; danach Entscheidung im Log.
+
 ## 2026-12-20: A26 (V9) umgesetzt und evaluiert — negatives Kalibrierergebnis, zur Abnahme
 
 **Entscheidung:** A26/V9 wird als vordefinierter Hauptlauf (V9a: MR-Block `entry_mr_ratio >= 2.67`, KO-Puffer `< 1.0` ATR, Fee-Gate `<= 20 $`, Cap aus) ohne Nachoptimierung abgeschlossen und als **negatives Kalibrierergebnis** dokumentiert; kein Threshold-Sweep, V9b (`ratio >= 2.67` UND `entry_ko_atr < 1.75`) bleibt ausschließlich vorab registrierter Fallback ohne Start. Aufgabe auf `zur Abnahme` gesetzt.
