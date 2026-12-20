@@ -1,0 +1,65 @@
+# Thesis-Regeln (A38): Pre-Registration fuer IV-Event-Study und Strategien S0/S1/S2.
+# metadata ist NICHT Teil des Pre-Registration-Hash (hash_scope=canonical_json_without_metadata).
+schema_version: "1.0"
+metadata:
+  title: "Thesis-Regeln A38: IV-Event-Study S0/S1/S2 (Pre-Registration)"
+  pre_registered_at: "2026-12-20"
+  parameter_origin: explore
+pre_registration:
+  tuning_split: explore
+  evaluation_only_splits: [validation, test]
+  oot_ticker_holdout: [AAPL, AMZN]
+  parameters_frozen_before_validation: true
+  hash_algorithm: sha256
+  hash_scope: canonical_json_without_metadata
+splits:
+  explore:    {start: "2021-01-01", end: "2024-12-31"}
+  validation: {start: "2025-01-01", end: "2025-12-31"}
+  test:       {start: "2026-01-01", end: "2026-11-04"}
+universe:
+  earnings_tickers: [AAPL, AMZN, GOOG, JNJ, JPM, MSFT, NVDA, V]
+  etf_reference_tickers: [SPY, QQQ]
+event_study:
+  window_pre: 14
+  window_post: 5
+  event_type: earnings_8k
+  iv_sources_allowed: [dolt_options_eod, alpaca_indicative, market_iv_snapshot, proxy_not_iv, theoretical_model]
+  iv_source_priority: [dolt_options_eod, alpaca_indicative, market_iv_snapshot, proxy_not_iv, theoretical_model]
+  evidence_levels: [market_iv, proxy_not_iv, theoretical_model, missing]
+  proxy_comparison_only: true
+  regimes:
+    vix_low_max: 20.0
+    risk_off_vix_change_5d_pct: 0.10
+  statistics:
+    percentiles: [10, 25, 50, 75, 90]
+strategies:
+  S0:
+    name: Baseline
+    variants: [cash, buy_and_hold]
+    enabled: true
+    costs: {commission_per_order_usd: 0.0, commission_per_leg_usd: 0.0, slippage_pct_of_mid: 0.0}
+  S1:
+    name: Pre-Earnings IV-Ramp
+    enabled: true
+    structure: [straddle, strangle, debit_vertical_spread]
+    entry_window: {start_offset: -14, end_offset: -10}
+    exit_window: {earliest_offset: -2, latest_offset: -1}
+    dte: {min: 21, max: 45}
+    delta: {long_leg_min: 0.30, long_leg_max: 0.60, strangle_leg_min: 0.30, strangle_leg_max: 0.40}
+    iv_rank_max: 50.0
+    iv_time_stop: {after_trading_days_min: 3, after_trading_days_max: 5, min_ramp_pct: 0.0}
+    underlying_stop: {enabled: true, method: atr, atr_window: 14, atr_multiple: 1.5}
+    regime_filter: {required: true, allowed_regimes: [low_vol, high_vol]}
+    costs: {commission_per_order_usd: 0.65, commission_per_leg_usd: 0.65, slippage_pct_of_mid: 0.01}
+  S2:
+    name: Post-Earnings IV-Crush
+    enabled: true
+    structure: [credit_vertical_spread, iron_condor, short_straddle, short_strangle]
+    unrestricted_short_premium_requires_stress_gate: true
+    entry: {session: first_tradable_after_event, offset: 0, no_anticipation: true}
+    dte_variants: [{min: 7, max: 14}, {min: 21, max: 30}]
+    profit_target_pct_of_credit: {min: 50, max: 75}
+    exit: {dte_exit_max: 5, before_next_earnings: true}
+    underlying_stop: {enabled: true, method: atr, atr_window: 14, atr_multiple: 1.5}
+    regime_filter: {required: true, allowed_regimes: [low_vol, high_vol]}
+    costs: {commission_per_order_usd: 0.65, commission_per_leg_usd: 0.65, slippage_pct_of_mid: 0.01}

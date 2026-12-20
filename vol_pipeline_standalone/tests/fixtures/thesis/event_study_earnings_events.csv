@@ -1,0 +1,5 @@
+timestamp,ticker,direction,sentiment,event_type,confidence,headline,session
+2024-02-01T21:05:00Z,AAPL,0,,earnings_8k,1.0,8-K Item 2.02,after_market
+2024-02-15T21:10:00Z,MSFT,0,,earnings_8k,1.0,8-K Item 2.02,after_market
+2024-05-02T20:30:00Z,AAPL,0,,earnings_8k,1.0,8-K Item 2.02,after_market
+2025-02-06T12:00:00Z,MSFT,0,,earnings_8k,1.0,8-K Item 2.02,pre_market
