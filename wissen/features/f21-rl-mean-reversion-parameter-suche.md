@@ -2,7 +2,7 @@
 type: Feature
 title: "RL Mean-Reversion & systematische Parameter-Suche"
 description: Isolierte, konfigurierbare historische RL- und Baseline-Experimente vergleichen Mean-Reversion-Methoden nach Kosten und Risiko auf mehreren Profilen und Zeiteinheiten.
-status: offen
+status: umgesetzt
 priority: hoch
 ---
 

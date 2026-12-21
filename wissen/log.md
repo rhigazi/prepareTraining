@@ -1,3 +1,7 @@
+## 2026-12-21: A28-Statusabgleich (Altbestand)
+
+- **Abgleich:** A28 war laut Entscheidungslog (2026-12-12, „A28 und A29 durch die Projektleitung abgenommen“), Aufgabenindex und `features.md`/F21 bereits abgeschlossen; nur das Datei-Frontmatter (`im Review`) und F21 (`status: offen`) waren stehengeblieben. Auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert und F21 auf `umgesetzt` gesetzt; Tagesplan Schritt 6 erledigt. Keine inhaltliche Änderung, keine neuen Läufe.
+
 ## 2026-12-21: A39 durch die Projektleitung abgenommen
 
 - **Abnahme:** Projektleitung hat A39 („Optionsstruktur-, Journal- & Risikosimulation mit QuantLib“) am 2026-12-21 per Chat abgenommen („A39 Abgenommen“). `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabendatei, Aufgabenindex (A39/A33/A34/A41 bei den abgeschlossenen Aufgaben), F30, `wissen/features.md`, Entscheidungslog und dieses Log aktualisiert.
