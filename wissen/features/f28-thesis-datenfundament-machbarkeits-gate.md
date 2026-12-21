@@ -23,6 +23,7 @@ Das Datenfundament für die Prüfung der Smolinski-These unter `vol_pipeline_sta
 - **Urteile:** alle vier These-Elemente `prüfbar` mit Einschränkungen (EOD statt Intraday, keine echten OPRA-Fills, Proxy keine echte IV, keine Feiertagsklassifikation, Earnings-Gap nur Overnight-Gap).
 - **Provenienz:** DoltHub-Community-Daten ohne dokumentierte Lizenz/ToS → nur interne Forschung, keine Redistribution.
 - **Tests:** 232 grün (211 A36 + 21 fokussiert in `tests/test_thesis_data_sources.py`). Siehe Aufgabe [A37](/aufgaben/a37-thesis-datenfundament-machbarkeit.md).
+- **Abnahme:** Durch die Projektleitung am 2026-12-21 per Chat abgenommen („Abgenommen“); Commit `53a17b6`.
 
 # Abgrenzung
 - Keine Änderungen an A36-Modulen oder Altcode; A38 (IV-Event-Study & Regeldefinition) und A39 (Optionsstruktur, Journal & Risikosimulation) bauen auf dem Datenfundament auf.

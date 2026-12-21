@@ -2,8 +2,8 @@
 type: Task
 title: 'A38: IV-Event-Study & Regeldefinition (Pre-Earnings IV-Ramp, Post-Earnings IV-Crush)'
 description: 'Event-Study zur Smolinski-These auf dem Datenfundament aus A37: Quantifizierung von IV-/Proxy-Verhalten T-14 bis T+5 um Earnings je Ticker/Quartal/Regime, Expected-Move-/Gap-Kalibrierung und verbindliche Regeldefinition für S1 Pre-Earnings IV-Ramp (Long Vol) und S2 Post-Earnings IV-Crush (Short Premium). Keine Parametersuche auf Test/OOT; Proxy klar von echter IV getrennt.'
-task_status: zur Abnahme
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
@@ -81,7 +81,13 @@ Die beobachtbaren Volatilitätsmuster der These systematisch messen und daraus *
 - **Methodik/Grenzen:** Proxy strikt getrennt (`proxy_not_iv`, `assert_no_proxy_as_iv`; `iv_value` nur bei `market_iv`; Proxy-only-Lauf markiert die IV-Hypothese als „nicht historisch prüfbar mit freien Quellen“ und enthält kein `market_iv`); Test-/OOT-Zeilen werden nur gekennzeichnet und nie zur Parameterableitung verwendet; die Event-Study schreibt die Rules-Datei nicht, ein Lauf bricht bei Hash-Abweichung mit Exit 1 ab. Expected Move transparent als annualisierte IV bzw. Proxy / √252 ohne QuantLib; S0-Kosten bewusst `0.0` (Baseline ohne Transaktionskosten).
 - **Tests/Review:** fokussierter Lauf `pytest tests/test_thesis_event_study.py tests/test_thesis_data_sources.py tests/test_config_and_dry_run.py -q` → **180 passed** (davon 42 A38); Review **PASS**; keine echten Netzaufrufe, keine Änderungen an A36-/A37-Dateien.
 - **Review-Fix (`coder`):** Pflichtspalte `session` wird auch bei Direktübergabe `earnings=<DataFrame>` in `assign_event_offsets`, `build_event_timeline` und `run_event_study` erzwungen (`EventStudyError(11)`); neuer Test `test_direct_earnings_missing_session_column_rejected`.
-- **Offene Punkte/Hinweise:** Keine realen `artifacts/thesis/event_study_*`-Artefakte erzeugt (gitignored); ein optionaler deterministischer Offline-Lauf gegen `artifacts/sources` (Proxy-only, Report weist IV-Grenze aus) steht als Folgeschritt aus. Fixture-Kalender ist synthetisch; echte Markt-IV-Auswertung benötigt A37-Daten. Zur Abnahme durch die Projektleitung.
+- **Offene Punkte/Hinweise:** Keine realen `artifacts/thesis/event_study_*`-Artefakte erzeugt (gitignored); ein optionaler deterministischer Offline-Lauf gegen `artifacts/sources` (Proxy-only, Report weist IV-Grenze aus) steht als Folgeschritt aus. Fixture-Kalender ist synthetisch; echte Markt-IV-Auswertung benötigt A37-Daten. Abnahme durch die Projektleitung am 2026-12-21 per Chat („Abgenommen“).
+
+## 2026-12-21 — Abnahme (Projektleitung)
+
+- **Abnahme:** Die Projektleitung hat A38 am 2026-12-21 per Chat abgenommen („Abgenommen“).
+- **Stand:** 180 passed (42 A38), Review PASS (Review-Fix `session`-Pflichtspalte), keine echten Netzaufrufe, keine Änderungen an A36-/A37-Dateien; Commit `7ff90cb`.
+- **Folge:** Optionaler deterministischer Offline-Lauf gegen `artifacts/sources` bleibt Folgeschritt; A39/A40 bauen auf den Regeln auf.
 
 # TDD-Plan (A38)
 

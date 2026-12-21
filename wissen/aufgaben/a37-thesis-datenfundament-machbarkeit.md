@@ -2,8 +2,8 @@
 type: Task
 title: 'A37: Thesis-Datenfundament & Machbarkeits-Gate (freie Quellen: DoltHub-options, Alpaca Basic, Yahoo Finance, SEC EDGAR)'
 description: 'Daten- und Machbarkeits-Gate für die Smolinski-These: freie Quellen für historische Optionsketten (DoltHub post-no-preference/options täglich seit Feb 2019 inkl. Bid/Ask/IV/Greeks; Alpaca Basic/Indicative ab Feb 2024 für 5-Min-Bars; Yahoo nur aktuelle Chains), Multi-Jahres-OHLCV (Yahoo/yfinance), Earnings-Events (SEC EDGAR 8-K 2.02) prüfen und anbinden. Keine bezahlten Daten; Provenienz/Lizenz/Qualität im Gate belegen; Point-in-Time-Schutz und Manifest in vol_pipeline_standalone/.'
-task_status: zur Abnahme
-phase: 3 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
@@ -103,7 +103,7 @@ Verbindliche Quellenreferenz: [Datenquellen-Katalog](/projekt/datenquellen-katal
   - `realized_vol_proxy.py` (kausaler Proxy: `log_return`, `rv_cc_20`, `parkinson_20`, `garman_klass_20`, `gap_pct`/`gap_abs_pct`, explizit `proxy_not_iv`).
   - `thesis_feasibility.py` (Gate-Runner offline/live, Urteile je These-Element, deterministischer Report).
   - Quellen-Register `config/data_sources.yaml` (aus dem Datenquellen-Katalog abgeleitet), Fixtures unter `tests/fixtures/thesis/`.
-- **Tests:** **232 Tests gesamt grün** (211 aus A36 + **21 fokussierte** in `tests/test_thesis_data_sources.py`), keine echten Netzaufrufe in Tests (Mock/Fixtures). Review und Test durch `reviewer`/`tester` abgenommen (232 Tests grün, Live-Gate alle Quellen ok); zur Abnahme durch die Projektleitung.
+- **Tests:** **232 Tests gesamt grün** (211 aus A36 + **21 fokussierte** in `tests/test_thesis_data_sources.py`), keine echten Netzaufrufe in Tests (Mock/Fixtures). Review und Test durch `reviewer`/`tester` abgenommen (232 Tests grün, Live-Gate alle Quellen ok); Abnahme durch die Projektleitung am 2026-12-21 per Chat („Abgenommen“).
 - **Live-Gate (`artifacts/thesis/feasibility_report.md`, `gate_mode: live`, `run_date: 2026-12-20`):** alle Quellen ok:
   - **DoltHub `option_chain` (AAPL):** `2024-02-16` 144 Zeilen, `2024-10-31` 110 Zeilen (Stichprobe gesamt 254), Spalten `act_symbol, ask, bid, call_put, date, delta, expiration, gamma, rho, strike, theta, vega, vol`; aber lückenhaft (einzelne Handelstage können 0 Zeilen liefern).
   - **SEC EDGAR 8-K 2.02:** 182 Events im Studienfenster `2021-01-01..2026-11-04` für AAPL, AMZN, GOOG, JNJ, JPM, MSFT, NVDA, V (`2021-01-26T13:06:06Z..2026-11-02T21:30:23Z`; `after_market` 144, `pre_market` 38; `available_at` = `acceptanceDateTime`).
@@ -121,4 +121,10 @@ Verbindliche Quellenreferenz: [Datenquellen-Katalog](/projekt/datenquellen-katal
 - **Artefakte (gitignored, `vol_pipeline_standalone/artifacts/`):** Report `artifacts/thesis/feasibility_report.md`; Quellen-Caches mit Manifest unter `artifacts/sources/{dolt_options, alpaca_indicative, yahoo, cboe_vix, sec_earnings, realized_vol_proxy}/` (Manifeste verifiziert; Zeilen: 254 / 424 / 1467 / 9341 / 182 / 1467). Keine Secrets in Logs/Artefakten; keine Schreibzugriffe außerhalb erlaubter Artefaktpfade.
 - **Verbleibende fachliche Einschränkungen:** EOD statt Intraday; keine echten OPRA-Fills; keine NYSE-Feiertagskalender-Klassifikation der SEC-Sessions; Proxy ist keine echte IV; Earnings-Gap nur als Overnight-Gap (`open_t/close_{t-1}-1`). Alpaca-Basic liefert keine Greeks; `bars`/`trades` ohne `feed`-Parameter.
 - **Abgrenzung & Folge:** Keine Änderungen an A36-Modulen/Altcode; A38 (IV-Event-Study & Regeldefinition) und A39 (Optionsstruktur, Journal & Risikosimulation) bauen auf dem Datenfundament auf. Nutzungsdoku: `vol_pipeline_standalone/docs/THESIS_DATA_SOURCES.md`.
+
+## 2026-12-21 — Abnahme (Projektleitung)
+
+- **Abnahme:** Die Projektleitung hat A37 am 2026-12-21 per Chat abgenommen („Abgenommen“).
+- **Stand:** 232 Tests grün (21 fokussiert), Live-Gate alle Quellen ok, Review/Tester bestanden; Commit `53a17b6`.
+- **Einschränkungen/Folge:** DoltHub-Community-Daten nur interne Forschung/keine Redistribution; A38 abgenommen, A39/A40 bleiben Folgeaufgaben.
 

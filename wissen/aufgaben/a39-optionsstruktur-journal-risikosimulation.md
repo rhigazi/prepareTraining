@@ -7,7 +7,7 @@ phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: wartet auf Abnahme A37/A38 (freigabe: true liegt vor)"
+aktuell: "PM: Abnahme A37/A38 erteilt 2026-12-21; Umsetzung freigegeben (freigabe: true)"
 freigabe: true
 ---
 

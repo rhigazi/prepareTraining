@@ -34,7 +34,7 @@ Entwicklung, Testung und Evaluierung von V9 auf Basis von v6_mid_base (1Hour, ml
 
 # Stand & Ergebnisse (2026-12-20, A26)
 
-**Status:** umgesetzt/evaluiert, zur Abnahme durch die Projektleitung; **negatives Kalibrierergebnis** (keine Nachoptimierung, keine Threshold-Änderung, keine neuen Läufe; V9b nur vorab registrierter Fallback, nicht gestartet).
+**Status:** umgesetzt/evaluiert, am 2026-12-21 durch die Projektleitung abgenommen („Abgenommen“); **negatives Kalibrierergebnis** (keine Nachoptimierung, keine Threshold-Änderung, keine neuen Läufe; V9b nur vorab registrierter Fallback, nicht gestartet).
 
 **Mechanik (Preset `v9`, `rl_trader/env.py`):** Setup-level MR-Block `entry_mr_ratio >= 2.67` gegen den maximalen Cert-Hebel (80x, kein 60x-Schlupfloch); KO-Puffer-Gate `< 1.0` ATR per Cert; Fee-Gate `entry_expected_net_usd <= 20 $` per Cert (0 = aus); Trade-Cap implementiert, im Preset aus (`0`); kein Hebel-Gate, kein BE/Trail, kein `risk_cycle`; BC respektiert den Filter; Prüfreihenfolge Cap → MR → KO → Fee. Bei `v9_filter=False` bit-identisch zum P0-Golden.
 

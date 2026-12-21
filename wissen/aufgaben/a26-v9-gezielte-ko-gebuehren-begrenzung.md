@@ -2,14 +2,14 @@
 type: Task
 title: 'A26: V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V auf Basis von v6_mid_base (1Hour)'
 description: Entwicklung, Testung und Evaluierung von Experiment V9 auf Basis von v6_mid_base (1Hour, ml4t, 200 $, 10 $/Order) in rl_trader/runs/v9_v6mid_1h — extremes MR-Setup und zu geringer KO-Puffer werden gezielt geblockt, Übertrading/Gebühren begrenzt, ohne gute Setups breit herunterzustufen oder Gewinner per BE/Trail zu truncen.
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 user_story: /projekt/user-stories/us-5-experiment-v9-ko-gebuehren-begrenzung.md
 feature: /features/f19-experiment-v9-ko-gebuehren-begrenzung.md
 owner: ai
-aktuell: "PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend"
+aktuell: ""
 freigabe: true
 ---
 
@@ -248,7 +248,7 @@ Kein V8A-Downgrade (2,0–2,67 bleibt 80x; 60x-Band bleibt 60x) · kein 60x-Schl
 
 ## Abschluss (PM, 2026-12-20)
 
-**Status:** umgesetzt, geprüft und dokumentiert — **zur Abnahme** durch die Projektleitung. **Negatives Kalibrierergebnis** (keine Nachoptimierung, keine Threshold-Änderung, kein V9b-Start). Commits: `4411ce9` (Code, Tests, Reports, Chart) und Doku-Commit für Wissen/Aufgabe auf `main`; Push nach GitHub `prepareTraining` erfolgt.
+**Status:** umgesetzt, geprüft und dokumentiert — **abgenommen** durch die Projektleitung am 2026-12-21 per Chat („Abgenommen“). **Negatives Kalibrierergebnis** (keine Nachoptimierung, keine Threshold-Änderung, kein V9b-Start). Commits: `4411ce9` (Code, Tests, Reports, Chart) und Doku-Commit für Wissen/Aufgabe auf `main`; Push nach GitHub `prepareTraining` erfolgt.
 
 ### Umsetzung (Code & Tests)
 - `rl_trader/env.py`: V9-Parameter/Defaults (`v9_filter=False`, `v9_block_mr_ratio=2.67`, `v9_min_ko_atr=0.0`, `v9_min_expected_net_usd=0.0`, `v9_max_trades_per_episode=0`), Zähler + `info`, `_v9_mr_ratio_ref` (setup-level gegen `max(cert_leverages)`), `_v9_expected_net_usd`, `_v9_entry_block` (Reihenfolge Cap→MR→KO→Fee; Fee nur bei Schwelle `>0` = „aus“, KO `<`, Fee `<=`), `step()`-Integration (genau ein Blockzähler + `v9_blocked_total`, kein Trade-Log bei Block), `bc_action()` respektiert Filter nur bei `v9_filter=True`, `reset()`, Entry-Snapshots, Trade-Log-Felder `entry_ko_dist_atr`, `v9_mr_ratio_ref`, `v9_filter`; Obs/Actions unverändert (60/68, 18); `v9_filter=False` bit-identisch/P0-Golden.
@@ -287,6 +287,12 @@ RL_DATA_ROOT=/content/prepareTraining python train_rl.py --env ko --profile ml4t
 RL_DATA_ROOT=/content/prepareTraining python eval_rl.py --run-name v9_v6mid_1h --splits val,test,oot
 ```
 - Reset-Hinweis: `rl_trader/runs/` ist gitignored; bei Verlust ml4t_tol2 neu erzeugen und Smoke/Voll/Eval wie oben fahren.
+
+## 2026-12-21 — Abnahme (Projektleitung)
+
+- **Abnahme:** Die Projektleitung hat A26 am 2026-12-21 per Chat abgenommen („Abgenommen“).
+- **Stand:** negatives Kalibrierergebnis ohne Nachoptimierung, keine Threshold-Änderung, kein V9b-Start; 230 Tests grün, Review/Tester PASS, Generator/Validator 0 Fehler; Commit `4411ce9`.
+- **Folge:** V9b bleibt vorab registrierter Fallback ohne Start; A39/A40 bleiben eigene Folgeaufgaben.
 
 # Nachträge
 

@@ -17,7 +17,7 @@ Die beobachtbaren Volatilitätsmuster der Smolinski-These auf dem Datenfundament
 # Ergebnisse (2026-12-20)
 - **Methodik:** Proxy strikt getrennt (`assert_no_proxy_as_iv`; `iv_value` nur bei `market_iv`); Test-/OOT-Zeilen nur Kennzeichnung, nie Parameterableitung; Expected Move transparent als annualisierte IV bzw. Proxy / √252 ohne QuantLib; S0-Kosten bewusst `0.0`.
 - **Review-Fix:** Pflichtspalte `session` wird auch bei Direktübergabe `earnings=<DataFrame>` in `assign_event_offsets`/`build_event_timeline`/`run_event_study` erzwungen (`EventStudyError(11)`, Test `test_direct_earnings_missing_session_column_rejected`).
-- **Status:** Umsetzung und Tests abgeschlossen, Review PASS; keine realen `artifacts/thesis/event_study_*`-Artefakte erzeugt (gitignored), optionaler Offline-Lauf gegen `artifacts/sources` offen. Siehe Aufgabe [A38](/aufgaben/a38-iv-event-study-regeldefinition.md).
+- **Status:** Umsetzung und Tests abgeschlossen, Review PASS, am 2026-12-21 durch die Projektleitung abgenommen („Abgenommen“); keine realen `artifacts/thesis/event_study_*`-Artefakte erzeugt (gitignored), optionaler Offline-Lauf gegen `artifacts/sources` bleibt Folgeschritt. Siehe Aufgabe [A38](/aufgaben/a38-iv-event-study-regeldefinition.md).
 
 # Abgrenzung
 - Kein QuantLib und keine neue Abhängigkeit in A38; Optionsstruktur-/Journal-/Risikosimulation folgt in A39.
