@@ -1,3 +1,9 @@
+## 2026-12-21: A39 durch die Projektleitung abgenommen
+
+- **Abnahme:** Projektleitung hat A39 („Optionsstruktur-, Journal- & Risikosimulation mit QuantLib“) am 2026-12-21 per Chat abgenommen („A39 Abgenommen“). `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabendatei, Aufgabenindex (A39/A33/A34/A41 bei den abgeschlossenen Aufgaben), F30, `wissen/features.md`, Entscheidungslog und dieses Log aktualisiert.
+- **Stand:** QuantLib `1.44.1` nur in der Thesis-Linie; Pricing/Strukturen/Journal (50 Pflichtfelder)/Stress (`< 1 %`-Cap, Circuit Breaker)/Simulation; 19 fokussierte Tests, Gesamtlauf **293 passed**; deterministische Artefakte inkl. 300-DPI-PNGs; Doku `vol_pipeline_standalone/docs/THESIS_SIMULATION.md`; Commits `29309ff`, `58326eb`, `c883c0e`, Master-Commit `4b62434`.
+- **Folge:** A40 (Evidenz-Gate, Statistik & Abschlussbericht) ist einzige startbereite Folgeaufgabe (`freigabe: true`); Worker-Session wird von der Projektleitung gestartet. A28 (Altbestand) bleibt im Status „im Review“ zur Klärung.
+
 ## 2026-12-21: A39 Optionsstruktur-, Journal- & Risikosimulation umgesetzt — Doku ergänzt
 
 - **Umsetzung (Commits `29309ff`, `58326eb`):** `QuantLib==1.44.1` (BSD-3-Clause, nur Thesis-Linie) in `pyproject.toml`; `pricing/quantlib_pricer.py` (BSM-Pricing/Greeks/IV-Inversion/Repricing), `thesis_structures.py` (S1/S2-Strukturen, strikte `market_mid`/`quantlib_theory`-Trennung, Gebühren/Slippage je Leg), `thesis_journal.py` (Journal-Vertrag mit 50 Pflichtfeldern, Schema-Validierung, Exit-Regeln), `thesis_stress.py` (Extremstress, `allowed_contracts` mit `< 1 %`-Cap, Drei-Zonen-Circuit-Breaker, Portfolio-Pfad) und `thesis_simulation.py` (`run_thesis_simulation(...)`).

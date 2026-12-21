@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-21: A39 durch die Projektleitung abgenommen
+
+**Entscheidung:** Die Projektleitung hat A39 („Optionsstruktur-, Journal- & Risikosimulation mit QuantLib (Extremstress < 1 %)“) am 2026-12-21 per Chat abgenommen („A39 Abgenommen“). Die Abnahme gilt auf Basis der dokumentierten Grenzen (Modellpreise `quantlib_theory` sind keine echten Fills; Alpaca Indicative ist kein OPRA-Feed; DoltHub-EOD nur interne Forschung).
+
+**Begründung:** A39 stand auf `task_status: zur Abnahme`; Review und Tester haben alle AKs PASS gemeldet (keine kritischen offenen Befunde), die fokussierten 19 Tests und der Master-Gesamtlauf mit 293 passed sind grün, zwei Läufe erzeugen byte-identische Artefakte, 300-DPI-PNGs und Manifest liegen vor. Die Abnahme durch die Projektleitung erfüllt das Menschen-Recht.
+
+**Auswirkung:** A39 auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgaben-Index bereinigt (A39, A33, A34, A41 zu den abgeschlossenen Aufgaben), F30/`wissen/features.md`, Projekt-Log und dieses Log aktualisiert. A40 (Evidenz-Gate, Statistik & Abschlussbericht) ist damit als einzige Folgeaufgabe startbereit (`freigabe: true`); Worker-Session für A40 wird von der Projektleitung gestartet. Keine Änderungen an umgesetzten Modulen oder Bestandsdaten.
+
 ## 2026-12-21: A39-Sperre per Projektleitungsauftrag freigegeben
 
 **Entscheidung:** Die Projektleitung hat im Chat angeordnet, die A39-Sperre zu entfernen, damit die neue A39-Worker-Session arbeiten kann. Die alte Halter-Session `ses_d69cf7623ffdT5StRXoj2rYWMR` (Heartbeat seit 01:21:39 eingefroren, Teilstand uncommittet) wurde per `session.py release` freigegeben und per `session.py ende` beendet; die Datei-Sperren gingen mit frei. Die neue Session `ses_d69c00fecffdpcV3evCsM52CZ7` hat die Aufgabe anschließend geclaimt und den uncommitteten Teilstand übernommen.
