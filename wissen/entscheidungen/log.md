@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-21: A39-Sperre per Projektleitungsauftrag freigegeben
+
+**Entscheidung:** Die Projektleitung hat im Chat angeordnet, die A39-Sperre zu entfernen, damit die neue A39-Worker-Session arbeiten kann. Die alte Halter-Session `ses_d69cf7623ffdT5StRXoj2rYWMR` (Heartbeat seit 01:21:39 eingefroren, Teilstand uncommittet) wurde per `session.py release` freigegeben und per `session.py ende` beendet; die Datei-Sperren gingen mit frei. Die neue Session `ses_d69c00fecffdpcV3evCsM52CZ7` hat die Aufgabe anschließend geclaimt und den uncommitteten Teilstand übernommen.
+
+**Begründung:** Die alte Session war ~26 Minuten ohne Heartbeat und blockierte den Fortschritt; der Master darf fremde Sperren nicht eigenmächtig brechen, sondern nur über den Menschen-Kanal. Die Projektleitung hat die Freigabe ausdrücklich erteilt. Ein paralleler Weiterlauf zweier Sessions auf denselben Dateien ist ausgeschlossen.
+
+**Auswirkung:** A39-Sperre und Datei-Sperren neu bei `ses_d69c00fecffdpcV3evCsM52CZ7`; alte Session `beendet`; Tagesplan Schritt 3 und `aktuell` in A39 aktualisiert; Teilstand (273 passed, 1 failed wegen QuantLib-Allowlist) bleibt uncommittet zur Weiterarbeit durch die neue Session.
+
 ## 2026-12-21: A26, A37 und A38 durch die Projektleitung abgenommen
 
 **Entscheidung:** Die Projektleitung hat A26 („V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V“), A37 („Thesis-Datenfundament & Machbarkeits-Gate“) und A38 („IV-Event-Study & Regeldefinition“) am 2026-12-21 per Chat abgenommen („Abgenommen“). Die Abnahme gilt für A37/A38 auf Basis der dokumentierten Einschränkungen (DoltHub-Community-Daten nur interne Forschung/keine Redistribution; optionaler A38-Offline-Lauf gegen `artifacts/sources` bleibt Folgeschritt) und für A26 als negatives Kalibrierergebnis ohne Nachoptimierung bzw. ohne V9b-Start.

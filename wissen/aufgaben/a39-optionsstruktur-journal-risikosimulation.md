@@ -7,7 +7,7 @@ phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Abnahme A37/A38 erteilt 2026-12-21; Umsetzung freigegeben (freigabe: true)"
+aktuell: "coder: Umsetzung läuft (Sperre auf ses_d69c00fecffdpcV3evCsM52CZ7 übergeben)"
 freigabe: true
 ---
 

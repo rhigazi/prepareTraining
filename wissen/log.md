@@ -1,3 +1,8 @@
+## 2026-12-21: A39-Sperre freigegeben, neue Worker-Session übernimmt
+
+- **Sperre:** Projektleitung hat die Freigabe der A39-Sperre angeordnet; alte Halter-Session `ses_d69cf7623ffdT5StRXoj2rYWMR` freigegeben (`release`) und beendet (`ende`), Datei-Sperren mit frei. Neue Session `ses_d69c00fecffdpcV3evCsM52CZ7` hat A39 geclaimt und übernimmt den uncommitteten Teilstand (273 passed, 1 failed wegen QuantLib-Allowlist).
+- **Doku:** Tagesplan Schritt 3 (Session-Notiz) und `aktuell` in A39 aktualisiert; Entscheidungslog ergänzt.
+
 ## 2026-12-21: A26, A37, A38 durch die Projektleitung abgenommen
 
 - **Abnahme:** Projektleitung hat A26 („V9: Gezielte Begrenzung von KOs & Gebühren bei NVDA, GOOG und V“), A37 („Thesis-Datenfundament & Machbarkeits-Gate“) und A38 („IV-Event-Study & Regeldefinition“) am 2026-12-21 per Chat abgenommen („Abgenommen“). `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabendateien, Aufgabenindex, Features F19/F28/F29, `wissen/features.md`, Entscheidungslog und Projekt-Log aktualisiert.
