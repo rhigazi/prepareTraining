@@ -2,12 +2,12 @@
 type: Task
 title: 'A39: Optionsstruktur-, Journal- & Risikosimulation mit QuantLib (Extremstress < 1 %)'
 description: 'Optionsstruktur- und Risikosimulation für die Smolinski-These mit QuantLib==1.44.1: Pricing/Greeks/IV-Inversion, Journal-Vertrag nach Smolinski (Profit Mechanism, Signal Overlay, Structure Overlay, Sequenzieller Zustand), strukturierte Exits (IV-Zeit-Stopp, Underlying-Stopp), Mid-vs-Fill/Fees/Slippage pro Leg, Extrem-Move- und IV-Schock-Repricing mit < 1 %-Positionsgrößen-Cap und Drei-Zonen-Circuit-Breaker.'
-task_status: geplant
-phase: 3 Umsetzung
+task_status: zur Abnahme
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Umsetzung läuft (Sperre auf ses_d69c00fecffdpcV3evCsM52CZ7 übergeben)"
+aktuell: "PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend"
 freigabe: true
 ---
 
@@ -105,3 +105,4 @@ Die Thesis-Elemente 3 und 4 (regelbasierter Ausstieg, kontrolliertes Risiko durc
   `thesis_exit_reasons.png`, `thesis_drawdown.png`) und `thesis_manifest.json`.
 - **Doku:** `vol_pipeline_standalone/docs/THESIS_SIMULATION.md` neu,
   `README.md` um A39-Abschnitt ergänzt; Ergebnis-/Feature-/Log-Einträge gepflegt.
+- **2026-12-21 — Master:** Gesamtlauf `cd vol_pipeline_standalone && python3 -m pytest -q` → **293 passed**; `task_status: zur Abnahme` gesetzt; Sperre frei; Push nach GitHub.

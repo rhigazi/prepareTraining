@@ -4,6 +4,7 @@
 - **Tests:** `tests/test_thesis_pricing_journal_stress.py` **19 passed**; Gesamtsuite **293 passed** (Stand 2026-12-21), keine Netzaufrufe. Review-Korrekturen: S1-`max_holding_days` (IV-Zeit-Stopp erreichbar), Stress-Metadaten (`worst_scenario`/`max_loss_pct`/`allowed_contracts` statt Platzhalter), IV-Rang und Extremprofil ex-ante ohne Look-ahead, gültiger QuantLib-Day-Count, Journal-Kosteninvarianten und Multiplikator aus Annahmen.
 - **Artefakte (Simulationsvertrag, `artifacts/` gitignored):** `thesis_trades.csv/.json`, `thesis_summary.csv`, `thesis_meta.json`, `thesis_report.md`, `thesis_portfolio_path.csv`, vier 300-DPI-PNGs, `thesis_manifest.json`; Determinismus/Byte-Identität im Test belegt.
 - **Doku/OKF:** neu `vol_pipeline_standalone/docs/THESIS_SIMULATION.md`; `vol_pipeline_standalone/README.md` um A39-Abschnitt ergänzt; Aufgabe [A39](aufgaben/a39-optionsstruktur-journal-risikosimulation.md) `# Ergebnisse` gepflegt; neues Feature [F30](features/f30-optionsstruktur-journal-risikosimulation.md), `wissen/features.md` und dieses Log ergänzt. `task_status`/`freigabe` unverändert; Review/Tester/Abnahme stehen aus.
+- **Master-Abschluss:** Gesamtlauf `cd vol_pipeline_standalone && python3 -m pytest -q` → 293 passed; A39 auf `task_status: zur Abnahme`, Phase 8, `aktuell: PM: Abschluss dokumentiert, Abnahme durch Projektleitung ausstehend`; Tagesplan Schritt 3 auf `erledigt`; Push nach GitHub.
 
 ## 2026-12-21: A39-Sperre freigegeben, neue Worker-Session übernimmt
 
