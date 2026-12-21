@@ -1,3 +1,8 @@
+## 2026-12-21: A42 Thesis-Simulationslauf mit realen Daten angelegt
+
+- **Creation:** Projektleitung hat am 2026-12-21 die Einplanung eines realen Thesis-Simulationslaufs nach A40 beauftragt („danach diese Simulation laufen lassen“). Neue Aufgabe [A42](aufgaben/a42-thesis-simulationslauf-reale-daten.md) angelegt: Datenbeschaffung über die A37-Loader (SEC-EDGAR-8-K-2.02-Earnings, Yahoo-OHLCV + CBOE VIX, DoltHub-EOD-Optionsketten, optional Alpaca Indicative) nach `vol_pipeline_standalone/artifacts/sources/`, danach deterministischer Lauf von `run_thesis_simulation` (A39) mit eingefrorenen A38-Regeln (`quantlib_theory`, `market_mid`-Gegenprobe soweit Quotes), Coverage-/Lückenbericht und OKF-Laufdoku `wissen/projekt/thesis-simulation-lauf.md`.
+- **Plan/Status:** Arbeitspakete P1–P6, Akzeptanzkriterien und Testfälle T42.1–T42.12 festgelegt; `task_status: geplant`, `freigabe` nicht gesetzt (fail-closed); Vorgänger A40; Tagesplan Schritt 7 (blockiert), Aufgabenindex und Entscheidungslog aktualisiert. Kein neuer Build-vs-Use-Bedarf (nur vorhandene A37-/A39-Module, keine neuen Abhängigkeiten); Artefakte bleiben gitignored (keine DoltHub-Redistribution).
+
 ## 2026-12-21: A28-Statusabgleich (Altbestand)
 
 - **Abgleich:** A28 war laut Entscheidungslog (2026-12-12, „A28 und A29 durch die Projektleitung abgenommen“), Aufgabenindex und `features.md`/F21 bereits abgeschlossen; nur das Datei-Frontmatter (`im Review`) und F21 (`status: offen`) waren stehengeblieben. Auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert und F21 auf `umgesetzt` gesetzt; Tagesplan Schritt 6 erledigt. Keine inhaltliche Änderung, keine neuen Läufe.

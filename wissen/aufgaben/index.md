@@ -4,7 +4,8 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These](a40-evidenz-gate-abschlussbericht.md) — **geplant** (Stichproben-/Power-Gate, Bootstrap/Permutation, Multiple-Testing, Splits + OOT, Urteil je These-Element)
+* [A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)](a42-thesis-simulationslauf-reale-daten.md) — **geplant** (Datenbeschaffung über A37-Loader — SEC-Earnings, Yahoo-OHLCV/VIX, DoltHub-EOD, optional Alpaca — nach `artifacts/sources/`; deterministischer `run_thesis_simulation`-Lauf mit `quantlib_theory` und `market_mid`-Gegenprobe; Coverage-/Lückenbericht und OKF-Laufdoku; wartet auf A40, `freigabe` fehlt)
+* [A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These](a40-evidenz-gate-abschlussbericht.md) — **in Umsetzung** (Stichproben-/Power-Gate, Bootstrap/Permutation, Multiple-Testing, Splits + OOT, Urteil je These-Element; Worker-Session aktiv)
 
 # Laufende Aufgaben
 

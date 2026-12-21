@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-21: A42 angelegt — Thesis-Simulationslauf mit realen Daten nach A40
+
+**Entscheidung:** Nach Abschluss von A40 wird ein realer, deterministischer Thesis-Simulationslauf als neue Aufgabe **A42** durchgeführt: Datenbeschaffung ausschließlich über die vorhandenen A37-Loader (SEC EDGAR 8-K Item 2.02, Yahoo-OHLCV + CBOE VIX, DoltHub `post-no-preference/options` EOD, optional Alpaca Indicative nur mit vorhandenen ENV/`.env`-Keys) nach `vol_pipeline_standalone/artifacts/sources/`; danach `run_thesis_simulation` (A39, QuantLib `1.44.1`) mit unveränderten A38-Regeln (`quantlib_theory`, soweit Marktquotes vorliegen auch `market_mid`-Gegenprobe). Ergebnisse/Artefakte bleiben gitignored; Hashes, Coverage/Lücken und Kennzahlen werden in `wissen/projekt/thesis-simulation-lauf.md` dokumentiert.
+
+**Begründung:** Die Projektleitung hat die Einplanung ausdrücklich beauftragt („danach diese Simulation laufen lassen“). Bisher existieren nur Fixture-/Testläufe; reale Quellen fehlen in `artifacts/` (gitignored). A40 (Evidenz-Gate/Statistik/Abschlussbericht) bleibt davon unberührt und ist Vorgänger. Es wird keine neue Komponente und keine neue Abhängigkeit benötigt (Build-vs-Use nicht erneut erforderlich); A37/A38/A39 sind abgeschlossen und abgenommen. DoltHub-Daten dürfen nur intern genutzt, nicht redistributiert werden; keine Secrets/Keys im Repo.
+
+**Auswirkung:** Neue Datei `wissen/aufgaben/a42-thesis-simulationslauf-reale-daten.md` (Arbeitspakete P1–P6, AKs, T42.1–T42.12), `task_status: geplant`, `freigabe` nicht gesetzt (fail-closed — Start erst nach ausdrücklicher Freigabe durch die Projektleitung und A40-Abschluss); Aufgabenindex und Tagesplan Schritt 7 (blockiert) aktualisiert; keine Änderungen an Bestandsmodulen, `config/thesis_rules.yaml` bleibt unverändert.
+
 ## 2026-12-21: A39 durch die Projektleitung abgenommen
 
 **Entscheidung:** Die Projektleitung hat A39 („Optionsstruktur-, Journal- & Risikosimulation mit QuantLib (Extremstress < 1 %)“) am 2026-12-21 per Chat abgenommen („A39 Abgenommen“). Die Abnahme gilt auf Basis der dokumentierten Grenzen (Modellpreise `quantlib_theory` sind keine echten Fills; Alpaca Indicative ist kein OPRA-Feed; DoltHub-EOD nur interne Forschung).
