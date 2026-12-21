@@ -248,15 +248,18 @@ def _iv_and_source(
 ) -> tuple[float, str]:
     chain = _quotes_for(quotes, ticker, day)
     if not chain.empty and "iv" in chain.columns:
-        values = pd.to_numeric(chain["iv"], errors="coerce").dropna()
-        values = values[values > 0.0]
-        if not values.empty:
-            source = str(chain["source"].iloc[0])
+        valid = chain[pd.to_numeric(chain["iv"], errors="coerce") > 0.0]
+        if not valid.empty:
+            median_iv = float(pd.to_numeric(valid["iv"], errors="coerce").median())
+            # Provenienz bindet sich an die Zeile nahe dem Median, nicht an die
+            # erste Zeile (gemischte Quellen wuerden sonst falsch etikettiert).
+            closest = (pd.to_numeric(valid["iv"], errors="coerce") - median_iv).abs().idxmin()
+            source = str(valid.at[closest, "source"])
             try:
                 source = normalize_pricing_source(source)
             except Exception:
                 source = "options_snapshot"
-            return float(values.median()), source
+            return median_iv, source
     if vix is not None and not vix.empty:
         subset = vix.copy()
         subset["date"] = subset["date"].astype(str).str[:10]
@@ -269,20 +272,30 @@ def _iv_and_source(
     return DEFAULT_IV, "quantlib_theory"
 
 
-def _iv_history(quotes: pd.DataFrame, ticker: str) -> tuple[float, float, str]:
+def _iv_history(
+    quotes: pd.DataFrame, ticker: str, as_of: str
+) -> tuple[float, float, str]:
+    """IV-Rang/Perzentil ausschliesslich aus Daten bis zum Entry-Datum.
+
+    Ohne die ``as_of``-Grenze war ``current`` stets das Maximum der gesamten
+    Reihe (Rank 100) und enthieltFuture-Daten (Look-ahead).
+    """
     if quotes.empty or "iv" not in quotes.columns:
         return 50.0, 50.0, "quantlib_theory"
-    values = pd.to_numeric(
-        quotes.loc[quotes["ticker"] == ticker, "iv"], errors="coerce"
-    ).dropna()
-    values = values[values > 0.0].tolist()
-    if not values:
+    subset = quotes[
+        (quotes["ticker"] == ticker) & (quotes["date"] <= str(as_of)[:10])
+    ]
+    if subset.empty:
         return 50.0, 50.0, "quantlib_theory"
-    ordered = sorted(float(value) for value in values)
-    current = ordered[-1]
+    values = pd.to_numeric(subset["iv"], errors="coerce").dropna()
+    values = values[values > 0.0]
+    if values.empty:
+        return 50.0, 50.0, "quantlib_theory"
+    ordered = sorted(float(value) for value in values.tolist())
+    current = float(values.iloc[-1])
     below = sum(1 for value in ordered if value <= current)
     rank = 100.0 * below / len(ordered)
-    source = str(quotes.loc[quotes["ticker"] == ticker, "source"].iloc[0])
+    source = str(subset["source"].iloc[0])
     try:
         source = normalize_pricing_source(source)
     except Exception:
@@ -383,7 +396,7 @@ def _simulate_one(
     initial_capital_usd: float,
     max_extreme_event_loss_pct: float,
     sequence: int,
-) -> tuple[_Candidate | None, dict[str, Any] | None]:
+) -> tuple[_Candidate | None, dict[str, Any] | None, dict[str, Any] | None]:
     ticker = str(event["ticker"])
     calendar = _calendar(ohlcv, ticker)
     t0 = _t0_date(event, calendar)
@@ -412,12 +425,9 @@ def _simulate_one(
     daily = ohlcv[ohlcv["ticker"] == ticker].set_index("date")
     spot_entry = _finite(daily.at[entry_date, "close"], "entry close", positive=True)
     iv_entry, iv_source = _iv_and_source(quotes, vix, ticker, entry_date)
-    rank, percentile, rank_source = _iv_history(quotes, ticker)
-    if iv_source in {"quantlib_theory", "options_snapshot"} and rank_source not in {
-        "quantlib_theory",
-        "options_snapshot",
-    }:
-        iv_source = rank_source
+    # Die Provenienz bleibt strikt an die tatsaechliche IV-Quelle gebunden;
+    # die Historien-Quelle des Rangs wird nicht als IV-Quelle umetikettiert.
+    rank, percentile, _rank_source = _iv_history(quotes, ticker, entry_date)
     regime = _regime(vix, t0, rules)
     signal_timestamp = str(event["timestamp"])
     expected_move = 0.0
@@ -431,7 +441,7 @@ def _simulate_one(
     )
     mode = pricing_mode
     if mode == "market_mid" and not has_bid_ask:
-        return None, {
+        return None, None, {
             "trade_id": f"{ticker}|{signal_timestamp}|{strategy}|{structure_type}|{sequence:04d}",
             "action": "skipped",
             "reason": "market_mid_requires_quotes",
@@ -455,7 +465,7 @@ def _simulate_one(
             for_stress_test=short_gated,
         )
     except Exception as exc:
-        return None, {
+        return None, None, {
             "trade_id": f"{ticker}|{signal_timestamp}|{strategy}|{structure_type}|{sequence:04d}",
             "action": "skipped",
             "reason": f"structure_error: {exc}",
@@ -463,9 +473,12 @@ def _simulate_one(
 
     ticker_events = events[events["ticker"] == ticker]
     event_days = sorted(str(value)[:10] for value in ticker_events["timestamp"].tolist())
-    profile = thesis_stress.extract_extreme_moves(
-        ohlcv[ohlcv["ticker"] == ticker], ticker_events, ticker
-    )
+    # Ex-ante: nur Daten bis zum Entry-Datum duerfen das Sizing bestimmen.
+    history = ohlcv[(ohlcv["ticker"] == ticker) & (ohlcv["date"] <= entry_date)]
+    past_events = ticker_events[
+        ticker_events["timestamp"].astype(str).str[:10] <= entry_date
+    ]
+    profile = thesis_stress.extract_extreme_moves(history, past_events, ticker)
     stress, gate = thesis_stress.gate_for_structure(
         structure,
         profile,
@@ -477,7 +490,7 @@ def _simulate_one(
         try:
             thesis_stress.assert_short_structure_allowed(gate)
         except thesis_stress.StressError:
-            return None, {
+            return None, None, {
                 "trade_id": trade_id,
                 "action": "blocked",
                 "reason": "short_premium_stress_gate",
@@ -486,7 +499,7 @@ def _simulate_one(
             }
     extreme_loss = float(stress.extreme_loss_per_contract_usd)
     if not math.isfinite(extreme_loss) or extreme_loss <= 0.0:
-        return None, {
+        return None, None, {
             "trade_id": trade_id,
             "action": "blocked",
             "reason": "nonpositive_extreme_loss",
@@ -506,7 +519,17 @@ def _simulate_one(
     exit_reason = "time_exit"
     exit_iv = iv_entry
     holding = 0
-    next_event_days = _next_event_day(t0, event_days)
+    # Einheiten konsistent: Handelstage im Kalender, nicht Kalendertage.
+    next_event_index: int | None = None
+    for other in ticker_events.to_dict("records"):
+        other_t0 = _t0_date(other, calendar)
+        if other_t0 is None:
+            continue
+        other_index = calendar.index(other_t0)
+        if other_index > t0_index and (
+            next_event_index is None or other_index < next_event_index
+        ):
+            next_event_index = other_index
 
     for current_index in range(entry_index, last_index + 1):
         day = calendar[current_index]
@@ -539,7 +562,9 @@ def _simulate_one(
             if abs(structure.entry_fill_usd) > 0.0
             else 0.0
         )
-        days_to_next = next_event_days - holding if next_event_days is not None else None
+        days_to_next = (
+            next_event_index - current_index if next_event_index is not None else None
+        )
         state = {
             "portfolio_phase": "Normal",
             "holding_trading_days": holding,
@@ -551,7 +576,9 @@ def _simulate_one(
             "underlying_stop_pct": None,
             "pnl_pct_of_credit": pnl_pct,
             "profit_target_pct": policy.profit_target_pct_of_credit,
-            "at_next_earnings": bool(next_event_days is not None and holding >= next_event_days),
+            "at_next_earnings": bool(
+                next_event_index is not None and current_index >= next_event_index
+            ),
             "days_to_next_earnings": days_to_next,
             "exit_window_reached": (
                 current_index >= t0_index + exit_offset if strategy == "S1" else False
@@ -565,6 +592,8 @@ def _simulate_one(
                 "iv": day_iv,
                 "structure_value_usd": mark.value_mid_usd,
                 "net_pnl_usd": pnl_per_unit,
+                "pricing_mode": mark.pricing_mode,
+                "pricing_source": mark.pricing_source,
             }
         )
         exit_mark = mark
@@ -576,7 +605,7 @@ def _simulate_one(
             break
 
     if exit_mark is None:
-        return None, {
+        return None, None, {
             "trade_id": trade_id,
             "action": "skipped",
             "reason": "no_exit_mark",
@@ -624,7 +653,7 @@ def _simulate_one(
         "worst_scenario": stress.worst_scenario,
         "max_loss_pct": float(gate.max_loss_pct),
     }
-    return candidate, stress_entry
+    return candidate, None, stress_entry
 
 
 def _summary_frame(
@@ -772,15 +801,18 @@ def _report(
     if stress_entries:
         lines.extend(
             [
-                "| trade_id | Struktur | MaxVerlust/Kontrakt USD | erlaubt | Zone |",
-                "| --- | --- | ---: | ---: | --- |",
+                "| trade_id | Struktur | MaxVerlust/Kontrakt USD | erlaubt | gehandelt | Szenario | MaxVerlust % |",
+                "| --- | --- | ---: | ---: | ---: | --- | ---: |",
             ]
         )
         for entry in stress_entries:
             lines.append(
                 f"| {entry['trade_id']} | {entry['structure_type']} | "
                 f"{float(entry['extreme_loss_per_contract_usd']):.6f} | "
-                f"{int(entry['allowed_contracts'])} | {entry['zone']} |"
+                f"{int(entry['allowed_contracts'])} | "
+                f"{int(entry.get('entered_contracts', 0))} | "
+                f"{entry['worst_scenario']} | "
+                f"{float(entry['max_loss_pct']):.6f} |"
             )
     else:
         lines.append("_Keine Struktur mit positivem Extremverlust._")
@@ -863,7 +895,7 @@ def run_thesis_simulation(
     if "date" not in vix_frame.columns:
         if "timestamp" in vix_frame.columns:
             vix_frame["date"] = vix_frame["timestamp"].astype(str).str[:10]
-        elif "date" not in vix_frame.columns:
+        else:
             raise SimulationError("vix requires date column", 11)
     vix_frame["date"] = vix_frame["date"].astype(str).str[:10]
 
@@ -889,7 +921,7 @@ def run_thesis_simulation(
                 continue
             for structure_type in allowed_structure_types(resolved_rules, strategy):
                 sequence += 1
-                candidate, note = _simulate_one(
+                candidate, note, stress_entry = _simulate_one(
                     event=event,
                     strategy=strategy,
                     structure_type=structure_type,
@@ -907,21 +939,8 @@ def run_thesis_simulation(
                     skipped.append(note)
                 if candidate is not None:
                     candidates.append(candidate)
-                    stress_entries.append(
-                        {
-                            "trade_id": candidate.trade_id,
-                            "strategy": strategy,
-                            "structure_type": candidate.structure.structure_type,
-                            "ticker": candidate.structure.ticker,
-                            "pricing_mode": candidate.structure.pricing_mode,
-                            "pricing_source": candidate.structure.pricing_source,
-                            "extreme_loss_per_contract_usd": candidate.extreme_loss_per_contract_usd,
-                            "allowed_contracts": 0,
-                            "zone": "Normal",
-                            "worst_scenario": "",
-                            "max_loss_pct": 0.0,
-                        }
-                    )
+                    if stress_entry is not None:
+                        stress_entries.append(stress_entry)
 
     path, portfolio_summary = thesis_stress.simulate_portfolio_path(
         [
@@ -991,10 +1010,18 @@ def run_thesis_simulation(
             exit_iv=candidate.exit_iv,
         )
         records.append(record)
+        if (
+            candidate.exit_mark.fill_is_theoretical is True
+            or candidate.exit_mark.pricing_mode == "quantlib_theory"
+        ):
+            record["exit_pricing_mode"] = "quantlib_theory"
+            record["exit_fill_is_theoretical"] = True
         for entry in stress_entries:
             if entry["trade_id"] == candidate.trade_id:
-                entry["allowed_contracts"] = contracts
-                entry["zone"] = phase
+                # allowed_contracts bleibt das Gate-Ergebnis; entered_contracts
+                # ist die tatsaechlich aus dem Portfolio-Pfad gesetzte Menge.
+                entry["entered_contracts"] = contracts
+                entry["entry_phase"] = phase
     thesis_journal.validate_trade_records(records, require_non_empty=False)
 
     summary_frame = _summary_frame(records, path, portfolio_summary)
@@ -1061,6 +1088,7 @@ def run_thesis_simulation(
             )
         },
         "stress": {
+            "ex_ante_only_data_until_entry": True,
             "max_extreme_event_loss_pct": cap_pct,
             "caution_start_dd_pct": 5.0,
             "halt_dd_pct": 12.0,

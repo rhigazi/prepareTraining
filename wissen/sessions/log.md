@@ -13,3 +13,6 @@ Format: `- <ISO-Zeitstempel> <Ereignis>`
 - 2026-12-21T01:48:08.669444+00:00 Sperre erworben: a39-optionsstruktur-journal-risikosimulation (Halter sses_d69c00fecffdpcV3evCsM52CZ7)
 - 2026-12-21T01:48:43.271992+00:00 Unter-Agent: ses_d69b6ad79ffeSOxN2yHr9iIv65 (general) unter ses_d69c00fecffdpcV3evCsM52CZ7
 - 2026-12-21T01:48:43.534323+00:00 Unter-Agent: ses_d69b6ad76ffeAks5mUH6HggoXy (general) unter ses_d69c00fecffdpcV3evCsM52CZ7
+- 2026-12-21T02:02:50.023520+00:00 Unter-Agent: ses_d69a9bbe3ffe4qbszgV5neVEYd (reviewer) unter ses_d69c00fecffdpcV3evCsM52CZ7
+- 2026-12-21T02:02:50.209270+00:00 Unter-Agent: ses_d69a9bbe1ffeT5CUBoCONpeIHQ (tester) unter ses_d69c00fecffdpcV3evCsM52CZ7
+- 2026-12-21T02:02:50.347607+00:00 Unter-Agent: ses_d69a9bbdbffeN9jZyNOyp2dALm (documenter) unter ses_d69c00fecffdpcV3evCsM52CZ7

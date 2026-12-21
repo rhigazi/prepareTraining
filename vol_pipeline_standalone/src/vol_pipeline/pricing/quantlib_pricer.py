@@ -25,7 +25,7 @@ IV_MAX = 5.0
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DAY_COUNTS = {
     "Actual/365 (Fixed)": "Actual365Fixed",
-    "Actual/365": "ActualFixed",
+    "Actual/365": "Actual365Fixed",
     "Actual/360": "Actual360",
 }
 

@@ -453,6 +453,64 @@ def test_simulation_journal_and_no_absolute_paths(tmp_path: Path) -> None:
     assert meta["source_mix"]["quantlib_theory"] == result["trades"]
 
 
+def test_s1_max_holding_days_derived_from_exit_window() -> None:
+    policy = thesis_journal.ExitPolicy.from_rules(_rules(), "S1")
+    # T-14 (fruehester Entry) bis T-1 (spaetester Exit) = 13 Handelstage;
+    # der alte Bug lieferte 1 und machte den IV-Zeit-Stopp unreachable.
+    assert policy.max_holding_days == 13
+
+
+def test_simulation_stress_meta_and_exits(tmp_path: Path) -> None:
+    result = _run(tmp_path, "lauf_stress")
+    journal = json.loads((tmp_path / "lauf_stress" / sim.TRADES_JSON).read_text())
+    s1 = [record for record in journal if record["strategy"] == "S1"]
+    assert s1
+    assert all(record["exit_reason"] == "iv_time_stop" for record in s1)
+    assert all(record["holding_trading_days"] >= 3 for record in s1)
+    meta = json.loads((tmp_path / "lauf_stress" / sim.META_JSON).read_text())
+    assert meta["stress"]["ex_ante_only_data_until_entry"] is True
+    entries = meta["stress"]["structures"]
+    assert entries
+    for entry in entries:
+        assert entry["worst_scenario"] != ""
+        assert entry["max_loss_pct"] > 0.0
+        assert entry["allowed_contracts"] >= 1
+        assert "entered_contracts" in entry
+    assert result["trades"] == len(journal)
+
+
+def test_iv_rank_uses_history_until_entry_only() -> None:
+    quotes = pd.DataFrame(
+        [
+            {
+                "ticker": "NVDA",
+                "date": day,
+                "expiry": "2025-02-01",
+                "option_type": "call",
+                "strike": 100.0,
+                "iv": iv,
+                "source": "dolt_options",
+            }
+            for day, iv in zip(
+                ["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07"],
+                [0.10, 0.30, 0.20, 0.50, 0.60],
+                strict=True,
+            )
+        ]
+    )
+    rank, percentile, source = sim._iv_history(quotes, "NVDA", "2025-01-03")
+    assert rank == percentile == pytest.approx(200.0 / 3.0, abs=1e-6)
+    assert source == "dolt_options"
+
+
+def test_day_count_mapping_uses_existing_quantlib_counters() -> None:
+    import QuantLib as ql
+
+    assert qlp.REQUIRED_QUANTLIB_VERSION == "1.44.1"
+    for name, counter in qlp._DAY_COUNTS.items():
+        assert hasattr(ql, counter), f"{name} -> {counter} existiert nicht"
+
+
 def test_simulation_rejects_market_mid_without_quotes(tmp_path: Path) -> None:
     days = _calendar()
     with pytest.raises(sim.SimulationError):

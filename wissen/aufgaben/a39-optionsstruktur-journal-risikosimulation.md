@@ -83,4 +83,25 @@ Die Thesis-Elemente 3 und 4 (regelbasierter Ausstieg, kontrolliertes Risiko durc
 
 # Ergebnisse
 
-- _Vom `documenter` zu pflegen._
+- **2026-12-21 — Umsetzung (Commits `29309ff`, `58326eb`):**
+  - `pyproject.toml`: `QuantLib==1.44.1` (BSD-3-Clause, nur Thesis-Linie).
+  - `src/vol_pipeline/pricing/quantlib_pricer.py`: BSM-Pricing/Greeks, IV-Inversion,
+    Multi-Leg-Wert/Greeks und Schock-Repricing mit QuantLib 1.44.1 (fail-closed).
+  - `src/vol_pipeline/thesis_structures.py`: erlaubte S1/S2-Strukturen, strikte
+    Trennung `market_mid` vs. `quantlib_theory`, Gebühren/Slippage je Leg.
+  - `src/vol_pipeline/thesis_journal.py`: Journal-Vertrag mit 50 Pflichtfeldern,
+    Schema-Validierung, CSV/JSON-Ausgabe und Exit-Regeln (`iv_time_stop`,
+    `underlying_stop`, `target`, `earnings_exit`, `time_exit`, `risk_halt`).
+  - `src/vol_pipeline/thesis_stress.py`: Extremstress/Repricing, `allowed_contracts`
+    mit `< 1 %`-Cap, Drei-Zonen-Circuit-Breaker und Portfolio-Pfad.
+  - `src/vol_pipeline/thesis_simulation.py`: deterministischer Simulator
+    `run_thesis_simulation(...)`.
+- **Tests:** `tests/test_thesis_pricing_journal_stress.py` mit **19 Tests** grün;
+  Gesamtsuite `python -m pytest -q` **293 passed** (Stand 2026-12-21; nach Review-Korrektur).
+- **Artefakte (von der Simulation erzeugt, `artifacts/` gitignored):**
+  `thesis_trades.csv`, `thesis_trades.json`, `thesis_summary.csv`,
+  `thesis_meta.json`, `thesis_report.md`, `thesis_portfolio_path.csv`, vier
+  300-DPI-PNGs (`thesis_equity.png`, `thesis_fees_vs_gross.png`,
+  `thesis_exit_reasons.png`, `thesis_drawdown.png`) und `thesis_manifest.json`.
+- **Doku:** `vol_pipeline_standalone/docs/THESIS_SIMULATION.md` neu,
+  `README.md` um A39-Abschnitt ergänzt; Ergebnis-/Feature-/Log-Einträge gepflegt.

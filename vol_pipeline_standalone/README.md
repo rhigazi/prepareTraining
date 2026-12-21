@@ -456,3 +456,26 @@ unverändert und blockiert nichts).
 - **Abhängigkeiten/Umgebung:** Nur bereits vorhandene Python-3.13-Pakete; keine neuen
   Abhängigkeiten, kein verpflichtendes venv, kein echter Netzaufruf in Tests, kein
   Telegram-/Projekt-Tooling im Pipeline-Code.
+
+## A39 — Thesis-Optionssimulation, Journal & Risikosteuerung
+
+Ergänzend zur A36-Infrastruktur (deren Abhängigkeitsaussage unverändert bleibt) liefert
+A39 die Thesis-Linie in `vol_pipeline_standalone`:
+
+- **Abhängigkeit:** `QuantLib==1.44.1` (BSD-3-Clause), ausschließlich in der
+  Thesis-Linie/A39 in `pyproject.toml` gepinnt; `require_quantlib()` bricht bei
+  fehlender/falscher Version fail-closed ab, Tests ohne Netz.
+- **Module:** `pricing/quantlib_pricer.py` (BSM-Preise/Greeks/IV-Inversion/
+  Schock-Repricing), `thesis_structures.py` (S1/S2-Strukturen, `market_mid` vs.
+  `quantlib_theory`, Gebühren/Slippage je Leg), `thesis_journal.py` (Journal-Vertrag mit
+  50 Pflichtfeldern, Schema-Validierung, Exit-Regeln), `thesis_stress.py` (Extremstress,
+  `allowed_contracts` mit `< 1 %`-Cap, Circuit Breaker, Portfolio-Pfad),
+  `thesis_simulation.py` (`run_thesis_simulation(...)`, deterministische Artefakte:
+  `thesis_trades.csv/.json`, `thesis_summary.csv`, `thesis_meta.json`,
+  `thesis_report.md`, `thesis_portfolio_path.csv`, vier 300-DPI-PNGs,
+  `thesis_manifest.json`; `artifacts/` ist gitignored).
+- **Doku:** [docs/THESIS_SIMULATION.md](docs/THESIS_SIMULATION.md) — Aufrufbeispiel,
+  Ein-/Ausgaben, Grenzen von `market_mid`/`quantlib_theory` (Indicative ≠ OPRA,
+  Theorie ≠ Fill), Journal-/Exit-Vertrag, Stress-/Sizing-Regeln und Determinismus.
+- **Tests:** `cd vol_pipeline_standalone && python -m pytest -q tests/test_thesis_pricing_journal_stress.py`
+  (19 Tests) bzw. `python -m pytest -q` (293 Tests, Stand 2026-12-21).

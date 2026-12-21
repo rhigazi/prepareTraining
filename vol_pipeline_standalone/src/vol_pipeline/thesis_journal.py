@@ -136,10 +136,18 @@ class ExitPolicy:
             latest_exit = exit_window.get("latest_offset", -1)
             max_holding = None
             try:
-                # S1 Entry-Window startet typischerweise T-10; bis T-1 bleiben ~9 Tage.
-                entry_end = config.get("entry_window", {}).get("end_offset")
-                if isinstance(entry_end, (int, float)) and isinstance(latest_exit, (int, float)):
-                    max_holding = max(1, int(entry_end - latest_exit))
+                entry_window = config.get("entry_window")
+                if not isinstance(entry_window, Mapping):
+                    entry_window = {}
+                # S1 darf vom fruehesten Entry (T-14) bis zum spaetesten Exit (T-1)
+                # gehalten werden. Die Differenz end_offset - latest_offset war
+                # negativ und lieferte max_holding_days=1, womit IV-Zeit-Stopp
+                # (Tag 3-5) und Exit-Fenster nie erreicht wurden.
+                entry_start = entry_window.get("start_offset")
+                if isinstance(entry_start, (int, float)) and isinstance(
+                    latest_exit, (int, float)
+                ):
+                    max_holding = max(1, int(latest_exit - entry_start))
             except (AttributeError, TypeError, ValueError):
                 max_holding = None
             return cls(
@@ -386,6 +394,22 @@ def validate_trade_record_errors(
         )
         if abs(leg_fees - fees) > 1e-6:
             errors.append("fees_usd: must equal sum of leg fees_usd")
+    entry_fees = _finite_or_none(normalized.get("entry_fees_usd"))
+    exit_fees = _finite_or_none(normalized.get("exit_fees_usd"))
+    if None not in (entry_fees, exit_fees, fees):
+        if abs(float(entry_fees) + float(exit_fees) - float(fees)) > 1e-6:
+            errors.append("fees_usd: must equal entry_fees_usd + exit_fees_usd")
+    slippage = _finite_or_none(normalized.get("slippage_usd"))
+    entry_slippage = _finite_or_none(normalized.get("entry_slippage_usd"))
+    exit_slippage = _finite_or_none(normalized.get("exit_slippage_usd"))
+    if None not in (slippage, entry_slippage, exit_slippage):
+        if abs(float(entry_slippage) + float(exit_slippage) - float(slippage)) > 1e-6:
+            errors.append("slippage_usd: must equal entry + exit slippage")
+    gross = _finite_or_none(normalized.get("gross_pnl_usd"))
+    net = _finite_or_none(normalized.get("realized_net_pnl_usd"))
+    if None not in (gross, net, fees):
+        if abs(float(net) - (float(gross) - float(fees))) > 1e-6:
+            errors.append("realized_net_pnl_usd: must equal gross_pnl_usd - fees_usd")
     if normalized.get("pricing_mode") == "quantlib_theory" and normalized.get("fill_is_theoretical") is not True:
         errors.append("fill_is_theoretical: quantlib_theory must be marked theoretical")
     if normalized.get("strategy") == "S0" and normalized.get("profit_mechanism") != "baseline":
@@ -532,6 +556,12 @@ def build_trade_record(
         raise JournalError(f"invalid portfolio_phase: {portfolio_phase}")
     if contracts < 1:
         raise JournalError("contracts must be >= 1")
+    # Der Kontraktmultiplikator kommt aus den Annahmen der Struktur; der
+    # fruehere Hartcode 100.0 machte Slippage-Quoten bei abweichendem
+    # Multiplikator falsch.
+    multiplier = float(
+        getattr(getattr(structure, "assumptions", None), "multiplier", 100.0)
+    )
     legs_payload: list[dict[str, Any]] = []
     if len(structure.legs) != len(exit_mark.legs):
         raise JournalError("structure and exit mark leg counts differ")
@@ -576,8 +606,8 @@ def build_trade_record(
                         (entry_leg.slippage_usd + exit_leg.slippage_usd)
                         / max(
                             1e-12,
-                            abs(entry_leg.mid) * 100.0 * abs(entry_leg.quantity)
-                            + abs(exit_leg.mid) * 100.0 * abs(exit_leg.quantity),
+                            abs(entry_leg.mid) * multiplier * abs(entry_leg.quantity)
+                            + abs(exit_leg.mid) * multiplier * abs(exit_leg.quantity),
                         )
                     )
                 ),
@@ -591,7 +621,10 @@ def build_trade_record(
     entry_slippage = float(structure.slippage_usd * contracts)
     exit_slippage = float(exit_mark.slippage_usd * contracts)
     slippage_total = entry_slippage + exit_slippage
-    gross_mid = sum(abs(leg["entry_mid"]) * 100.0 * abs(leg["quantity"]) for leg in legs_payload)
+    gross_mid = sum(
+        abs(leg["entry_mid"]) * multiplier * abs(leg["quantity"])
+        for leg in legs_payload
+    )
     entry_value = float(structure.entry_fill_usd * contracts)
     exit_value = float(exit_mark.value_fill_usd * contracts)
     gross_pnl = exit_value - entry_value
