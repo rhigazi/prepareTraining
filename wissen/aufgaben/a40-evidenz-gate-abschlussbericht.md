@@ -7,7 +7,7 @@ phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend"
+aktuell: "PM: wartet auf Abnahme A38 und Abschluss A39 (freigabe: true liegt vor)"
 freigabe: true
 ---
 
