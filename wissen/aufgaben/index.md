@@ -4,13 +4,14 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)](a42-thesis-simulationslauf-reale-daten.md) — **geplant** (Datenbeschaffung über A37-Loader — SEC-Earnings, Yahoo-OHLCV/VIX, DoltHub-EOD, optional Alpaca — nach `artifacts/sources/`; deterministischer `run_thesis_simulation`-Lauf mit `quantlib_theory` und `market_mid`-Gegenprobe; Coverage-/Lückenbericht und OKF-Laufdoku; wartet auf A40, `freigabe` fehlt)
-* [A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These](a40-evidenz-gate-abschlussbericht.md) — **in Umsetzung** (Stichproben-/Power-Gate, Bootstrap/Permutation, Multiple-Testing, Splits + OOT, Urteil je These-Element; Worker-Session aktiv)
+* [A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)](a42-thesis-simulationslauf-reale-daten.md) — **geplant** (Datenbeschaffung über A37-Loader — SEC-Earnings, Yahoo-OHLCV/VIX, DoltHub-EOD, optional Alpaca — nach `artifacts/sources/`; deterministischer `run_thesis_simulation`-Lauf mit `quantlib_theory` und `market_mid`-Gegenprobe; Coverage-/Lückenbericht und OKF-Laufdoku; startbereit: A40 abgeschlossen, `freigabe: true` (Chat 2026-12-21))
 
 # Laufende Aufgaben
 
 
 # Abgeschlossene Aufgaben
+
+* [A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These](a40-evidenz-gate-abschlussbericht.md) — **abgeschlossen** (Abnahme durch Projektleitung 2026-12-21; `thesis_evidence.py`/`thesis_final_report.py`, 15 fokussierte Tests, Gesamtsuite 308 passed; Doku `docs/THESIS_EVIDENCE.md`; F31; Commit `c55b74e`; Fixture-Offline-Lauf weist ehrlich `nicht prüfbar (Datenlage)` aus; reale Daten folgen mit A42)
 
 * [A39: Optionsstruktur-, Journal- & Risikosimulation mit QuantLib (Extremstress < 1 %)](a39-optionsstruktur-journal-risikosimulation.md) — **abgeschlossen** (Abnahme durch Projektleitung 2026-12-21; umgesetzt: QuantLib `1.44.1`, `pricing/quantlib_pricer.py`, `thesis_structures.py`, `thesis_journal.py` mit 50 Pflichtfeldern, `thesis_stress.py` mit `< 1 %`-Cap und Circuit Breaker, `thesis_simulation.py`; 19 fokussierte Tests, Gesamtlauf 293 passed; deterministische Artefakte inkl. 300-DPI-PNGs; Doku `docs/THESIS_SIMULATION.md`; Commits `29309ff`/`58326eb`/`c883c0e`, Master `4b62434`)
 * [A41: Build-vs-Use — Optopsy-PoC & Backtest-Cross-Check für die Options-Simulation](a41-build-vs-use-optopsy-poc.md) — **abgeschlossen** (Abnahme Projektleitung 2026-12-20; isolierter PoC `/tmp/opencode/a41_optopsy`: optopsy 2.4.2 in eigener venv, DoltHub-Stichprobe 1.332 Zeilen, Schema-Adapter, S1/S2-Läufe, Lückenmatrix, Reviewer/Tester PASS; Empfehlung bestätigt: optionale Cross-Check-Engine, kein Projekt-Dependency, keine Codeübernahme; Bericht `build-vs-use-optopsy.md`; Abgleich mit A39 und DoltHub-Provenienz bleiben Folgepunkte)

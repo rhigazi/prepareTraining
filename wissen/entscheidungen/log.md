@@ -10,6 +10,14 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Auswirkung:** `vol_pipeline_standalone/src/vol_pipeline/thesis_evidence.py`, `thesis_final_report.py`, `tests/test_thesis_evidence.py` (15 Tests, Gesamtsuite 308 passed), `docs/THESIS_EVIDENCE.md`, Feature F31; Fixture-Offline-Lauf in `artifacts/thesis/final_*` (gitignored) weist ehrlich `nicht prüfbar (Datenlage)` aus; reale Daten folgen mit A42. Keine Änderungen an Produktionsmodellen/Alt-Runs/Schutzpfaden.
 
+## 2026-12-21: A40 abgenommen, A42 per Chat freigegeben
+
+**Entscheidung:** Die Projektleitung hat A40 („Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These“) am 2026-12-21 per Chat abgenommen („A40 ist fertig“) und im selben Auftrag die nächste Aufgabe **A42** freigegeben („Okay, dann gib mir den prompt für die nächste Aufgabe. A40 ist fertig.“). Der Master hat A40 auf `task_status: abgeschlossen` (Phase 8, `aktuell` geleert) und A42 auf `freigabe: true` gesetzt.
+
+**Begründung:** A40 stand auf `zur Abnahme`; Commit `c55b74e`, 15 fokussierte Tests und der Master-Gesamtlauf mit 308 passed sind grün, Doku/F31/Logs liegen vor, Review/Tester PASS. Die Chat-Nachricht bezieht sich eindeutig auf die einzige nächste Aufgabe A42 (nach A40); sie wird gemäß Entscheidung 2026-12-13 als ausdrückliche Chat-Freigabe dokumentiert. A42 nutzt nur bestehende A37-/A39-Module (kein neuer Build-vs-Use-Bedarf, keine neuen Abhängigkeiten); Vorgänger A40 ist abgeschlossen.
+
+**Auswirkung:** A40 in den abgeschlossenen Aufgaben, F31/`features.md` und Tagesplan Schritt 4 (`erledigt`) aktualisiert. A42 `freigabe: true`, `task_status: geplant`, `aktuell: PM: freigegeben 2026-12-21 per Chat; wartet auf Worker-Start`; Tagesplan Schritt 7 `offen`; Worker-Session `worker-a42` kann durch die Projektleitung gestartet werden. Keine Änderungen an Code, Daten oder `config/thesis_rules.yaml`.
+
 ## 2026-12-21: A42 angelegt — Thesis-Simulationslauf mit realen Daten nach A40
 
 **Entscheidung:** Nach Abschluss von A40 wird ein realer, deterministischer Thesis-Simulationslauf als neue Aufgabe **A42** durchgeführt: Datenbeschaffung ausschließlich über die vorhandenen A37-Loader (SEC EDGAR 8-K Item 2.02, Yahoo-OHLCV + CBOE VIX, DoltHub `post-no-preference/options` EOD, optional Alpaca Indicative nur mit vorhandenen ENV/`.env`-Keys) nach `vol_pipeline_standalone/artifacts/sources/`; danach `run_thesis_simulation` (A39, QuantLib `1.44.1`) mit unveränderten A38-Regeln (`quantlib_theory`, soweit Marktquotes vorliegen auch `market_mid`-Gegenprobe). Ergebnisse/Artefakte bleiben gitignored; Hashes, Coverage/Lücken und Kennzahlen werden in `wissen/projekt/thesis-simulation-lauf.md` dokumentiert.

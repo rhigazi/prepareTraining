@@ -2,12 +2,12 @@
 type: Task
 title: 'A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These'
 description: 'Evidenz-Gate und Abschlussbericht zur Smolinski-These: Stichproben-/Power-Regeln, Bootstrap-/Permutationstests, Multiple-Testing-Korrektur, chronologische Splits plus Out-of-Ticker-Holdout, Stabilität je Ticker/Quartal/Regime und klares Urteil je These-Element (gestützt/widerlegt/nicht prüfbar) inkl. Datenlimitationen.'
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Umsetzung läuft (Evidenz-/Statistikmodul und Abschlussbericht; Session ses_d6950e09fffdZR4HJSFLE4Ryaf)"
+aktuell: ""
 freigabe: true
 ---
 
@@ -95,4 +95,4 @@ Aus den Event-Study- und Simulationsergebnissen (A38/A39) eine belastbare, gegen
   - **Doku:** neu `vol_pipeline_standalone/docs/THESIS_EVIDENCE.md`,
     `README.md`-A40-Abschnitt, Feature [F31](features/f31-evidenz-gate-abschlussbericht.md),
     `wissen/features.md`, `wissen/log.md`, `wissen/entscheidungen/log.md`.
-- _Abnahme durch Projektleitung ausstehend; `documenter`/PM pflegen Status und Ergebnisübernahme._
+- **2026-12-21 — Abnahme (Projektleitung) und Master-Prüfung:** Die Projektleitung hat A40 am 2026-12-21 per Chat als fertig/abgenommen bestätigt („A40 ist fertig“). Master-Gesamtlauf `cd vol_pipeline_standalone && python3 -m pytest -q` → **308 passed**; Commit `c55b74e` gepusht; `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Index, F31/`features.md`, Entscheidungslog und Projekt-Log aktualisiert. Reale Daten folgen mit A42.

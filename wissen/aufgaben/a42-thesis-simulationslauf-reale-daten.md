@@ -7,7 +7,8 @@ phase: 3 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Aufgabe angelegt, Planung/Freigabe ausstehend (wartet auf A40-Abschluss)"
+aktuell: "PM: freigegeben 2026-12-21 per Chat; wartet auf Worker-Start"
+freigabe: true
 ---
 
 # Ziel
@@ -35,7 +36,7 @@ Einen echten, reproduzierbaren Thesis-Simulationslauf auf realen freien Quellen 
 
 - **Vorgänger:** A37, A38, A39 und **A40 abgeschlossen**. Start nach A40-Abschluss (Projektleitungsvorgabe 2026-12-21).
 - **Eigene Session:** `worker-a42`; keine parallelen Schreibzugriffe auf `vol_pipeline_standalone/artifacts/`.
-- **Startbedingung:** `freigabe: true` für A42 (derzeit nicht gesetzt — fail-closed), A40 abgeschlossen, Netzwerkzugang zu SEC/Yahoo/DoltHub (Alpaca optional), QuantLib `1.44.1` installiert.
+- **Startbedingung:** `freigabe: true` für A42 (per Chat am 2026-12-21 erteilt), A40 abgeschlossen (2026-12-21), Netzwerkzugang zu SEC/Yahoo/DoltHub (Alpaca optional), QuantLib `1.44.1` installiert.
 - **Abschluss-Gate:** Lauf-Artefakte + Manifest + OKF-Doku vollständig, Tests grün, Review/Tester PASS, Übergabe an Projektleitung zur Abnahme.
 
 # Arbeitspakete
