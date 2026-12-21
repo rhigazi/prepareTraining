@@ -2,12 +2,12 @@
 type: Task
 title: 'A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)'
 description: 'Realer deterministischer Thesis-Simulationslauf: Datenbeschaffung über die A37-Loader (SEC-EDGAR-8-K-2.02-Earnings, Yahoo-OHLCV + CBOE VIX, DoltHub-EOD-Optionsketten, optional Alpaca Indicative) nach vol_pipeline_standalone/artifacts/sources/ und Ausführung von run_thesis_simulation (A39) mit den eingefrorenen A38-Regeln; Artefakte, Coverage-/Lückenbericht und OKF-Dokumentation ohne Secrets und ohne Redistribution.'
-task_status: zur Abnahme
-phase: 7 Abschluss
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Umsetzung und Doku fertig; Review/Tester und Abnahme durch Projektleitung ausstehend"
+aktuell: ""
 freigabe: true
 ---
 
@@ -96,4 +96,4 @@ Einen echten, reproduzierbaren Thesis-Simulationslauf auf realen freien Quellen 
   - **Regeln/Schutz:** `config/thesis_rules.yaml` byte-identisch (SHA-256 `4b870aaa…af0dc7`), Pre-Registration-Hash `7d8b0ca8…1c8b8389`, `config/data_sources.yaml` SHA-256 `475efe87…cbdc469`; keine Änderungen an `rl_trader/**`, `raw_data/**`, `prepared_data/**`, `runs/**`, `production_models/**`; `artifacts/` gitignored; keine Secrets.
   - **Tests:** Regressionsläufe `tests/test_thesis_data_sources.py` **22 passed**, `tests/test_thesis_event_study.py` **44 passed**, `tests/test_thesis_pricing_journal_stress.py` **21 passed**; neue Vertragsdatei `tests/test_thesis_real_run_contract.py` deckt **T42.1–T42.12** ab (**8 passed**); Gesamtsuite `cd vol_pipeline_standalone && python3 -m pytest -q` **321 passed** (Stand 2026-12-21).
   - **Doku:** neu `wissen/projekt/thesis-simulation-lauf.md` (Quellen-/Input-/Artefakt-Hashes, Konfiguration, Reproduktionskommandos, Coverage-/Lückenmatrix, Kennzahlen getrennt `quantlib_theory`/`market_mid`, Determinismus, Datenlimitationen inkl. EOD statt Intraday, Indicative ≠ OPRA, Proxy ≠ IV, Modellpreis ≠ Fill, DoltHub-Provenienz/keine Redistribution, Bugfix-Transparenz); Feature [F32](/features/f32-thesis-simulationslauf-reale-daten.md), `wissen/features.md`, `wissen/log.md`, `wissen/entscheidungen/log.md`, `wissen/aufgaben/index.md`; `docs/THESIS_DATA_SOURCES.md`/`THESIS_SIMULATION.md` minimal um Bugfix-Hinweise ergänzt.
-  - **Offen:** Review/Tester und Abnahme durch die Projektleitung; **keine Profitabilitätsbehauptung** (beide Läufe netto negativ, kleine Stichproben, kein Live-Trading).
+  - **Abnahme (2026-12-21):** Die Projektleitung hat A42 am 2026-12-21 per Chat abgenommen („A42 ist fertig“). Master-Gesamtlauf `cd vol_pipeline_standalone && python3 -m pytest -q` → **321 passed**; Commit `e46b10b` gepusht; `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabenindex, F32/`features.md`, Entscheidungslog, Projekt-Log und Tagesplan aktualisiert. **Keine Profitabilitätsbehauptung** (beide Läufe netto negativ, kleine Stichproben, kein Live-Trading).

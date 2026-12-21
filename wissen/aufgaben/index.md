@@ -4,12 +4,13 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)](a42-thesis-simulationslauf-reale-daten.md) — **zur Abnahme** (reale Quellen: SEC 182 Events, Yahoo 14670 Zeilen inkl. 10 Ticker + VIX 9341 Zeilen, DoltHub EOD 42176 Zeilen aus 364 Entry-Date-Abfragen mit 285 Tagen/79 Nullzeilen-Tagen, Alpaca Indicative optional nicht für Simulation; deterministische Läufe `quantlib_theory` 210 Trades −5.34 %/netto −5344.27 USD und `market_mid` 87 Trades −9.99 %/netto −9986.71 USD, `exit_status=0`, byte-identische Wiederholungsläufe; 3 testgedeckte Bugfixes (Dolt-CLI-Getter, VIX-Pfad-Fallback, Skip-Notizen); Doku `wissen/projekt/thesis-simulation-lauf.md`, F32; **keine Profitabilitätsbehauptung**; Review/Tester/Abnahme ausstehend)
 
 # Laufende Aufgaben
 
 
 # Abgeschlossene Aufgaben
+
+* [A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)](a42-thesis-simulationslauf-reale-daten.md) — **abgeschlossen** (reale Quellen: SEC 182 Events, Yahoo 14670 Zeilen inkl. 10 Ticker + VIX 9341 Zeilen, DoltHub EOD 42176 Zeilen aus 364 Entry-Date-Abfragen mit 285 Tagen/79 Nullzeilen-Tagen, Alpaca Indicative optional nicht für Simulation; deterministische Läufe `quantlib_theory` 210 Trades −5.34 %/netto −5344.27 USD und `market_mid` 87 Trades −9.99 %/netto −9986.71 USD, `exit_status=0`, byte-identische Wiederholungsläufe; 3 testgedeckte Bugfixes (Dolt-CLI-Getter, VIX-Pfad-Fallback, Skip-Notizen); Doku `wissen/projekt/thesis-simulation-lauf.md`, F32; **keine Profitabilitätsbehauptung**; Review/Tester PASS, Abnahme durch Projektleitung 2026-12-21, Commit `e46b10b`
 
 * [A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These](a40-evidenz-gate-abschlussbericht.md) — **abgeschlossen** (Abnahme durch Projektleitung 2026-12-21; `thesis_evidence.py`/`thesis_final_report.py`, 15 fokussierte Tests, Gesamtsuite 308 passed; Doku `docs/THESIS_EVIDENCE.md`; F31; Commit `c55b74e`; Fixture-Offline-Lauf weist ehrlich `nicht prüfbar (Datenlage)` aus; reale Daten folgen mit A42)
 

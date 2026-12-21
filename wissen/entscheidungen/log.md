@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-21: A42 durch die Projektleitung abgenommen
+
+**Entscheidung:** Die Projektleitung hat A42 („Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)“) am 2026-12-21 per Chat abgenommen („A42 ist fertig“). Die Abnahme gilt auf Basis der dokumentierten Grenzen: reale freie Quellen mit Lücken (DoltHub EOD 79 Nullzeilen-Tage, EOD statt Intraday, Alpaca Indicative kein OPRA, Modellpreise kein Fill, DoltHub nur interne Forschung/keine Redistribution); **keine Profitabilitätsbehauptung** (beide Läufe netto negativ).
+
+**Begründung:** A42 stand auf `task_status: zur Abnahme`; Review und Tester PASS, 8 A42-Vertragstests (T42.1–T42.12) und der Master-Gesamtlauf mit **321 passed** sind grün, Commit `e46b10b` enthält neben Quellen-/Laufdoku/OKF auch die 3 testgedeckten Bugfixes. Determinismus (byte-identische Text-/PNG-Artefakte und Manifest-Hashes je Modus) und Schutzpfaden (keine Änderungen an `rl_trader/**`, `raw_data/**`, `prepared_data/**`, `runs/**`, `production_models/**`, `config/thesis_rules.yaml`; keine Secrets) sind belegt. Die Abnahme durch die Projektleitung erfüllt das Menschen-Recht.
+
+**Auswirkung:** A42 auf `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabenindex (zu den abgeschlossenen Aufgaben), F32/`wissen/features.md`, Projekt-Log und Tagesplan Schritt 7 (`erledigt`) aktualisiert; Commit `e46b10b` und Doku-Commit nach GitHub gepusht. Rohartefakte unter `vol_pipeline_standalone/artifacts/` bleiben gitignored (keine Redistribution). Keine neue offene Aufgabe: Ein Neu-Lauf des A40-Abschlussberichts (`thesis_final_report`) auf den realen A42-Artefakten ist nicht Teil von A42 und wäre eine eigene, von der Projektleitung zu beauftragende Aufgabe.
+
 ## 2026-12-21: A42 reale Quellen, Entry-Date-Quote-Scope, Provenienz und Bugfixes
 
 **Entscheidung:** Der reale Thesis-Simulationslauf A42 wird deterministisch auf den freien A37-Quellen mit unveränderten A38-Regeln und der A39-Engine (QuantLib `1.44.1`) gefahren. DoltHub-EOD-Optionen werden gezielt über den **Entry-Date-Scope** (t0-14 Handelstage und t0 je Event, 364 Ticker-Tag-Paare) abgefragt; fehlende Tagesquotes außerhalb der Entry-Dates führen zu einem dokumentierten `market_mid`-Exit-Fallback auf `quantlib_theory` (Entry strikt Marktquotes). DoltHub bleibt wegen unklarer Lizenz **nur interne Forschung, keine Redistribution**. Alpaca Basic/Indicative wird optional mit vorhandenen ENV/`.env`-Keys als Gegenprobe gelaufen, nicht für die Simulation verwendet. Bei echten Daten gefundene Fehler in A36–A39-Modulen werden minimal und testgedeckt in A42 behoben und im Log ausgewiesen. Beide Läufe sind negativ; es gilt **keine Profitabilitätsbehauptung**.
