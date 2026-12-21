@@ -57,8 +57,9 @@ heraus (Root-`.gitignore`: `vol_pipeline_standalone/artifacts/`).
   `config/thesis_rules.yaml`) sowie Earnings-Events und OHLCV (direkt oder über
   `sources_dir`). Fehlen Events/OHLCV → `SimulationError` (Exit `11`).
 - **`sources_dir` (offline, read-only):** `sec_earnings/earnings_events.csv`,
-  `yahoo/ohlcv.csv`, optional `dolt_options/option_chain.csv` und `cboe_vix/vix.csv`
-  (Loader `thesis_event_study.load_event_study_sources`).
+  `yahoo/ohlcv.csv`, optional `dolt_options/option_chain.csv` und VIX
+  (`cboe_vix/vix.csv` vorrangig, Fallback `yahoo/vix.csv` aus dem A37-Yahoo-Loader;
+  Loader `thesis_event_study.load_event_study_sources`).
 - **`earnings`:** Pflichtspalten `timestamp`, `ticker`, `session` (z. B. `pre_market`).
 - **`ohlcv`:** `ticker`, `timestamp` oder `date`, `open`, `high`, `low`, `close`;
   Zeilen mit `close <= 0` werden verworfen, je `(ticker, date)` gewinnt die letzte Zeile.
@@ -93,15 +94,21 @@ Rückgabe: `out_dir`, `trades`, `candidates`, `blocked_entries`, `summary` (Data
 
 Es gibt genau zwei Modi (`PRICING_MODES`); sie sind strikt getrennt:
 
-- **`market_mid`:** ausschließlich marktliche Quotes (Alpaca Indicative, DoltHub-EOD,
-  Markt-IV-/Options-Snapshots). Die Quote-Quelle wird normalisiert und im Journal als
-  `pricing_source` geführt; `fill_is_theoretical` ist `False`, der Fill wird mit dem
-  konfigurierten Slippage-Aufschlag auf die Mid berechnet. Voraussetzungen: endliche
-  Bid/Ask mit `ask >= bid`; `quantlib_theory`-Quellen werden abgelehnt. Fehlt für einen
-  Kandidaten die Quote, wird er als `skipped` (`market_mid_requires_quotes`) geführt;
-  eine leere Gesamtkette bei `market_mid` bricht mit `SimulationError` (Exit `11`) ab.
+- **`market_mid`:** Der Entry-/Struktur-Fill nutzt ausschließlich marktliche Quotes
+  (Alpaca Indicative, DoltHub-EOD, Markt-IV-/Options-Snapshots). Die Quote-Quelle wird
+  normalisiert und im Journal als `pricing_source` geführt (je Leg `quote_source`);
+  `structure.fill_is_theoretical` ist `False`, der Fill wird mit dem konfigurierten
+  Slippage-Aufschlag auf die Mid berechnet. Voraussetzungen: endliche Bid/Ask mit
+  `ask >= bid`; `quantlib_theory`-Quellen werden abgelehnt. Fehlt für einen Kandidaten
+  die Quote, wird er als `skipped` (`market_mid_requires_quotes`) geführt; eine leere
+  Gesamtkette bei `market_mid` bricht mit `SimulationError` (Exit `11`) ab.
   Für den Exit-Mark wird `market_mid` genutzt, wenn Tagesquotes vorliegen, sonst fällt
-  die Bewertung auf `quantlib_theory` zurück (`exit_pricing_source` im Journal).
+  die Bewertung auf `quantlib_theory` zurück (`exit_pricing_source=quantlib_theory`,
+  `exit_mark.fill_is_theoretical=True`, je Exit-Leg `exit_quote_source`). Das
+  Trade-Journal-Feld `fill_is_theoretical` ist konservativ das OR aus Entry- und
+  Exit-Fill (`structure.fill_is_theoretical or exit_mark.fill_is_theoretical`) und
+  daher bei Exit-Fallback `True`; der Entry-Fill bleibt eine Marktquote. Es gibt keine
+  stille Vermischung — Quellen je Leg und Exit bleiben transparent.
 - **`quantlib_theory` (Default):** QuantLib-Black-Scholes-Merton-Modellpreise aus der
   IV (Median der Tagesquotes, sonst VIX/100, sonst `0.30`). Alle Strukturen werden als
   `quantlib_theory` markiert; `fill_is_theoretical` ist `True`. Modellpreise sind
@@ -140,6 +147,10 @@ Short Straddle/Strangle (S2) sind **nur** mit bestandenem Stress-Gate zulässig;
 `build_structure` ohne `for_stress_test`/`stress_gate` bricht fail-closed mit Exit `20`
 ab, die Simulation ruft `assert_short_structure_allowed` zusätzlich auf und führt
 blockierte Kandidaten als `blocked` (`short_premium_stress_gate`) in `meta.skipped`.
+**A42-Hinweis (Bugfix):** Frühe Skip-/Block-Notizen (u. a. `market_mid_requires_quotes`,
+`short_premium_stress_gate`, `structure_error`) wurden zuvor an falscher Tupelposition
+zurückgegeben und gingen in `skipped`/Report verloren; `_simulate_one` liefert sie jetzt
+korrekt als 3-Tupel (Regressionstests in `tests/test_thesis_pricing_journal_stress.py`).
 
 Die Regel-Config liefert Kosten je Strategie (`commission_per_order_usd`,
 `commission_per_leg_usd`, `slippage_pct_of_mid`; S1/S2-Defaults `0.65`/`0.65`/`0.01`,
@@ -231,14 +242,20 @@ stehen in `ThesisStructure`/`StructureMark`.
 ```bash
 cd /content/prepareTraining/vol_pipeline_standalone
 
-# fokussiert (A39, ohne Netz, synthetische Fixtures in tmp_path)
+# fokussiert (A39, ohne Netz, synthetische Fixtures in tmp_path; Stand A42: 21 passed)
 python -m pytest -q tests/test_thesis_pricing_journal_stress.py
+
+# A42-Vertragstests (T42.1–T42.12; Artefakt-Checks werden ohne artifacts/ sauber übersprungen)
+python -m pytest -q tests/test_thesis_real_run_contract.py
 
 # Gesamtsuite
 python -m pytest -q
 ```
 
-Stand A39 (2026-12-21): **19 passed** fokussiert, **293 passed** gesamt. Abgedeckt sind:
+Stand A39 (2026-12-21): **19 passed** fokussiert, **293 passed** gesamt.
+Stand A42 (2026-12-21): **21 passed** fokussiert (A39 inkl. Regressionstests für die
+Skip-/Block-Notizen), **8 passed** A42-Vertragstests, **321 passed** gesamt; Details zum
+realen Lauf in `wissen/projekt/thesis-simulation-lauf.md`. Abgedeckt sind:
 QuantLib-Version/Fail-closed-Import, Referenzpreis/Put-Call-Parität/Greeks,
 IV-Roundtrip, strikte Pricing-Modus-Trennung, Stress-Gate für Short-Strukturen,
 vollständiger Journal-Vertrag, `iv_time_stop` unabhängig vom P&L, `underlying_stop`,

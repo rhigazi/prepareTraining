@@ -66,6 +66,11 @@ PYTHONPATH=src python -m vol_pipeline.sources.dolt_options_loader \
   `mid=(bid+ask)/2`, `relative_spread=(ask-bid)/mid`.
 - **Befund:** Die Abdeckung ist lückenhaft — einzelne Handelstage liefern 0 Zeilen,
   andere die volle Kette. Zeilenzahl je Tag immer prüfen.
+- **A42-Hinweis (Bugfix):** Die CLI erzeugte zuvor keinen Getter und endete mit Exit
+  `10`; `main()` setzt jetzt `getter=_default_getter_factory(args.timeout)` (Regressionstest
+  in `tests/test_thesis_data_sources.py`). Der reale A42-Lauf fragte nur den
+  Entry-Date-Scope ab (t0-14 Handelstage und t0 je Event) und weist Coverage/Lücken je
+  Ticker/Tag in `coverage_matrix.csv`/`coverage_summary.json` aus.
 
 ## Alpaca-Options-Loader (`alpaca_options_loader`)
 
@@ -99,6 +104,9 @@ PYTHONPATH=src python -m vol_pipeline.sources.yahoo_loader \
 
 - **Pflicht:** `--ticker`, `--start`, `--end`. `--include-vix` lädt zusätzlich die freie
   CBOE-VIX-Tageshistorie (`vix.csv` im gleichen Zielordner, Quelle `yahoo_cboe`).
+- **A42-Hinweis (Bugfix):** `thesis_event_study.load_event_study_sources` liest VIX
+  vorrangig aus `cboe_vix/vix.csv` und fällt sonst auf den A37-Yahoo-Pfad
+  `yahoo/vix.csv` zurück (Regressionstest in `tests/test_thesis_event_study.py`).
 - **Semantik:** Das Chart-Enddatum wird inklusiv gehalten (Yahoo `period2` sonst exklusiv).
   Standard ist unadjustiert (`adjusted=false`); `--adjusted` skaliert O/H/L mit dem Faktor
   `adj_close/close`, setzt `close=adj_close` und lässt `volume` unadjustiert (Rohvolumen).
@@ -216,7 +224,7 @@ PYTHONPATH=src python -m vol_pipeline.sources.thesis_feasibility \
 ```bash
 cd /content/prepareTraining/vol_pipeline_standalone
 python -m pytest -q                                  # gesamte Suite
-python -m pytest -q tests/test_thesis_data_sources.py  # 21 fokussierte A37-Tests
+python -m pytest -q tests/test_thesis_data_sources.py  # 22 fokussierte A37-Tests (Stand A42)
 ```
 
 Alle Tests laufen mit Fixtures/Mocks ohne echte Netzaufrufe

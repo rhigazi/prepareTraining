@@ -2,12 +2,12 @@
 type: Task
 title: 'A42: Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)'
 description: 'Realer deterministischer Thesis-Simulationslauf: Datenbeschaffung über die A37-Loader (SEC-EDGAR-8-K-2.02-Earnings, Yahoo-OHLCV + CBOE VIX, DoltHub-EOD-Optionsketten, optional Alpaca Indicative) nach vol_pipeline_standalone/artifacts/sources/ und Ausführung von run_thesis_simulation (A39) mit den eingefrorenen A38-Regeln; Artefakte, Coverage-/Lückenbericht und OKF-Dokumentation ohne Secrets und ohne Redistribution.'
-task_status: geplant
-phase: 3 Umsetzung
+task_status: zur Abnahme
+phase: 7 Abschluss
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: freigegeben 2026-12-21 per Chat; wartet auf Worker-Start"
+aktuell: "PM: Umsetzung und Doku fertig; Review/Tester und Abnahme durch Projektleitung ausstehend"
 freigabe: true
 ---
 
@@ -83,4 +83,17 @@ Einen echten, reproduzierbaren Thesis-Simulationslauf auf realen freien Quellen 
 
 # Ergebnisse
 
-- _Vom `documenter` zu pflegen._
+- **2026-12-21 — Umsetzung (`coder`):**
+  - **Datenbeschaffung über die A37-Loader (netto, ohne Secrets):**
+    - **SEC EDGAR 8-K Item 2.02:** `artifacts/sources/sec_earnings/earnings_events.csv` mit **182 Events** (8 Ticker, `after_market` 144 / `pre_market` 38, `2021-01-26..2026-11-02`), Datei-SHA-256 `9b87f17c…a93bdb`, Manifest `109c1a20…62ddb9b`; gültiger SEC-User-Agent mit Kontakt gesetzt (kein Secret).
+    - **Yahoo OHLCV + CBOE VIX:** `artifacts/sources/yahoo/ohlcv.csv` mit **14670 Zeilen** (10 Ticker inkl. `SPY, QQQ`, **je 1467 Zeilen**, `2021-01-04..2026-11-04`), `vix.csv` mit **9341 Zeilen** (`1990-01-02..2026-12-18`); Manifest `6465c040…c9e0e8`.
+    - **DoltHub `post-no-preference/options` (EOD):** `artifacts/sources/dolt_options/option_chain.csv` mit **42176 Zeilen** aus **364 gezielten Ticker-Tag-Abfragen** (Entry-Date-Scope: t0-14 Handelstage und t0 für 182 Events) → **285 Tage mit Zeilen, 79 Nullzeilen-Tage**, `missing_raw_files=[]`; 4 ungültige Quotes und 4 negative Spreads, 22 nichtpositive IVs, sonst IV/Delta vollständig; `coverage_matrix.csv`, `coverage_summary.json`, `date_plan.json` erzeugt. Provenienz Community/unklare Lizenz → **nur interne Forschung, keine Redistribution**.
+    - **Alpaca Basic/Indicative (optional, mit vorhandenen ENV/`.env`-Keys):** Contracts 154, Bars 5000, Trades 5000, Snapshots 100 (`feed=indicative`, `2024-03-01..2024-03-15`, `AAPL` Verfall `2024-03-15`), keine Secret-Ausgaben; **nicht für die Simulation verwendet**.
+  - **Bugfixes (minimal, testgedeckt):** (1) `dolt_options_loader.main()` erzeugte keinen Getter → CLI-Exit 10; Fix `getter=_default_getter_factory(args.timeout)` + Regressionstest. (2) `thesis_event_study.load_event_study_sources` las VIX nur aus `cboe_vix/vix.csv`; Fallback auf den A37-Yahoo-Pfad `yahoo/vix.csv` ergänzt (`cboe_vix` bleibt vorrangig). (3) `thesis_simulation._simulate_one` gab frühe Skip-/Block-Notizen an falscher Tupelposition zurück → `skipped`/Report verloren Einträge; Reihenfolge korrigiert und drei 2-Tupel-Frühruckgaben auf 3 Tupel erweitert. Keine Regel-/Engine-Änderung, keine neuen Abhängigkeiten.
+  - **Lauf `quantlib_theory`** (`artifacts/thesis/simulation_quantlib/`, Repro `simulation_quantlib_repro/`): 182 Events, 1057 Kandidaten, **210 Trades**, blocked_entries 847, skipped 1064 (`short_premium_stress_gate` 217, `portfolio_gate` 847); source_mix `quantlib_theory` 210; `exit_status=0`; QuantLib `1.44.1`, Engine `quantlib_black_scholes_merton_analytic`; Portfolio `100000.00 → 94655.73` USD, **−5.34 %**, Max Drawdown **11.13 %**, Win-Rate **40.95 %**, netto −5344.27 USD, fees 2824.90 USD, slippage 2308.51 USD; Splits Explore 185 / Validation 21 / Test 4, Regime 105/105, Exit-Gründe `iv_time_stop` 104, `underlying_stop` 48, `time_exit` 32, `target` 26. Manifest-SHA-256 `c5ba5c34…a0d40b29`.
+  - **Lauf `market_mid`** (`artifacts/thesis/simulation_market_mid/`, Repro `simulation_market_mid_repro/`): 182 Events, 701 Kandidaten, **87 Trades**, blocked_entries 614, skipped 1187 (`market_mid_requires_quotes` 271, `short_premium_stress_gate` 253, `structure_error: no expiry within configured DTE range for S2` 48, `structure_error: quote missing usable IV` 1, `portfolio_gate` 614); source_mix `dolt_options` 87 (Entry strikt Marktquotes, Entry-Legs `quote_source=dolt_options`), Exit-Quellen `quantlib_theory` 87 (`exit_pricing_source=quantlib_theory`, A39-Exit-Fallback, da Tagesquotes außerhalb der Entry-Dates fehlen); Trade-`fill_is_theoretical=true` für alle 87 gemäß OR-Semantik aus Entry- und Exit-Fill (Entry-Fill bleibt Marktquote); `exit_status=0`; Portfolio `100000.00 → 90013.29` USD, **−9.99 %**, Max Drawdown **10.03 %**, Win-Rate **28.74 %**, netto −9986.71 USD, fees 568.10 USD, slippage 4227.84 USD; Splits Explore 81 / Validation 6 / Test 0, Regime 28/59, Exit-Gründe `iv_time_stop` 45, `time_exit` 21, `underlying_stop` 15, `target` 6. Manifest-SHA-256 `df90f2bc…f0b7c3dda`.
+  - **Determinismus:** Für beide Modi erzeugte je ein zweiter Lauf in ein frisches Zielverzeichnis **byte-identische** Textartefakte und PNGs sowie identische Manifest-Hashes (`quantlib_theory` `c5ba5c34…`, `market_mid` `df90f2bc…`).
+  - **Regeln/Schutz:** `config/thesis_rules.yaml` byte-identisch (SHA-256 `4b870aaa…af0dc7`), Pre-Registration-Hash `7d8b0ca8…1c8b8389`, `config/data_sources.yaml` SHA-256 `475efe87…cbdc469`; keine Änderungen an `rl_trader/**`, `raw_data/**`, `prepared_data/**`, `runs/**`, `production_models/**`; `artifacts/` gitignored; keine Secrets.
+  - **Tests:** Regressionsläufe `tests/test_thesis_data_sources.py` **22 passed**, `tests/test_thesis_event_study.py` **44 passed**, `tests/test_thesis_pricing_journal_stress.py` **21 passed**; neue Vertragsdatei `tests/test_thesis_real_run_contract.py` deckt **T42.1–T42.12** ab (**8 passed**); Gesamtsuite `cd vol_pipeline_standalone && python3 -m pytest -q` **321 passed** (Stand 2026-12-21).
+  - **Doku:** neu `wissen/projekt/thesis-simulation-lauf.md` (Quellen-/Input-/Artefakt-Hashes, Konfiguration, Reproduktionskommandos, Coverage-/Lückenmatrix, Kennzahlen getrennt `quantlib_theory`/`market_mid`, Determinismus, Datenlimitationen inkl. EOD statt Intraday, Indicative ≠ OPRA, Proxy ≠ IV, Modellpreis ≠ Fill, DoltHub-Provenienz/keine Redistribution, Bugfix-Transparenz); Feature [F32](/features/f32-thesis-simulationslauf-reale-daten.md), `wissen/features.md`, `wissen/log.md`, `wissen/entscheidungen/log.md`, `wissen/aufgaben/index.md`; `docs/THESIS_DATA_SOURCES.md`/`THESIS_SIMULATION.md` minimal um Bugfix-Hinweise ergänzt.
+  - **Offen:** Review/Tester und Abnahme durch die Projektleitung; **keine Profitabilitätsbehauptung** (beide Läufe netto negativ, kleine Stichproben, kein Live-Trading).

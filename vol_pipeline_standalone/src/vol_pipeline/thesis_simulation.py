@@ -401,10 +401,10 @@ def _simulate_one(
     calendar = _calendar(ohlcv, ticker)
     t0 = _t0_date(event, calendar)
     if t0 is None:
-        return None, None
+        return None, None, None
     split = thesis_rules.split_for_date(t0, rules)
     if split == "outside":
-        return None, None
+        return None, None, None
 
     if strategy == "S1":
         entry_offset = _window_offset(rules, strategy, "entry_window", "start_offset")
@@ -415,7 +415,7 @@ def _simulate_one(
     t0_index = calendar.index(t0)
     entry_index = t0_index + entry_offset
     if entry_index < 0 or entry_index >= len(calendar):
-        return None, None
+        return None, None, None
     entry_date = calendar[entry_index]
     low, high = dte_bounds(rules, strategy, variant=0)
     dte = int(round((low + high) / 2.0))
@@ -441,11 +441,11 @@ def _simulate_one(
     )
     mode = pricing_mode
     if mode == "market_mid" and not has_bid_ask:
-        return None, None, {
+        return None, {
             "trade_id": f"{ticker}|{signal_timestamp}|{strategy}|{structure_type}|{sequence:04d}",
             "action": "skipped",
             "reason": "market_mid_requires_quotes",
-        }
+        }, None
 
     assumptions = MarketAssumptions(valuation_date=entry_date)
     short_gated = structure_type in {"short_straddle", "short_strangle"}
@@ -465,11 +465,11 @@ def _simulate_one(
             for_stress_test=short_gated,
         )
     except Exception as exc:
-        return None, None, {
+        return None, {
             "trade_id": f"{ticker}|{signal_timestamp}|{strategy}|{structure_type}|{sequence:04d}",
             "action": "skipped",
             "reason": f"structure_error: {exc}",
-        }
+        }, None
 
     ticker_events = events[events["ticker"] == ticker]
     event_days = sorted(str(value)[:10] for value in ticker_events["timestamp"].tolist())
@@ -490,22 +490,22 @@ def _simulate_one(
         try:
             thesis_stress.assert_short_structure_allowed(gate)
         except thesis_stress.StressError:
-            return None, None, {
+            return None, {
                 "trade_id": trade_id,
                 "action": "blocked",
                 "reason": "short_premium_stress_gate",
                 "structure_type": structure_type,
                 "strategy": strategy,
-            }
+            }, None
     extreme_loss = float(stress.extreme_loss_per_contract_usd)
     if not math.isfinite(extreme_loss) or extreme_loss <= 0.0:
-        return None, None, {
+        return None, {
             "trade_id": trade_id,
             "action": "blocked",
             "reason": "nonpositive_extreme_loss",
             "structure_type": structure_type,
             "strategy": strategy,
-        }
+        }, None
 
     policy = thesis_journal.ExitPolicy.from_rules(rules, strategy)
     multiplier = float(assumptions.multiplier)
@@ -605,11 +605,11 @@ def _simulate_one(
             break
 
     if exit_mark is None:
-        return None, None, {
+        return None, {
             "trade_id": trade_id,
             "action": "skipped",
             "reason": "no_exit_mark",
-        }
+        }, None
 
     net_per_unit = float(
         exit_mark.value_fill_usd

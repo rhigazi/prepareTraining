@@ -1932,3 +1932,32 @@ def test_event_without_evidence_series_visible_as_missing(
     assert "missing" in report
     assert "AAPL" in report
     assert "nicht historisch prüfbar mit freien Quellen" in report
+
+
+def test_load_event_study_sources_vix_falls_back_to_yahoo(tmp_path: Path) -> None:
+    sources = _make_sources(tmp_path / "case")
+    shutil.move(
+        str(sources / "cboe_vix" / "vix.csv"),
+        str(sources / "yahoo" / "vix.csv"),
+    )
+    loaded = thesis_event_study.load_event_study_sources(sources)
+    vix = loaded["vix"]
+    expected = pd.read_csv(sources / "yahoo" / "vix.csv")
+    assert not vix.empty
+    assert "close" in vix.columns
+    assert len(vix) == len(expected)
+    assert list(vix["close"]) == list(expected["close"])
+
+
+def test_load_event_study_sources_prefers_cboe_vix(tmp_path: Path) -> None:
+    sources = _make_sources(tmp_path / "case")
+    cboe_frame = pd.read_csv(sources / "cboe_vix" / "vix.csv")
+    yahoo_frame = cboe_frame.copy()
+    yahoo_frame["close"] = yahoo_frame["close"] + 5.0
+    yahoo_frame.to_csv(
+        sources / "yahoo" / "vix.csv", index=False, lineterminator="\n"
+    )
+    loaded = thesis_event_study.load_event_study_sources(sources)
+    vix = loaded["vix"]
+    assert not vix.empty
+    assert list(vix["close"]) == list(cboe_frame["close"])

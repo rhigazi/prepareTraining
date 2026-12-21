@@ -2239,13 +2239,22 @@ def load_event_study_sources(sources_dir: Path) -> dict[str, pd.DataFrame]:
         ("close",),
         required=False,
     )
+    vix_label = "cboe_vix/vix.csv"
+    if vix is None:
+        vix_label = "yahoo/vix.csv"
+        vix = _read_csv_source(
+            base / "yahoo" / "vix.csv",
+            vix_label,
+            ("close",),
+            required=False,
+        )
     if vix is None:
         vix = pd.DataFrame(columns=["date", "timestamp", "close"])
     elif not vix.empty and not (
         "date" in vix.columns or "timestamp" in vix.columns
     ):
         raise EventStudyError(
-            11, "missing columns in cboe_vix/vix.csv: date|timestamp"
+            11, f"missing columns in {vix_label}: date|timestamp"
         )
     return {
         "earnings": earnings if earnings is not None else pd.DataFrame(),

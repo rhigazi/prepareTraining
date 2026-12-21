@@ -461,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out_dir,
             tickers=_split_list(args.tickers),
             dates=_split_list(args.dates),
+            getter=_default_getter_factory(args.timeout),
             timeout=args.timeout,
             max_retries=args.max_retries,
             backoff_seconds=args.backoff_seconds,

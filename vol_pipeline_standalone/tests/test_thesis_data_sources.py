@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -271,6 +272,47 @@ def test_dolt_loader_fixture_artifacts_and_manifest(tmp_path: Path) -> None:
     )
     assert csv_path.read_bytes() == (tmp_path / "dolt2" / "option_chain.csv").read_bytes()
     assert manifest_path.read_bytes() == (tmp_path / "dolt2" / "manifest.json").read_bytes()
+
+
+def test_dolt_loader_cli_uses_default_getter_factory_without_network(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    urls: list[str] = []
+    factory_timeouts: list[float] = []
+
+    def fake_factory(timeout: float):
+        factory_timeouts.append(timeout)
+        return _dolt_getter(urls)
+
+    def fail_urlopen(*args, **kwargs):
+        raise AssertionError("network access is not allowed in CLI regression test")
+
+    monkeypatch.setattr(dolt_options_loader, "_default_getter_factory", fake_factory)
+    monkeypatch.setattr(urllib.request, "urlopen", fail_urlopen)
+
+    out_dir = tmp_path / "dolt-cli"
+    exit_code = dolt_options_loader.main(
+        [
+            "--out-dir",
+            str(out_dir),
+            "--tickers",
+            "AAPL",
+            "--dates",
+            "2024-02-16",
+            "--timeout",
+            "7.5",
+        ]
+    )
+
+    assert exit_code == 0
+    assert factory_timeouts == [7.5]
+    assert len(urls) == 1
+    assert "dolthub.com" in urls[0]
+    assert (out_dir / "option_chain.csv").is_file()
+    assert (out_dir / "manifest.json").is_file()
+    manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["source"] == "dolt_options"
+    assert manifest["artifacts"][0]["path"] == "option_chain.csv"
 
 
 def test_dolt_client_retry_backoff_and_timeout_configuration() -> None:

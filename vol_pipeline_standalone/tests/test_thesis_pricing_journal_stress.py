@@ -525,3 +525,83 @@ def test_simulation_rejects_market_mid_without_quotes(tmp_path: Path) -> None:
             pricing_mode="market_mid",
             core_root=PROJECT_ROOT,
         )
+
+
+def test_simulation_market_mid_skips_candidates_without_entry_quotes(
+    tmp_path: Path,
+) -> None:
+    days = _calendar()
+    quotes = pd.DataFrame(
+        [
+            {
+                "ticker": "MSFT",
+                "date": days[0],
+                "expiry": "2025-03-01",
+                "option_type": "call",
+                "strike": 100.0,
+                "bid": 1.0,
+                "ask": 1.2,
+                "iv": 0.20,
+                "source": "dolt_options",
+            }
+        ]
+    )
+    result = sim.run_thesis_simulation(
+        out_dir=tmp_path / "market_mid_skip",
+        run_date="2026-12-21",
+        rules=_rules(),
+        earnings=_events(days),
+        ohlcv=_ohlcv(days),
+        quotes=quotes,
+        vix=_vix(days),
+        pricing_mode="market_mid",
+        initial_capital_usd=100_000.0,
+        core_root=PROJECT_ROOT,
+    )
+    assert result["trades"] == 0
+    meta = json.loads((tmp_path / "market_mid_skip" / sim.META_JSON).read_text())
+    skipped = meta["skipped"]
+    assert skipped
+    assert all(entry["action"] == "skipped" for entry in skipped)
+    assert all(entry["reason"] == "market_mid_requires_quotes" for entry in skipped)
+    assert all(entry["trade_id"] for entry in skipped)
+    assert meta["counts"]["skipped"] == len(skipped)
+    report = (tmp_path / "market_mid_skip" / sim.REPORT_MD).read_text()
+    assert "market_mid_requires_quotes" in report
+    for entry in skipped:
+        assert entry["trade_id"] in report
+
+
+def test_simulation_event_after_calendar_does_not_break_unpacking(
+    tmp_path: Path,
+) -> None:
+    days = _calendar()
+    events = pd.DataFrame(
+        [
+            {
+                "timestamp": "2030-01-02T14:30:00Z",
+                "ticker": "NVDA",
+                "direction": 0,
+                "event_type": "earnings_8k",
+                "confidence": 1.0,
+                "session": "pre_market",
+            }
+        ]
+    )
+    result = sim.run_thesis_simulation(
+        out_dir=tmp_path / "event_nach_kalender",
+        run_date="2026-12-21",
+        rules=_rules(),
+        earnings=events,
+        ohlcv=_ohlcv(days),
+        quotes=pd.DataFrame(),
+        vix=_vix(days),
+        pricing_mode="quantlib_theory",
+        initial_capital_usd=100_000.0,
+        core_root=PROJECT_ROOT,
+    )
+    assert result["trades"] == 0
+    meta = json.loads((tmp_path / "event_nach_kalender" / sim.META_JSON).read_text())
+    assert meta["counts"]["candidates"] == 0
+    assert meta["counts"]["skipped"] == 0
+    assert meta["skipped"] == []
