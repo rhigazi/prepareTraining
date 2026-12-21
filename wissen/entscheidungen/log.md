@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-21: A40 Evidenz-Gate — Standardannahmen zu Stichprobe, Signifikanz und Urteilen
+
+**Entscheidung:** Für das A40-Evidenz-Gate gelten dokumentierte Standardannahmen: Mindeststichprobe **>=100 Earnings-Events gesamt** und **>=30 Trades je Strategie und Split** (unterschritten → `nicht prüfbar (Datenlage)`, kein Bestehen auf kleiner Stichprobe). Primäre Bestätigungsstichprobe ist `validation`+`test` **ohne OOT-Holdout** (`AAPL, AMZN` separat); `explore` ist reines Tuning und geht nie in ein Urteil ein; Tuning auf `test`/OOT ist fail-closed verboten. Statistik: Bootstrap-95%-CI, zweiseitiger Vorzeichen-/Permutationstest, Holm-Korrektur über alle getesteten Hypothesen mit `alpha=0.05`, fester Seed `20261221`. Positiver Befund nur aus einem Ticker/Quartal → `widerlegt` (`single_ticker_bias`, „nicht robust“). Element 1 mit ausschließlich `proxy_not_iv` → `nicht prüfbar (Datenlage)` mit „nicht historisch prüfbar mit freien Quellen“. Keine Promotion-Empfehlung ohne ausdrückliche menschliche Freigabe.
+
+**Begründung:** Die Vorgaben der Aufgabe nennen Mindeststichprobe, Bootstrap/Permutation, Multiple-Testing-Korrektur, Stabilität und die Trennung von Evidenz und Vermutung, überlassen die exakten Schwellen aber dem Plan. Die Werte schließen Zufallstreffer/Overfitting aus, halten Split- und OOT-Grenzen ein und sind deterministisch reproduzierbar; die Urteilslogik bleibt transparent (`reason_code`, Konfidenz, Datenbasis, Limitationen) und unterscheidet Evidenz von Vermutung.
+
+**Auswirkung:** `vol_pipeline_standalone/src/vol_pipeline/thesis_evidence.py`, `thesis_final_report.py`, `tests/test_thesis_evidence.py` (15 Tests, Gesamtsuite 308 passed), `docs/THESIS_EVIDENCE.md`, Feature F31; Fixture-Offline-Lauf in `artifacts/thesis/final_*` (gitignored) weist ehrlich `nicht prüfbar (Datenlage)` aus; reale Daten folgen mit A42. Keine Änderungen an Produktionsmodellen/Alt-Runs/Schutzpfaden.
+
 ## 2026-12-21: A42 angelegt — Thesis-Simulationslauf mit realen Daten nach A40
 
 **Entscheidung:** Nach Abschluss von A40 wird ein realer, deterministischer Thesis-Simulationslauf als neue Aufgabe **A42** durchgeführt: Datenbeschaffung ausschließlich über die vorhandenen A37-Loader (SEC EDGAR 8-K Item 2.02, Yahoo-OHLCV + CBOE VIX, DoltHub `post-no-preference/options` EOD, optional Alpaca Indicative nur mit vorhandenen ENV/`.env`-Keys) nach `vol_pipeline_standalone/artifacts/sources/`; danach `run_thesis_simulation` (A39, QuantLib `1.44.1`) mit unveränderten A38-Regeln (`quantlib_theory`, soweit Marktquotes vorliegen auch `market_mid`-Gegenprobe). Ergebnisse/Artefakte bleiben gitignored; Hashes, Coverage/Lücken und Kennzahlen werden in `wissen/projekt/thesis-simulation-lauf.md` dokumentiert.

@@ -479,3 +479,26 @@ A39 die Thesis-Linie in `vol_pipeline_standalone`:
   Theorie ≠ Fill), Journal-/Exit-Vertrag, Stress-/Sizing-Regeln und Determinismus.
 - **Tests:** `cd vol_pipeline_standalone && python -m pytest -q tests/test_thesis_pricing_journal_stress.py`
   (19 Tests) bzw. `python -m pytest -q` (293 Tests, Stand 2026-12-21).
+
+## A40 — Evidenz-Gate, Statistik & Abschlussbericht
+
+Ergänzend zur A39-Simulation liefert A40 die abschließende Evidenzprüfung der
+Smolinski-These:
+
+- **Module:** `thesis_evidence.py` (kostenbereinigte Kennzahlen, Bootstrap-95%-CI,
+  Vorzeichen-/Permutationstest, Holm-/BH-Korrektur, Stichproben-Gate mit mindestens
+  100 Earnings-Events und 30 Trades je Strategie/Split, Stabilitätsmatrix je
+  Ticker/Quartal/Regime, Single-Ticker-Bias, strikte Explore-/Bestätigungs-/OOT-Trennung)
+  und `thesis_final_report.py` (`run_thesis_final_report(...)` und CLI
+  `python -m vol_pipeline.thesis_final_report`; Urteile `gestützt` / `widerlegt` /
+  `nicht prüfbar (Datenlage)` je These-Element 1–4 und Strategie S1/S2).
+- **Artefakte (gitignored):** `final_report.md`, `final_summary.csv`,
+  `final_manifest.json` und fünf 300-DPI-PNGs (`final_equity.png`,
+  `final_drawdown.png`, `final_exit_reasons.png`, `final_iv_proxy_curves.png`,
+  `final_coverage.png`); feste Seeds, zwei Läufe sind byte-identisch. Keine Promotion-
+  Empfehlung ohne menschliche Freigabe; keine Änderung an Produktionsmodellen/Alt-Runs.
+- **Doku:** [docs/THESIS_EVIDENCE.md](docs/THESIS_EVIDENCE.md) — Aufrufbeispiel,
+  Statistik-/Urteilsregeln, Stichproben-Gate, Split-/OOT-Schutz, Datenlimitationen und
+  Artefaktvertrag.
+- **Tests:** `cd vol_pipeline_standalone && python -m pytest -q tests/test_thesis_evidence.py`
+  (15 Tests) bzw. `python -m pytest -q` (308 Tests, Stand 2026-12-21).

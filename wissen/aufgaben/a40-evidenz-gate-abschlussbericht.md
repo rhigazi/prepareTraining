@@ -62,4 +62,37 @@ Aus den Event-Study- und Simulationsergebnissen (A38/A39) eine belastbare, gegen
 
 # Ergebnisse
 
-- _Vom `documenter` zu pflegen._
+- **2026-12-21 — Umsetzung (`coder`):**
+  - `vol_pipeline_standalone/src/vol_pipeline/thesis_evidence.py`: Kennzahlen
+    (Mean/Median, Trefferquote, Payoff-Ratio, Max Drawdown, KO-/Stop-Raten,
+    Gebühren-/Slippage-Anteile), Bootstrap-95%-CI, Vorzeichen-/Permutationstest,
+    Holm-/BH-Korrektur, Stichproben-Gate (>=100 Earnings-Events, >=30 Trades je
+    Strategie/Split), Stabilitätsmatrix je Ticker/Quartal/Regime,
+    Single-Ticker-/Episode-Bias, Normalisierung mit Split-/OOT-Schutz
+    (`explore`/`validation`/`test`, OOT `AAPL, AMZN` getrennt, Tuning auf Test/OOT
+    fail-closed verboten), feste Seeds.
+  - `vol_pipeline_standalone/src/vol_pipeline/thesis_final_report.py`: Urteilslogik
+    je These-Element 1–4 und Strategie S1/S2 (`gestützt` / `widerlegt` /
+    `nicht prüfbar (Datenlage)` mit Begründung, `reason_code`, Konfidenz, Datenbasis,
+    Stichprobe, Split, Kosten, Datenlimitation, Quellen); `proxy_not_iv`-only für
+    Element 1 → `nicht prüfbar (Datenlage)` mit „nicht historisch prüfbar mit freien
+    Quellen“; keine Promotion-Empfehlung; CLI mit Exit-Codes `0,1,10,11,12` und
+    geschütztem Ziel-Guard; Artefakte `final_report.md`, `final_summary.csv`,
+    `final_manifest.json`, fünf 300-DPI-PNGs (Equity/Netto, Drawdown, Exit-Gründe,
+    IV-/Proxy-Kurven, Coverage); Manifest mit SHA-256, Pre-Registration-Hash,
+    Eingabe-Hashes und geschützten Pfaden.
+  - **Tests:** `tests/test_thesis_evidence.py` mit **15 Tests** (Bootstrap/CI,
+    Permutation, Multiple-Testing, Stichproben-Gate, Split-/OOT-Schutz,
+    Urteilsfixtures gestützt/widerlegt/unzureichend/Single-Ticker-Bias, Proxy-only,
+    Stress-Cap-Breach, Byte-Identität, 300 DPI, CLI) grün; Gesamtsuite
+    `python -m pytest -q` **308 passed** (Stand 2026-12-21); keine Änderungen an
+    `rl_trader/**`, `raw_data/**`, `prepared_data/**`, `runs/**`,
+    `production_models/**`.
+  - **Artefakte (gitignored):** Offline-Fixture-Lauf A38/A39 → A40 erzeugt
+    `vol_pipeline_standalone/artifacts/thesis/final_*`; wegen kleiner Fixture-
+    Stichprobe ehrlich alle Urteile `nicht prüfbar (Datenlage)` (Sample-Gate
+    `4 < 100` Events / `<30` Trades je Split). Reale Daten folgen mit A42.
+  - **Doku:** neu `vol_pipeline_standalone/docs/THESIS_EVIDENCE.md`,
+    `README.md`-A40-Abschnitt, Feature [F31](features/f31-evidenz-gate-abschlussbericht.md),
+    `wissen/features.md`, `wissen/log.md`, `wissen/entscheidungen/log.md`.
+- _Abnahme durch Projektleitung ausstehend; `documenter`/PM pflegen Status und Ergebnisübernahme._
