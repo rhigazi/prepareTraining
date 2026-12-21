@@ -9,6 +9,7 @@ dependencies = [
     "PyYAML",
     "jsonschema",
     "matplotlib",
+    "QuantLib==1.44.1",
 ]
 
 [project.optional-dependencies]

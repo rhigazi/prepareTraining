@@ -28,6 +28,7 @@ ALLOWED_THIRD_PARTY = {
     "yaml",
     "jsonschema",
     "matplotlib",
+    "QuantLib",
     "pytest",
 }
 ALLOWED_OWN = {"vol_pipeline"}
@@ -227,10 +228,24 @@ def test_pyproject_pythonpath_and_dependencies() -> None:
         for dep in values
     ]
 
-    allowed = {"pandas", "numpy", "pyyaml", "jsonschema", "matplotlib", "pytest"}
+    allowed = {
+        "pandas",
+        "numpy",
+        "pyyaml",
+        "jsonschema",
+        "matplotlib",
+        "quantlib",
+        "pytest",
+    }
     for dep in dependencies + optional_dependencies:
         name = re.split(r"[<>=!~\[;\s]", dep.strip(), maxsplit=1)[0].lower()
         assert name in allowed, f"unerlaubte Abhängigkeit: {dep}"
+    quantlib_deps = [
+        dep.strip()
+        for dep in dependencies
+        if re.split(r"[<>=!~\[;\s]", dep.strip(), maxsplit=1)[0].lower() == "quantlib"
+    ]
+    assert quantlib_deps == ["QuantLib==1.44.1"]
 
     assert project.get("version") in (None, __version__)
     if "version" not in project:
