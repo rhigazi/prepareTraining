@@ -2,12 +2,12 @@
 type: Task
 title: 'A40: Evidenz-Gate, Statistik & Abschlussbericht zur Smolinski-These'
 description: 'Evidenz-Gate und Abschlussbericht zur Smolinski-These: Stichproben-/Power-Regeln, Bootstrap-/Permutationstests, Multiple-Testing-Korrektur, chronologische Splits plus Out-of-Ticker-Holdout, Stabilität je Ticker/Quartal/Regime und klares Urteil je These-Element (gestützt/widerlegt/nicht prüfbar) inkl. Datenlimitationen.'
-task_status: geplant
-phase: 3 Umsetzung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: Abnahme A38 erteilt 2026-12-21; wartet auf Abschluss A39 (freigabe: true liegt vor)"
+aktuell: "coder: Umsetzung läuft (Evidenz-/Statistikmodul und Abschlussbericht; Session ses_d6950e09fffdZR4HJSFLE4Ryaf)"
 freigabe: true
 ---
 
