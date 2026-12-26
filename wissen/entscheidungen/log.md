@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-26: Schlanker, risikobasierter Projekt-Workflow (Regeln 1–8)
+
+**Entscheidung:** Die Projektleitung hat am 2026-12-26 den Workflow auf Durchsatz statt Pflicht-Zeremonie umgestellt: (1) Risikostufen klein/mittel/groß-risikant statt 5er-Subagenten-Kette; eine Arbeitssession erledigt kleine/mittlere Aufgaben end-to-end, Subagenten nur bei Bedarf, für Parallelität oder unabhängige Prüfung. (2) Planungstiefe nach Aufgabentyp: granularer TDD-Plan nur für große/riskante Aufgaben und Produktionscode, Experimente leichtgewichtig. (3) Build-vs-Use nur bei neuer externer Abhängigkeit oder größerem Eigenbau; der Master darf zeitboxed (ca. 10 Min.) selbst recherchieren. (4) Ein Freigabe-Gate: `freigabe: true` in der Aufgabe; Wellen sind nur ein optionaler Sammelschalter. (5) Status/`aktuell` nur bei Annahme, Start, Blockade und Abschluss; OKF gebündelt am Aufgabenende; Postfach nach Subagenten nur bei paralleler Arbeit. (6) Master-Statusprüfung ereignisbasiert bzw. alle 10–15 Minuten statt alle 2 Minuten. (7) Commits gebündelt: ein Abschluss-Commit je Aufgabe, ein Abnahme-Commit; Zwischenstände nur zur Sicherung. (8) Tagesplan nur bei mehreren parallelen Sessions/Aufgaben; bei Einzelstrang genügt die Aufgabenliste. Der Master darf kleine, risikolose Änderungen selbst umsetzen.
+
+**Begründung:** Die bisherige Pflicht-Kette planner→coder→reviewer→tester→documenter plus Mikro-Statuspflege, Doppel-Freigabe und 2-Minuten-Polling kostete bei 42 Aufgaben/236 Commits und überwiegend sequenziellen Läufen mehr Koordinations- als Fachzeit; Subagenten auf demselben Modell brachten bei kleinen Aufgaben wenig unabhängigen Prüfwert. Tests, Freigabe-Recht, Git-Sicherung und OKF-Pflege bleiben erhalten.
+
+**Auswirkung:** Root-`AGENTS.md`, `docs/agents/aufgaben-lebenszyklus.md`, `build-vs-use.md`, `tagesstart-sessions.md`, `okf-pflege.md` sowie `.opencode/agents/{planner,coder,reviewer,tester,documenter}.md` angepasst. Keine Code-/Tool-Änderungen.
+
 ## 2026-12-21: A42 durch die Projektleitung abgenommen
 
 **Entscheidung:** Die Projektleitung hat A42 („Thesis-Simulationslauf mit realen Daten (A37-Quellen, A38-Regeln, A39-Simulation)“) am 2026-12-21 per Chat abgenommen („A42 ist fertig“). Die Abnahme gilt auf Basis der dokumentierten Grenzen: reale freie Quellen mit Lücken (DoltHub EOD 79 Nullzeilen-Tage, EOD statt Intraday, Alpaca Indicative kein OPRA, Modellpreise kein Fill, DoltHub nur interne Forschung/keine Redistribution); **keine Profitabilitätsbehauptung** (beide Läufe netto negativ).

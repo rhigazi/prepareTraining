@@ -1,3 +1,8 @@
+## 2026-12-26: Regelwerk auf risikobasierten, schlanken Workflow umgestellt
+
+- **Änderung:** Pflicht-Stafette über fünf Subagenten durch Risikostufen (klein/mittel/groß-riskant) ersetzt; eine Arbeitssession erledigt kleine/mittlere Aufgaben end-to-end. Planungstiefe nach Aufgabentyp, Build-vs-Use nur bei neuer Abhängigkeit/größerem Eigenbau, ein Freigabe-Gate (Welle optional), Status/OKF gebündelt, Master-Prüfung ereignisbasiert bzw. 10–15 Min., gebündelte Commits, Tagesplan nur bei Parallelität. Master darf kleine risikolose Änderungen selbst umsetzen.
+- **Belege:** Entscheidungslog 2026-12-26; angepasste Dateien `AGENTS.md`, `docs/agents/aufgaben-lebenszyklus.md`, `docs/agents/build-vs-use.md`, `docs/agents/tagesstart-sessions.md`, `docs/agents/okf-pflege.md`, `.opencode/agents/*.md`.
+
 ## 2026-12-21: A42 abgeschlossen — realer Thesis-Simulationslauf mit freien Quellen
 
 - **Abnahme:** Die Projektleitung hat A42 am 2026-12-21 per Chat als fertig/abgenommen bestätigt („A42 ist fertig“). Master-Gesamtlauf `cd vol_pipeline_standalone && python3 -m pytest -q` → **321 passed**; Commit `e46b10b` gepusht; `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Aufgabenindex (zu den abgeschlossenen Aufgaben verschoben), F32/`wissen/features.md`, Entscheidungslog und Tagesplan Schritt 7 (`erledigt`) aktualisiert.

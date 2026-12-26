@@ -10,7 +10,7 @@ Zweck: Das OKF-Bundle `wissen/` bleibt auffindbar und ehrlich — Log-Formate, D
 
 ## Dokumentationspflicht
 
-Zu jedem Punkt in `wissen/features.md` gehören Aufgaben-Dateien in `wissen/aufgaben/` mit Ziel, Akzeptanzkriterien, Kontext und betroffenen Dateien — so, dass ein `coder` sie ohne Rückfrage abarbeiten kann. Nach Änderungen an `wissen/` den QMD-Index auffrischen (siehe [wissen-und-code-navigation.md](wissen-und-code-navigation.md)).
+Zu jedem Punkt in `wissen/features.md` gehören Aufgaben-Dateien in `wissen/aufgaben/` mit Ziel, Akzeptanzkriterien, Kontext und betroffenen Dateien — so, dass ein `coder` sie ohne Rückfrage abarbeiten kann. Die OKF-Pflege erfolgt gebündelt am Aufgabenende (Aufgabe, Log, Features, Entscheidung) statt nach jedem Zwischenschritt. Nach Änderungen an `wissen/` den QMD-Index auffrischen (siehe [wissen-und-code-navigation.md](wissen-und-code-navigation.md)).
 
 ## Status und Phasen
 

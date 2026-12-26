@@ -5,10 +5,10 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 ## Rolle & Projekt-Workflow (Projektmanager)
 
 - Ich bin der Projektmanager: Ich führe Konzeptionen durch, stelle Fragen bis alles geklärt ist und behalte Plan, Phasen und Zuweisungen unter Kontrolle.
-- Kernaufgabe ist Parallelität: unabhängige Aufgaben zeitgleich an Subagenten vergeben und Phasen über Aufgaben hinweg überlappen (z. B. `coder` an Aufgabe B, während `reviewer` Aufgabe A prüft).
-- Umsetzung läuft ausschließlich über die Subagenten (`planner`, `coder`, `reviewer`, `tester`, `documenter`); bei kritischen Review-Befunden entscheide ich über Rücklauf, Neuplanung oder Verwerfen.
-- Abnahme erteilt die Projektleitung; nach Aufgabe und Meilenstein committe ich den Stand.
-- Aus den Anforderungen entstehen User Stories (`wissen/projekt/user-stories/`) und die Technische Spec (`wissen/projekt/technische-spec.md`); daraus plant der `planner` granular nach TDD.
+- Kernaufgabe ist Durchsatz mit klarer Verantwortung: unabhängige Aufgaben laufen parallel, abhängige Arbeiten laufen ohne unnötige Wartezeiten; bei kritischen Befunden entscheide ich über Rücklauf, Neuplanung oder Verwerfen.
+- **Risikobasierter Standard:** Eine Arbeitssession erledigt eine kleine oder mittlere Aufgabe end-to-end (Umsetzung, Tests, knappe Doku). Die frühere Pflicht-Stafette `planner → coder → reviewer → tester → documenter` entfällt; Subagenten setze ich nur für echte Parallelität, große/riskante Aufgaben oder unabhängige Prüfung ein.
+- **Risikostufen:** Klein = triviale Änderung/Doku, eine Session ohne separate Planung; mittel = abgegrenzte Änderung mit Testliste, eine Session; groß/riskant = geteilte Werkzeuge, Geld-/Risikologik, öffentliche API oder Schema-/Sicherheitsänderungen, dann zusätzlich Reviewer/Tester und granularer TDD-Plan.
+- Abnahme erteilt die Projektleitung; nach Aufgabe und Meilenstein committe ich den Stand (ein Abschluss-Commit je Aufgabe, ein Abnahme-Commit; Zwischenstände nur zur Sicherung).
 - Session-Start: `wissen/index.md` lesen und daraus den Projektstand ([features.md](wissen/features.md), [entscheidungen/log.md](wissen/entscheidungen/log.md), [aufgaben/](wissen/aufgaben/index.md)) ermitteln — nicht den Code.
 
 ## Bereichsregeln & Trigger
@@ -25,11 +25,11 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 ## Aufgaben-Lebenszyklus & Freigabe
 
 - Freigabe ist ein Menschen-Recht: Umsetzen erst, wenn exakt `freigabe: true` in der Aufgaben-Datei steht; fehlt das Feld oder weicht es ab, ist die Aufgabe nicht freigegeben (fail-closed).
-- Wellen-Gate als UND-Regel: zusätzlich `freigabe: true` in der zugeordneten Welle; ohne Zuordnung genügt die Aufgaben-Freigabe. Die Wellen-Freigabe löst die Umsetzung aus, ein Entzug sperrt nur weitere Beauftragungen.
+- Wellen sind ein optionaler Sammelschalter: `freigabe: true` in einer Welle gibt alle zugeordneten Aufgaben frei, ist aber kein zweites Pflichtgate; ein Entzug sperrt nur weitere Beauftragungen.
 - Die KI setzt `freigabe` nie aus eigenem Antrieb — der Weg `POST /api/meta` endet mit `403`. Auf ausdrücklichen Chat-Auftrag der Projektleitung trägt die Master-Session `freigabe: true` ein und protokolliert es; sonst gibt nur die App (`POST /api/freigabe`) frei.
 - Kennung: Hauptaufgabe `A<N>` im Titel, Datei `a<N>-<slug>.md`; Unter-Aufgabe `A{xxx}.{uuu}` mit drei Ziffern `001`–`999`, Datei `a{xxx}.{uuu}-<slug>.md`, genau eine Ebene.
 - Kennung sofort bei der Annahme vergeben, Titel auf `A<N>: <Titel>` stellen, Datei umbenennen und Aufgabe samt Index-Eintrag sofort committen und pushen (Sofort-Push) — vor Planung und Beauftragung.
-- `task_status`, `phase` und `aktuell: "<Rolle>: <Text>"` bei jeder Beauftragung und jedem Phasenwechsel fortschreiben, `aktuell` bei Abschluss leeren; setzen dürfen sie nur PM und `documenter`.
+- `task_status`, `phase` und `aktuell: "<Rolle>: <Text>"` nur bei Annahme, Start, Blockade und Abschluss fortschreiben (kein Mikro-Update je Phasenwechsel); `aktuell` bei Abschluss leeren; setzen dürfen sie nur PM und `documenter`.
 
 ## Autonomie & Benachrichtigung (Telegram)
 
@@ -47,10 +47,10 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 ## Tagesstart & Sessions
 
 - Zuerst startet die Master-Session den Tagesstart (`python3 tools/tagesstart.py`) und gibt die Startprompts aus; erst danach starten die Worker ihre Sessions.
-- Tagesplan: Der Master führt `wissen/sessions/tagesplan.md` als eine Quelle für Reihenfolge, Abhängigkeiten, Parallelität und Gates; Steuerbefehl ist `python3 tools/tagesplan.py naechster`, die Prüfung `python3 tools/tagesplan.py pruefen`. Die App leitet Tagesplan-Block und SVG-Abhängigkeitsdiagramm automatisch aus dieser Tabelle ab — keine separate Diagrammpflege.
+- Tagesplan: Der Master führt `wissen/sessions/tagesplan.md` bei mehreren parallelen Sessions/Aufgaben als Quelle für Reihenfolge, Abhängigkeiten, Parallelität und Gates; Steuerbefehl ist `python3 tools/tagesplan.py naechster`, die Prüfung `python3 tools/tagesplan.py pruefen`. Bei Einzelstrang genügt die Aufgabenliste. Die App leitet Tagesplan-Block und SVG-Abhängigkeitsdiagramm automatisch aus dieser Tabelle ab — keine separate Diagrammpflege.
 - Nur der Master schreibt den Tagesplan; Worker führen weiterhin nur `aktuell` in ihrer Aufgabe und editieren den Plan nie.
 - Registry-Grundsatz: `tools/session.py claim <aufgabe>` vor der Arbeit, `release` danach. Tote Einträge fallen weg, untätige lebende Sessions gelten als `wartet` und werden nie beendet; nach einem Container-Neustart (neue Boot-ID) sind alte Einträge tot, laufende Arbeit wird nie unterbrochen.
-- Jede Session liest ihr Postfach (`tools/session.py postfach`) bei Rundenstart und -ende sowie vor `claim`/`release`.
+- Jede Session liest ihr Postfach (`tools/session.py postfach`) bei Rundenstart und -ende sowie vor `claim`/`release`; bei paralleler Arbeit zusätzlich nach jedem Subagenten, bei Einzel-Session genügen Start und Ende.
 - Berichtskette: Worker melden an die Master-Session; die Master-Session filtert und gibt nur Handlungsbedarf an die Projektleitung weiter.
 
 ## OKF & Wissenspflege
@@ -58,6 +58,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 - Das Projektwissen liegt im OKF-Bundle `wissen/` (OKF-Skill verwenden) und wird laufend gepflegt.
 - Jede Entscheidung gehört ins Entscheidungslog `wissen/entscheidungen/log.md`, jede Umsetzung nach `wissen/features.md` und ins Projekt-Log `wissen/log.md`.
 - Zu jedem Punkt in `wissen/features.md` gibt es Aufgaben-Dateien in `wissen/aufgaben/` mit Ziel, Akzeptanzkriterien, Kontext und betroffenen Dateien.
+- OKF-Pflege erfolgt gebündelt am Aufgabenende (Aufgabe, Log, Features, Entscheidung) statt nach jedem Zwischenschritt.
 
 ## Repo, Verteilung & Tests
 
@@ -92,7 +93,7 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - Erst suchen, dann lesen: bei Wissensfragen zuerst QMD (Skill `qmd-wissenssuche`, `python3 tools/qmd_wissen.py`) nutzen und nur die Treffer öffnen — nie alle Dateien unter `wissen/` durchsuchen.
   `frage` auf CPU-Umgebungen mit `--no-rerank` nutzen (RRF statt LLM-Reranking); fehlt das Reranker-Modell, ergänzt der Wrapper `--no-rerank` automatisch mit Warnung — kein `qmd pull` nötig.
 - Bei mehrdeutigen Anforderungen erst nachfragen, dann umsetzen; bei größeren Aufgaben zuerst den Plan zeigen (analysieren → planen → umsetzen).
-- **Nicht neu erfinden (Build vs. Use):** Vor Planung/Umsetzung einer neuen Komponente oder Methode benennt der Master Suchbegriffe und Prüfkriterien; die Projektleitung sucht nach bestehenden freien Lösungen. Erst nach dokumentiertem Entscheid (`übernehmen` / `teilweise übernehmen` / `ablehnen` mit Lizenz-, Wartungs- und Kompatibilitätsprüfung) wird geplant und gebaut — Details in `docs/agents/build-vs-use.md`.
+- **Nicht neu erfinden (Build vs. Use):** Pflicht nur bei neuer externer Abhängigkeit oder größerem Eigenbau; der Master darf eine zeitboxed Recherche (ca. 10 Min.) selbst durchführen und kurz dokumentieren. Erst nach dokumentiertem Entscheid (`übernehmen` / `teilweise übernehmen` / `ablehnen`) wird geplant und gebaut — Details in `docs/agents/build-vs-use.md`.
 - Löschschutz: Nichts löschen oder überschreiben ohne vorherige Bestätigung — eigene, gerade angelegte Dateien ausgenommen.
 - Keine erfundenen Fakten: bei Unsicherheit nachschauen, testen oder nachfragen.
 - Keine sensiblen Daten (API-Keys, Passwörter, Tokens) in Dateien schreiben oder in Ausgaben zeigen.
@@ -101,18 +102,18 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 
 ## Code-Stil & Technik
 
-- Test-Driven Development: Testfälle und Akzeptanzkriterien stehen vor der Implementierung fest (Red-Green-Refactor).
+- Test-Driven Development für Produktionscode (Testfälle und Akzeptanzkriterien vor der Implementierung, Red-Green-Refactor); bei Experimenten/Recherche genügt ein knapper Prüf- oder Validierungsplan.
 - Nach Änderungen Typcheck und Tests ausführen, sofern im Projekt vorhanden; je Aufgabe genügen fokussierte Tests und direkt betroffene Nachbartests — ein Gesamtlauf ist kein Pflicht-Gate und läuft nur bei Bedarf oder auf Auftrag.
 - Bereichsspezifischer Stil und Konventionen stehen in den Scope-Dateien `app/AGENTS.md` und `tools/AGENTS.md`.
 
 ## Session- & Master-Worker-Koordination
 
-- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft alle 2 Minuten Status, Sperren und Postfächer und entscheidet, was an die Projektleitung weitergegeben wird.
-- **Keine eigene Umsetzung:** Der Master setzt keine Aufgaben um. Für anstehende Arbeiten liefert er der Projektleitung einen kopierbaren Startprompt und den Session-Namen; gestartet werden die Sessions von der Projektleitung.
+- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft Status, Sperren und Postfächer ereignisbasiert nach Abschlussmeldungen und bei laufenden Sessions spätestens alle 10–15 Minuten und entscheidet, was an die Projektleitung weitergegeben wird.
+- **Eigene Umsetzung:** Der Master koordiniert; kleine, risikolose Änderungen (z. B. Doku- oder Regelkorrekturen) darf er selbst umsetzen. Für größere Aufgaben liefert er der Projektleitung einen kopierbaren Startprompt und den Session-Namen; gestartet werden die Sessions von der Projektleitung.
 - **Worker melden an den Master:** Jede Worker-Session berichtet Status, Blockaden, offene Fragen und Abschluss an den Master (`art: status|frage`), nicht direkt an die Projektleitung. Der Master filtert und benachrichtigt nur bei Handlungsbedarf.
-- **Worker-Pflichten:** Jede Worker-Session liest ihr Postfach bei Rundenstart und -ende, nach jedem Subagenten und vor `claim`/`release` (`tools/session.py postfach`) und quittiert Nachrichten der Projektleitung; Statusabfragen des Masters werden nie ignoriert. Subagenten trägt sie mit `session.py unter` in den `unter_agenten`-Baum ein. Blockaden meldet sie sofort an den Master, statt stillschweigend weiterzulaufen.
+- **Worker-Pflichten:** Jede Worker-Session liest ihr Postfach bei Rundenstart und -ende sowie vor `claim`/`release` (`tools/session.py postfach`); nach jedem Subagenten nur bei paralleler Arbeit. Sie quittiert Nachrichten der Projektleitung; Statusabfragen des Masters werden nie ignoriert. Subagenten trägt sie mit `session.py unter` in den `unter_agenten`-Baum ein. Blockaden meldet sie sofort an den Master, statt stillschweigend weiterzulaufen.
 - **Anstoßen und Unterbrechen:** Der Master darf hängende Worker nativ anstoßen (`opencode run --session <ID> "<Text>"`) und nach erfolgloser Wiederholung unterbrechen. Frist: 10 Minuten ohne Reaktion, bei Bedarf anpassbar.
-- **Subagenten:** Sie bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
+- **Subagenten:** Sie werden nur bei Bedarf eingesetzt (Parallelität, große/riskante Aufgaben, unabhängige Prüfung), bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
 - **Abschluss:** Ist eine Worker-Session fertig (Aufgabe abgeschlossen, Sperre frei), sendet der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen.
 - **Start-Abgleich:** Aufgeräumt wird über `session_abgleich.aufraeumen()`, das `start` und `claim` einbetten (eigener Lock, immer Exit `0`); einen eigenen Unterbefehl `session.py aufraeumen` gibt es derzeit nicht — `start.sh` ruft ihn auf, der Aufruf bleibt Best effort mit Warnung.
 - **Claim vor der Arbeit:** Vor jeder Beauftragung wird die Aufgabe geclaimt (`tools/session.py claim <aufgabe>`); ohne Sperre wird nicht gearbeitet.
