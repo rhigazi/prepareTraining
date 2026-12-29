@@ -2,13 +2,13 @@
 type: Task
 title: 'A43: RHCharting-Modellpaket v1 für den Turning-Point-Indikator (Adapter, Manifest, Smoke-Test)'
 description: 'Turning-Point-Bundle baseline_opt als selbstbeschreibendes RHCharting-Modellpaket nach dem Schnittstellenvertrag v1 verpacken: model.json, JSON-Adapter (--request/--response), gepinnte Runtime, Referenz-Smoke-Test und Abnahme der Checkliste.'
-task_status: offen
-phase: 1 Konzeption
+task_status: läuft
+phase: 2 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: ""
-freigabe: false
+aktuell: "coder: Umsetzung RHCharting-Modellpaket v1"
+freigabe: true
 ---
 
 # Ziel
@@ -33,6 +33,7 @@ Das bestehende Turning-Point-Modell (`baseline_opt`, Gewinner aus dem Eval_3ways
 - **Training/Referenzmetriken** aus dem Gewinnerlauf: `baseline_opt`/`base_07`, Val-F1 0.411, Test-F1 0.412, OOT-F1 0.441 (AAPL), Threshold 0.5, Cooldown 5; Timeframes 5m/15m/1h, Splits aus dem chronologischen Lauf.
 - **Smoke-Test:** `smoke_request.json` ist ein gültiger Request mit ≥ `warmup_bars + 50` Bars (realistische Daten, möglichst mit mindestens einem Nicht-Neutral-Signal); `smoke_expected.json` ist die exakt dazu erzeugte Response; der Adapter reproduziert sie innerhalb der Toleranzen (Wahrscheinlichkeit 1e-4, Wert 1e-6, Signale exakt).
 - **README** nennt Training, Daten, Timeframes, bekannte Grenzen und Lizenz.
+- **Upload-Kompatibilität (Abschnitt 11 des Vertrags):** das ZIP-Archiv ist per `POST /api/models/import` (rohes ZIP, ≤ 256 MB) einreichbar – genau eine `model.json` an der Wurzel oder in genau einem Top-Level-Ordner, keine absoluten oder `..`-Pfade, keine ZIP-Bomben-Struktur, keine `__pycache__`/`.venv`-Altlasten. Der Adapter ist mehrfach für beliebige Chart-Dataset-Bars aufrufbar (nicht an einen Lauf gebunden) und respektiert `params` aus dem Chart-Dialog.
 - **Abnahme-Checkliste** aus Abschnitt 9 des Vertrags vollständig erfüllt; keine Secrets, keine absoluten Pfade, kein `__pycache__`/`.venv` im ZIP.
 
 # Testfälle (TDD)
@@ -50,7 +51,8 @@ Das bestehende Turning-Point-Modell (`baseline_opt`, Gewinner aus dem Eval_3ways
 
 # Kontext
 
-- Vertrag: [docs/rhcharting-model-package-v1.md](../../docs/rhcharting-model-package-v1.md) (691 Zeilen, Schnittstellenvertrag RHCharting Model Package v1).
+- Vertrag: [docs/rhcharting-model-package-v1.md](../../docs/rhcharting-model-package-v1.md) (Schnittstellenvertrag RHCharting Model Package v1 inkl. Abschnitt 11 „Integration in RHCharting").
+- RHCharting-seitiger Ablauf (Abschnitt 11, vom Erzeuger nicht zu implementieren): Upload als rohes ZIP mit Staging-/Prüfansicht, Installation erst auf Klick nach `.rhcharting/models/<id>/` mit isolierter `.venv` und Smoke-Test (Status `bereit`/`fehler`/`deinstalliert`), Anwendung im Chart mit Parameterdialog (`threshold`, `cooldown_bars`) und Darstellung gemäß `outputs`/`pane`/`style`, Bewerten und Entfernen; CLI/API-Pendant (`tools/modelctl.py`, `/api/models/...`).
 - Gewinner-Artefakte: `runs/eval_3ways/baseline_opt/best/` (`turning_point_mlp.pt`, `feature_scaler.joblib`, `metrics.json`, `README.md`); gebündelte Fassung `production_models_new/baseline_opt/active/` (Checkpoint, Scaler, `model_config.json`).
 - Referenz-Inference: `predict_production.py`, `production_common.py`; Feature-Pipeline `annotate_extremes.py` (16 `feat_*`, ATR-normiert), gemeinsame Basis `prepareTraining.py`, Modellklasse `train_turning_points.py` (`TurningPointMLP`, `suppress_signal_clusters`), Hilfsmodule `extremes_tool.py`, `fib_features.py`.
 - Eingabedaten des Laufs: 33 CSVs (11 Ticker × 5Min/15Min/1Hour) aus `raw_data/`, OOT-Ticker AAPL.

@@ -689,3 +689,62 @@ Adapter erfordern eine neue `version` (SemVer).
 - Modell-Updates: gleiche `id`, neue `version`, neue Artefakt-Hashes, neuer Smoke-Test.
 - Entfernen eines Modells erfolgt ausschließlich über RHCharting (Paket + `.venv` +
   abhängige Caches/Ergebnisse); der Erzeuger muss dafür nichts bereitstellen.
+
+---
+
+## 11. Integration in RHCharting (Upload, Dialog, Ablauf)
+
+Dieser Abschnitt beschreibt die RHCharting-seitige Aufnahme des Pakets. Der Modell-Erzeuger
+muss nichts davon implementieren, aber das Paket muss zu diesem Ablauf passen.
+
+### 11.1 Upload
+
+- Header-Button **„Modelle"** öffnet einen Dialog im bestehenden `data-dialog`-Stil.
+- Upload per Datei-Auswahl (`accept=".zip"`) und Drag-&-Drop-Zone; beide nutzen denselben
+  Endpunkt.
+- Transport: **rohes ZIP** als Request-Body (`Content-Type: application/zip`), kein
+  Base64-Wrapping in JSON.
+- Serverseitig: Größenlimit (Default 256 MB), Magic-Bytes-Prüfung, Entpacken in ein
+  Temp-Verzeichnis, Schutz vor absoluten Pfaden/`..`-Pfaden/ZIP-Bomben, dann Manifest- und
+  Hash-Validierung. Eine ungültige ZIP wird mit klarer Meldung abgelehnt.
+- Der Upload installiert noch nichts. Er liefert eine **Prüfansicht** (Staging) mit
+  Modell-Metadaten, Abhängigkeiten, Systempaketen, Warnungen (z. B. bereits installierte
+  ID/Version) und der Aktion **„Installieren & testen"** bzw. **„Abbrechen"**.
+
+### 11.2 Installation und Smoke-Test
+
+- Erst auf ausdrücklichen Klick wird das Paket nach `.rhcharting/models/<id>/` übernommen.
+- RHCharting erstellt eine isolierte `.venv`, installiert `runtime.requirements` und führt
+  den Smoke-Test (`verification.smoke_request` vs. `smoke_expected`) aus.
+- Installation und Smoke-Test laufen asynchron (Job/Statusabfrage bzw. SSE); der Dialog
+  zeigt Fortschritt und bei Fehlern das Log.
+- Status eines Modells: `bereit`, `fehler` (mit Grund/Log), `deinstalliert`. Nur `bereit`
+  kann im Chart angewendet oder bewertet werden.
+- Nach Erfolg: Aktionen **„Im Chart anwenden"**, **„Bewerten"**, **„Details"**,
+  **„Entfernen"**.
+
+### 11.3 Anwendung im Chart
+
+- Die Modellwahl erfolgt pro Dataset/Chart-Zustand, nicht global fest verdrahtet.
+- „Im Chart anwenden" fragt Parameter ab (z. B. `threshold`, `cooldown_bars`) und ruft den
+  Adapter für die Bars des aktiven Datasets auf.
+- Die Ausgaben werden gemäß `outputs`/`pane`/`style` als Chart-Indikatoren dargestellt
+  (z. B. Wahrscheinlichkeiten als separates Pane, Signal als Histogramm, optional
+  Overlay/Marker). Zusätzlich werden Kennzahlen-Karten aus der Bewertung angezeigt.
+- Mehrere Modelle können parallel installiert und auf demselben Dataset verglichen werden.
+
+### 11.4 Entfernen
+
+- „Entfernen" erfordert Bestätigung und löscht Paketordner, `.venv`, zugehörige Caches und
+  optional die erzeugten Ergebnis-/Dataset-Dateien. Der Vorgang ist im Dialog sichtbar.
+
+### 11.5 CLI-/API-Pendant
+
+Dieselben Schritte sind über CLI und HTTP verfügbar (für Tests/Automatisierung):
+
+- `python3 tools/modelctl.py add <zip>` / `list` / `validate <zip>` / `install <id>` /
+  `remove <id>` / `run <id> --dataset <dataset>` / `evaluate <id> --dataset <dataset>`
+- HTTP: `GET /api/models`, `POST /api/models/import` (rohes ZIP, Staging),
+  `POST /api/models/install/<stagedId>`, `GET /api/models/jobs/<jobId>`,
+  `POST /api/models/<id>/run`, `POST /api/models/<id>/evaluate`,
+  `DELETE /api/models/<id>` (mit Bestätigung).
