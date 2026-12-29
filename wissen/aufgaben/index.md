@@ -4,6 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
+* [A43: RHCharting-Modellpaket v1 für den Turning-Point-Indikator (Adapter, Manifest, Smoke-Test)](a43-rhcharting-modellpaket-v1.md) — **offen** (Schnittstellenvertrag `docs/rhcharting-model-package-v1.md`; Bundle `baseline_opt`/`base_07`; JSON-Adapter mit `--request`/`--response`, gepinnte Runtime, Referenz-Smoke-Test; Umsetzung erst nach Freigabe der Projektleitung)
 
 # Laufende Aufgaben
 
