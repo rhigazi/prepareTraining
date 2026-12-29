@@ -230,9 +230,50 @@ def infer_array(raw, cfg, model, scaler, threshold=None, cooldown=None):
     }
 
 
+ZONE_HALF_WIDTH = 6
+
+
+def bars_since_signal(pred):
+    """Bars since the last non-neutral signal (NaN before the first one)."""
+    out = np.full(len(pred), np.nan)
+    last = None
+    for i, p in enumerate(pred):
+        if p != 0:
+            last = i
+        if last is not None:
+            out[i] = i - last
+    return out
+
+
+def zone_bounds(pred, n, half_width=ZONE_HALF_WIDTH):
+    """Merge +/-half_width windows around signals into zones.
+
+    Returns per-bar zone start, zone end and zone id (NaN outside zones).
+    """
+    zone_start = np.full(n, np.nan)
+    zone_end = np.full(n, np.nan)
+    zone_id = np.full(n, np.nan)
+    merged = []
+    for i in np.flatnonzero(pred != 0):
+        s, e = max(0, int(i) - half_width), min(n - 1, int(i) + half_width)
+        if merged and s <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], e)
+        else:
+            merged.append([s, e])
+    for zid, (s, e) in enumerate(merged, start=1):
+        zone_start[s:e + 1] = s
+        zone_end[s:e + 1] = e
+        zone_id[s:e + 1] = zid
+    return zone_start, zone_end, zone_id
+
+
 def prediction_frame(res, cfg, source_file="", profile_label=""):
     df = res["df"]
     ticker, timeframe = pt.parse_ticker_timeframe(source_file) if source_file else ("", "")
+    probs = res["probs"]
+    confidence = probs.max(axis=1)
+    regime = np.array([CLASS_MAP[int(i)] for i in np.argmax(probs, axis=1)], dtype=int)
+    zone_start, zone_end, zone_id = zone_bounds(res["filt"], len(df))
     out = pd.DataFrame({
         "source_file": [os.path.basename(source_file)] * len(df) if source_file else [""] * len(df),
         "meta_t": df["t"].values,
@@ -251,6 +292,12 @@ def prediction_frame(res, cfg, source_file="", profile_label=""):
         "model_profile": [profile_label or cfg.get("profile", "")] * len(df),
         "threshold": [res["threshold"]] * len(df),
         "cooldown_bars": [res["cooldown"]] * len(df),
+        "confidence": confidence,
+        "regime": regime,
+        "bars_since_signal": bars_since_signal(res["filt"]),
+        "zone_id": zone_id,
+        "zone_start": zone_start,
+        "zone_end": zone_end,
     })
     return out
 

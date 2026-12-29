@@ -1,0 +1,259 @@
+{
+  "schema_version": "1.0",
+  "bundle_version": "1.0.0",
+  "profile": "ml4t",
+  "strand": "ml4t_opt",
+  "run_id": "ml4t_04",
+  "display_name": "ml4t_opt / ml4t_04",
+  "description": "Stationary ML4T feature strand (ml4t_tol2) - default active profile",
+  "created_at": "2026-12-29T08:13:01+00:00",
+  "source": {
+    "eval_dir": "runs/eval_3ways/ml4t_opt/best",
+    "run_dir": "runs/eval_3ways/ml4t_opt/ml4t_04",
+    "training_run_log": "runs/eval_3ways/ml4t_opt/ml4t_04/training_run.log",
+    "experiments_summary": "runs/eval_3ways/ml4t_opt/experiments_summary.csv",
+    "command_file": "runs/eval_3ways/ml4t_opt/ml4t_04/command.txt",
+    "source_model_mtime": "2026-12-29T08:04:44+00:00"
+  },
+  "data": {
+    "variant": "ml4t_tol2",
+    "input_dir": "runs/eval_3ways/_data/ml4t_tol2",
+    "feature_pipeline_key": "ml4t",
+    "feature_pipeline": "ml4t_features.compute_features (stationary/normalised features)",
+    "feature_list": [
+      "feat_rsi",
+      "feat_rsi_diff",
+      "feat_stoch_k",
+      "feat_stoch_d",
+      "feat_stoch_diff",
+      "feat_stoch_k_diff",
+      "feat_adx",
+      "feat_adx_diff",
+      "feat_bb_pct_b",
+      "feat_bb_bw",
+      "feat_bb_bw_diff",
+      "feat_bb_dist_mid",
+      "feat_mfi",
+      "feat_mfi_diff",
+      "feat_ret1",
+      "feat_ret5",
+      "feat_vol20",
+      "feat_vol_ratio"
+    ],
+    "feature_count": 18,
+    "prepare_script": "ml4t_features.compute_features + SMA labels, tol=2",
+    "prepare_args": {
+      "sma_fast": 38,
+      "sma_slow": 80,
+      "future_window": 6
+    },
+    "label_rule": {
+      "type": "sma_cross_segment_extreme",
+      "sma_fast": 38,
+      "sma_slow": 80,
+      "segment_definition": "Contiguous segments between sign changes of (SMA38-SMA80). Bull segment -> argmax(high) labeled -1; bear segment -> argmin(low) labeled +1.",
+      "future_horizon_bars": 6,
+      "label_max_move_atr": "ATR(14)-normalized move to the segment extreme / future window",
+      "tolerance_bars": 2,
+      "tolerance_expansion": "Original segment labels expanded into neutral bars within +/-2 bars. Expansion uses a snapshot of the original labels, so no forward cascade.",
+      "notes": "ML4T stationary features with SMA(38/80) segment labels (ml4t_tol2)."
+    }
+  },
+  "architecture": {
+    "type": "TurningPointMLP",
+    "input_dim": 18,
+    "hidden_dims": [
+      96,
+      48
+    ],
+    "dropout": 0.4,
+    "num_classes": 3,
+    "activation": "SiLU",
+    "normalization": "BatchNorm1d",
+    "output": "softmax over [Extrem-Hoch(-1), Neutral(0), Extrem-Tief(+1)]"
+  },
+  "training": {
+    "seed": 42,
+    "epochs": 18,
+    "epochs_run": 13,
+    "batch_size": 64,
+    "learning_rate": 0.0007,
+    "weight_decay": 0.0005,
+    "dropout": 0.4,
+    "hidden_dims": [
+      96,
+      48
+    ],
+    "patience": 10,
+    "class_weight_power": 0.6,
+    "class_weights": [
+      4.003324271866247,
+      0.5389309517299463,
+      4.003324271866247
+    ],
+    "class_counts_train": [
+      1225.0,
+      34643.0,
+      1225.0
+    ],
+    "label_smoothing": 0.05,
+    "use_move_atr_weighting": true,
+    "train_frac": 0.7,
+    "val_frac": 0.15,
+    "purge_minutes": 0.0,
+    "out_of_tickers": [
+      "AAPL"
+    ]
+  },
+  "post_processing": {
+    "threshold": 0.5,
+    "confidence_filter": 0.5,
+    "cooldown_bars": 8,
+    "nms": "suppress_signal_clusters: keep strongest signal per class, enforce cooldown bars",
+    "threshold_search_range": [
+      0.5,
+      0.65,
+      0.05
+    ]
+  },
+  "class_mapping": {
+    "0": -1,
+    "1": 0,
+    "2": 1
+  },
+  "reference_metrics": {
+    "selection_score": 0.3751406511986426,
+    "val_f1": 0.117,
+    "test_f1": 0.114,
+    "oot_f1": 0.137,
+    "threshold": 0.5,
+    "hit_rate_bull": 0.6420323325635104,
+    "hit_rate_bear": 0.6666666666666666,
+    "hit_avg": 0.6543494996150885,
+    "hits_bull": 278,
+    "misses_bull": 155,
+    "hits_bear": 278,
+    "misses_bear": 139,
+    "signals": 3098,
+    "extra_signals": 2529,
+    "extra_rate": 0.816333118140736,
+    "event_precision": 0.18022690437601296,
+    "event_recall": 0.6541176470588236,
+    "event_f1": 0.2825921219822109,
+    "atr_quality": 0.4499960244741928,
+    "mean_atr_dist": 1.2222418546218734
+  },
+  "gate": {
+    "val_f1_abs_drop": 0.02,
+    "val_f1_rel_drop": 0.1,
+    "oot_f1_abs_drop": 0.02,
+    "oot_f1_rel_drop": 0.1,
+    "hit_avg_abs_drop": 0.05,
+    "event_precision_abs_drop": 0.03,
+    "extra_rate_abs_increase": 0.05,
+    "min_signals": 50
+  },
+  "training_data": {
+    "prepared_rows": 64300,
+    "splits": {
+      "train": {
+        "rows": 37093,
+        "start": "2025-11-10 19:00:00+00:00",
+        "end": "2026-12-01 13:20:00+00:00",
+        "labels": {
+          "-1": 1225,
+          "0": 34643,
+          "1": 1225
+        }
+      },
+      "val": {
+        "rows": 10606,
+        "start": "2026-12-01 13:25:00+00:00",
+        "end": "2026-12-14 14:45:00+00:00",
+        "labels": {
+          "-1": 362,
+          "0": 9946,
+          "1": 298
+        }
+      },
+      "test": {
+        "rows": 10679,
+        "start": "2026-12-14 14:50:00+00:00",
+        "end": "2026-12-28 20:40:00+00:00",
+        "labels": {
+          "-1": 344,
+          "0": 10004,
+          "1": 331
+        }
+      },
+      "oot": {
+        "rows": 5922,
+        "start": "2026-01-07 20:00:00+00:00",
+        "end": "2026-12-28 20:25:00+00:00",
+        "labels": {
+          "-1": 189,
+          "0": 5551,
+          "1": 182
+        }
+      }
+    },
+    "features_seen_in_log": [
+      "feat_rsi",
+      "feat_rsi_diff",
+      "feat_stoch_k",
+      "feat_stoch_d",
+      "feat_stoch_diff",
+      "feat_stoch_k_diff",
+      "feat_adx",
+      "feat_adx_diff",
+      "feat_bb_pct_b",
+      "feat_bb_bw",
+      "feat_bb_bw_diff",
+      "feat_bb_dist_mid",
+      "feat_mfi",
+      "feat_mfi_diff",
+      "feat_ret1",
+      "feat_ret5",
+      "feat_vol20",
+      "feat_vol_ratio"
+    ]
+  },
+  "inference": {
+    "entrypoint": "predict_production.py",
+    "output_columns": [
+      "source_file",
+      "meta_t",
+      "meta_ticker",
+      "meta_timeframe",
+      "meta_open",
+      "meta_high",
+      "meta_low",
+      "meta_close",
+      "prob_-1",
+      "prob_0",
+      "prob_1",
+      "raw_pred",
+      "filtered_pred",
+      "valid_features",
+      "model_profile",
+      "threshold",
+      "cooldown_bars"
+    ],
+    "raw_pred": "threshold applied with cooldown_bars=1",
+    "filtered_pred": "threshold + configured cooldown (NMS)"
+  },
+  "lifecycle": {
+    "state": "active",
+    "promoted_at": "2026-12-29T08:13:01+00:00",
+    "parent_version": null,
+    "promotion_reason": "initial production freeze from eval winner"
+  },
+  "artifacts": {
+    "model_file": "turning_point_mlp.pt",
+    "scaler_file": "feature_scaler.joblib",
+    "model_sha256": "6b704495be9daa0c369602f7507ec95c54d97fccb1a6f2466de2054ec6d645c4",
+    "scaler_sha256": "315cae33a0f02c9ed3de9d11d187bd0fb3cf38377d4ea8f802a5df846e152326",
+    "model_bytes": 35279,
+    "scaler_bytes": 1047
+  }
+}
