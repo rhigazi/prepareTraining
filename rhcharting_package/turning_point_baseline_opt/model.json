@@ -1,0 +1,267 @@
+{
+  "schema": "rhcharting.model",
+  "schema_version": 1,
+  "id": "turning_point_baseline_opt",
+  "name": "Turning Point Baseline (MLP)",
+  "version": "1.0.0",
+  "provider": "prepareTraining",
+  "created_at": "2026-12-29T09:00:00Z",
+  "description": "MLP-Turning-Point-Indikator (baseline_opt/base_07), 16 ATR-normierte Features, Schwelle 0.50, Cooldown 5 Bars; 5m/15m/1h.",
+  "task": "turning_point",
+  "runtime": {
+    "kind": "python",
+    "python": "3.13",
+    "requirements": "runtime/requirements.txt",
+    "entrypoint": "runtime/adapter.py",
+    "timeout_s": 180
+  },
+  "inputs": {
+    "columns": [
+      "t",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+    ],
+    "optional_columns": [
+      "vw"
+    ],
+    "warmup_bars": 79,
+    "min_bars": 100,
+    "timeframes": [
+      "5m",
+      "15m",
+      "1h"
+    ],
+    "notes": "t ist Unix-Millisekunden (UTC), Bars aufsteigend/ohne Duplikate. Fehlt vw (oder ist null), wird Close als VWAP verwendet. Alle 16 Features werden im Adapter ausschließlich kausal aus OHLCV berechnet."
+  },
+  "outputs": [
+    {
+      "key": "prob_high",
+      "label": "P(Hoch)",
+      "kind": "probability",
+      "semantic": "high_probability",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "prob_neutral",
+      "label": "P(Neutral)",
+      "kind": "probability",
+      "semantic": "neutral_probability",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "prob_low",
+      "label": "P(Tief)",
+      "kind": "probability",
+      "semantic": "low_probability",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "signal",
+      "label": "Signal",
+      "kind": "signal",
+      "semantic": "signal",
+      "values": [
+        -1,
+        0,
+        1
+      ],
+      "nullable": false,
+      "pane": "separate",
+      "style": "histogram"
+    },
+    {
+      "key": "raw_signal",
+      "label": "Rohsignal",
+      "kind": "signal",
+      "semantic": "raw_signal",
+      "values": [
+        -1,
+        0,
+        1
+      ],
+      "nullable": false,
+      "pane": "separate",
+      "style": "histogram"
+    },
+    {
+      "key": "confidence",
+      "label": "Konfidenz",
+      "kind": "value",
+      "semantic": "confidence",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "valid_features",
+      "label": "Features gültig",
+      "kind": "boolean",
+      "semantic": "valid",
+      "nullable": false,
+      "pane": "separate",
+      "style": "line"
+    }
+  ],
+  "evaluation": {
+    "type": "turning_point",
+    "label_rule": {
+      "type": "swing_high_low",
+      "window_left": 6,
+      "window_right": 6,
+      "min_move_atr": 1.5,
+      "atr_period": 14,
+      "future_horizon_bars": 6,
+      "conflict_resolution": "larger ATR counter-move wins; tie -> neutral"
+    },
+    "threshold": 0.5,
+    "cooldown_bars": 5,
+    "parameters": {
+      "threshold": {
+        "min": 0.4,
+        "max": 0.7,
+        "step": 0.05
+      },
+      "cooldown_bars": {
+        "min": 1,
+        "max": 20
+      }
+    }
+  },
+  "training": {
+    "symbols": [
+      "AAPL",
+      "AMZN",
+      "DIA",
+      "GOOG",
+      "JNJ",
+      "JPM",
+      "MSFT",
+      "NVDA",
+      "SPCX",
+      "V",
+      "WMT"
+    ],
+    "timeframes": [
+      "5m",
+      "15m",
+      "1h"
+    ],
+    "rows": 62353,
+    "splits": {
+      "train": {
+        "rows": 35918,
+        "start": "2025-11-21T15:00:00Z",
+        "end": "2026-12-01T17:35:00Z",
+        "labels": {
+          "-1": 1643,
+          "0": 32583,
+          "1": 1692
+        }
+      },
+      "val": {
+        "rows": 10369,
+        "start": "2026-12-01T17:40:00Z",
+        "end": "2026-12-14T16:55:00Z",
+        "labels": {
+          "-1": 495,
+          "0": 9439,
+          "1": 435
+        }
+      },
+      "test": {
+        "rows": 10321,
+        "start": "2026-12-14T17:00:00Z",
+        "end": "2026-12-28T20:40:00Z",
+        "labels": {
+          "-1": 449,
+          "0": 9405,
+          "1": 467
+        }
+      },
+      "oot": {
+        "symbols": [
+          "AAPL"
+        ],
+        "rows": 5745,
+        "start": "2026-01-20T18:00:00Z",
+        "end": "2026-12-28T20:25:00Z",
+        "labels": {
+          "-1": 278,
+          "0": 5207,
+          "1": 260
+        }
+      }
+    }
+  },
+  "reference_metrics": {
+    "val_f1": 0.411,
+    "test_f1": 0.412,
+    "oot_f1": 0.441,
+    "threshold": 0.5,
+    "cooldown_bars": 5,
+    "hit_avg": 0.8474033706060555,
+    "extra_rate": 0.910337439742903,
+    "signals": 9335,
+    "notes": "Referenzlauf base_07 (baseline_opt) mit Threshold 0.50 / Cooldown 5."
+  },
+  "verification": {
+    "smoke_request": "reference/smoke_request.json",
+    "smoke_expected": "reference/smoke_expected.json",
+    "tolerance": {
+      "probability_abs": 0.0001,
+      "value_abs": 1e-06,
+      "signal_exact": true
+    }
+  },
+  "artifacts": [
+    {
+      "path": "artifacts/turning_point_mlp.pt",
+      "role": "checkpoint",
+      "sha256": "bbbe422b5db949f027f60c85dccfcdd610105f9fa349c114ce5e33b28e5aaa16",
+      "bytes": 52111
+    },
+    {
+      "path": "artifacts/feature_scaler.joblib",
+      "role": "scaler",
+      "sha256": "f6cce06078601740dcdf525e2571fdfb54839dca5a1c432729802a64e92f1e1a",
+      "bytes": 999
+    },
+    {
+      "path": "artifacts/model_config.json",
+      "role": "config",
+      "sha256": "f7136080133df708a91cc728e70257e35b5456ae1374eb50fca88e6460ec81e0",
+      "bytes": 4390
+    },
+    {
+      "path": "artifacts/model_weights.npz",
+      "role": "weights",
+      "sha256": "20648af270ad1a73217d3b8435a1b9eb5a4d9291738f3dbf098e364b634ac734",
+      "bytes": 49470
+    }
+  ]
+}

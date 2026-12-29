@@ -2,12 +2,12 @@
 type: Task
 title: 'A43: RHCharting-Modellpaket v1 für den Turning-Point-Indikator (Adapter, Manifest, Smoke-Test)'
 description: 'Turning-Point-Bundle baseline_opt als selbstbeschreibendes RHCharting-Modellpaket nach dem Schnittstellenvertrag v1 verpacken: model.json, JSON-Adapter (--request/--response), gepinnte Runtime, Referenz-Smoke-Test und Abnahme der Checkliste.'
-task_status: läuft
-phase: 2 Umsetzung
+task_status: zur Abnahme
+phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Umsetzung RHCharting-Modellpaket v1"
+aktuell: "coder: RHCharting-Paket v1 umgesetzt, Tests grün, zur Abnahme"
 freigabe: true
 ---
 
@@ -68,3 +68,11 @@ Das bestehende Turning-Point-Modell (`baseline_opt`, Gewinner aus dem Eval_3ways
 - Lesend: `runs/eval_3ways/baseline_opt/best/`, `production_models_new/baseline_opt/active/`, `predict_production.py`, `production_common.py`, `annotate_extremes.py`, `prepareTraining.py`, `train_turning_points.py`, `extremes_tool.py`, `fib_features.py`, `docs/rhcharting-model-package-v1.md`.
 
 # Ergebnisse
+
+- **2026-12-29 — Umsetzung und Verifikation (Session `ses_d3f001f98ffd9NxOwqoKxLl1Yv`):** Freigabe per Chat („starte A43“) und `freigabe: true`; Umsetzung gemeinsam mit dem A44-Nachtrag (Abschnitt 11).
+- **Paket `rhcharting_package/turning_point_baseline_opt/`:** `model.json` (`schema: rhcharting.model`, `schema_version: 1`, id `turning_point_baseline_opt`, Version `1.0.0`, task `turning_point`), `runtime/adapter.py` (`--request`/`--response`, Offline, deterministisch, kein `__pycache__`/Fremdschreibzugriff), `runtime/lib/` (eigenständige Feature-Pipeline `features.py`, NumPy-`TurningPointMLP` `model.py`, Postprocessing `postproc.py`), `runtime/requirements.txt` (vollständig gepinnt: numpy 2.4.6, pandas 2.2.3, python-dateutil 2.9.0.post0, pytz 2025.2, tzdata 2026.6, six 1.17.0, scikit-learn 1.6.1, scipy 1.16.3, joblib 1.6.0, threadpoolctl 3.8.0, TA-Lib 0.8.4), `artifacts/` (Checkpoint, Scaler, `model_config.json`, `model_weights.npz`), `reference/smoke_request.json` (200 echte AAPL-1h-Bars, 79 Warmup, 121 gültige Bars, 16 Nicht-Neutral-Signale) + `smoke_expected.json`, `README.md` (Training, Daten, Timeframes, Grenzen, Lizenz).
+- **Inferenz ohne PyTorch zur Laufzeit:** Die MLP-Gewichte werden vom Builder verlustfrei aus `turning_point_mlp.pt` nach `model_weights.npz` extrahiert und in `runtime/lib/model.py` in reinem NumPy ausgeführt (Abweichung zur PyTorch-Referenz < 1e-6). Dadurch keine CUDA-/PyTorch-Riesenabhängigkeit in RHChartings isolierter `.venv`; TA-Lib kommt als pip-Wheel mit statisch gebundener C-Bibliothek, `runtime.system_packages` ist leer/weggelassen.
+- **Builder/Validator/E2E:** `build_rhcharting_package.py` erzeugt Gewichte/Config/Manifest/Hashes/Smoke-Dateien und ZIP deterministisch (feste ZIP-/NPZ-Zeitstempel); `validate_rhcharting_package.py` prüft Manifest, Pfade, Hashes/Größen, Output-Rendering-Metadaten, ZIP-Upload-Sicherheit (256 MiB/256 MiB/2000 Einträge/100:1, keine absoluten/`..`-Pfade, keine Symlinks, kein `__pycache__`/`.pyc`/`.venv`/Secrets) und Response-Schema; `verify_rhcharting_e2e.py` bildet den Abschnitt-11-Fluss lokal nach.
+- **Tests:** `python3 -m pytest tests/test_rhcharting_package.py -q` → **22 passed** (T43.01–T43.10 und T44.01–T44.12, 165 s); `python3 validate_rhcharting_package.py rhcharting_package/turning_point_baseline_opt.zip` → OK (14 Dateien, ZIP 115 941 B, entpackt 186 811 B, Ratio 1,647:1); `python3 verify_rhcharting_e2e.py` → E2E OK (ZIP-Validierung, frisches venv mit `--without-pip` + `pip --python` wegen fehlendem `ensurepip` im Image, Imports Python 3.13.18 / numpy 2.4.6 / pandas 2.2.3 / sklearn 1.6.1 / joblib 1.6.0 / TA-Lib 0.8.4, Smoke reproduziert, Determinismus, zweiter Dataset MSFT 15m mit Override threshold 0.6/cooldown 10: 29→17 Signale, Paketbaum unverändert). `app/tests` grün; `tools/tests` 564 passed, 2 vorbestehende unabhängige Fehler (`test_postfach` gitignore-archiv, `test_tagesplan_bestand` Tag 2026-12-14) unverändert, daher `verify.sh` im Altstand rot.
+- **Abnahme-Checkliste Abschnitt 9:** [x] `model.json` Schema/Version; [x] id/version eindeutig/SemVer; [x] alle Pfade relativ/existent/innerhalb Wurzel; [x] `artifacts` sha256/bytes korrekt; [x] `requirements.txt` vollständig gepinnt, in frischem venv installiert (nachgewiesen); [x] keine `system_packages` nötig (TA-Lib-Wheel im frischen venv importiert); [x] Adapter `--request`/`--response`, Exit 0, offline, nur Response-Datei; [x] Smoke-Request gültig, Smoke-Expected exakt erzeugt; [x] Reproduktion innerhalb Toleranz; [x] Outputs vollständig/Listenlänge/Null-Muster/Wertebereiche/ungültige Bars `signal: 0`; [x] Warmup getestet; [x] `label_rule` = `swing_high_low` 6/6/1.5/ATR14/Horizont 6 mit Konfliktregel, Defaults 0.5/5 überschreibbar; [x] `training.splits` + `reference_metrics` (Val 0.411/Test 0.412/OOT 0.441) konsistent; [x] README nennt Training/Daten/Timeframes/Grenzen/Lizenz; [x] keine Secrets/absoluten Pfade/`__pycache__`/`.venv` im ZIP.
+- **Hinweise:** ZIP-Datei `rhcharting_package/turning_point_baseline_opt.zip` ist lokal gebaut und per `.gitignore` (`*.zip`) nicht versioniert; der Paketordner ist die Quelle und Builder reproduziert das ZIP. Vorbestehende uncommittete Änderungen (`production_common.py`, `production_models/registry.json`, `production_models_new/` u. a.) wurden nicht verändert und sind nicht Teil des Abschluss-Commitstands. Keine RHCharting-Interna geändert, keine Profitabilitätsbehauptung.

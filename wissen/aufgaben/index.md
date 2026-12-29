@@ -4,11 +4,10 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben
 
-* [A43: RHCharting-Modellpaket v1 für den Turning-Point-Indikator (Adapter, Manifest, Smoke-Test)](a43-rhcharting-modellpaket-v1.md) — **offen** (Schnittstellenvertrag `docs/rhcharting-model-package-v1.md`; Bundle `baseline_opt`/`base_07`; JSON-Adapter mit `--request`/`--response`, gepinnte Runtime, Referenz-Smoke-Test; Umsetzung erst nach Freigabe der Projektleitung)
-* [A44: RHCharting-Paket-Konformität zu Integrationsabschnitt 11 (Upload, Installation, Chart-Anwendung)](a44-rhcharting-paket-integrationskonformitaet.md) — **offen** (Nachtrag zu A43: ZIP-Upload-Konformität, Installation in isolierter venv + Smoke-Test, wiederholbare Chart-Anwendung mit Parameter-Overrides, Output-Darstellbarkeit, lokale End-to-End-Verifikation; keine RHCharting-Interna)
-
 # Laufende Aufgaben
 
+* [A43: RHCharting-Modellpaket v1 für den Turning-Point-Indikator (Adapter, Manifest, Smoke-Test)](a43-rhcharting-modellpaket-v1.md) — **zur Abnahme** (freigabe true Chat 2026-12-29; Paket `rhcharting_package/turning_point_baseline_opt/`, Builder/Validator/E2E, 22 Tests T43.01–T43.10 + T44.01–T44.12 grün; Bündelung mit A44)
+* [A44: RHCharting-Paket-Konformität zu Integrationsabschnitt 11 (Upload, Installation, Chart-Anwendung)](a44-rhcharting-paket-integrationskonformitaet.md) — **zur Abnahme** (freigabe true Chat 2026-12-29; Nachtrag zu A43: rohes ZIP mit Validator-Limits, frisches venv + Smoke-Test, Parameter-Overrides, Output-pane/style, E2E grün; keine RHCharting-Interna)
 
 # Abgeschlossene Aufgaben
 

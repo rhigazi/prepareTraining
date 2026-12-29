@@ -2,13 +2,13 @@
 type: Task
 title: 'A44: RHCharting-Paket-Konformität zu Integrationsabschnitt 11 (Upload, Installation, Chart-Anwendung)'
 description: 'Nachtrag zu A43: Das RHCharting-Modellpaket so absichern, dass es zum RHCharting-Aufnahmeweg passt – ZIP-Upload mit Staging, Installation in isolierter venv mit Smoke-Test, wiederholbare Chart-Anwendung mit Parameter-Overrides, deklarierte Darstellbarkeit der Outputs und lokale End-to-End-Verifikation.'
-task_status: offen
-phase: 1 Konzeption
+task_status: zur Abnahme
+phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: ""
-freigabe: false
+aktuell: "coder: Integrationskonformität Abschnitt 11 umgesetzt, E2E grün, zur Abnahme"
+freigabe: true
 ---
 
 # Ziel
@@ -58,3 +58,10 @@ Das unter A43 entstehende RHCharting-Modellpaket so absichern, dass es zum in Ab
 - Lesend: `docs/rhcharting-model-package-v1.md`, `runs/eval_3ways/baseline_opt/best/`, `production_models_new/baseline_opt/active/`, `predict_production.py`, `production_common.py`, `annotate_extremes.py`, `prepareTraining.py`, `train_turning_points.py`, `extremes_tool.py`, `fib_features.py`.
 
 # Ergebnisse
+
+- **2026-12-29 — Umsetzung und Verifikation (Nachtrag zu A43, Session `ses_d3f001f98ffd9NxOwqoKxLl1Yv`):** Freigabe per Chat („A44 kannst du gleich mit erledigen“) und `freigabe: true`; Vertrag inklusive Abschnitt 11 (`a3c3457`) neu gelesen und umgesetzt; keine RHCharting-Interna/`tools/modelctl.py`/`/api/models/...` angefasst.
+- **ZIP-Upload-Konformität:** Rohes ZIP mit genau einem Top-Level-Ordner `turning_point_baseline_opt/` und genau einer `model.json`; keine absoluten/`..`-Pfade, keine Symlinks, keine `__pycache__`/`.pyc`/`.venv`, keine Secrets/Umgebungspfade; 14 Dateien, ZIP 115 941 B, entpackt 186 811 B, Kompressionsrate 1,647:1; Limits im Validator dokumentiert (ZIP ≤ 256 MiB, entpackt ≤ 256 MiB, ≤ 2000 Einträge, Ratio ≤ 100:1) und getestet.
+- **Manifest/Hashes/Darstellbarkeit:** `artifacts` (Checkpoint, Scaler, Config, Gewichte) mit korrekten sha256/bytes; Outputs enthalten `key`, `kind`, `semantic`, `range`, `values`, `nullable`, `pane`, `style`: `prob_*` separat/Linie, `signal`/`raw_signal` separat/Histogramm, `confidence` separat/Linie, `valid_features` separat/Linie.
+- **Installation/Chart-Anwendung:** `validate_rhcharting_package.py` (eigenständiger Validator), `verify_rhcharting_e2e.py` (Builder → ZIP-Validierung → Staging-Extract → frisches `.venv` → `pip install -r runtime/requirements.txt` → Smoke-Test → zweiter Dataset-Lauf mit Parameter-Overrides → Schema-/Nebenwirkungsprüfung). Parameter `params.threshold`/`params.cooldown_bars` wirken auf Signale und `meta` (Override 0.6/10: 29→17 Signale; `cooldown_bars=1` → `signal == raw_signal`); unbekannte Parameter werden ignoriert und als Warnung dokumentiert; Request ohne `vw` nutzt Close mit Warnung.
+- **Tests:** `tests/test_rhcharting_package.py` um T44.01–T44.12 ergänzt (Gesamt 22 passed, inkl. T43.01–T43.10); T44.04 weist frisches venv + Import von TA-Lib/numpy/pandas/sklearn/joblib + Smoke-Reproduktion innerhalb Toleranz nach; Warmup (`valid_features: false`, `prob_*: null`, `signal: 0`, danach gültig) im installierten Paket geprüft; zu wenige Bars (< `min_bars`) → Exit ≠ 0 und keine Response-Datei geschrieben/überschrieben; Determinismus und Nebenwirkungsfreiheit (Paketbaum vor/nach Lauf identisch, nur Response-Datei, keine Netzwerkimporte).
+- **Abgrenzung:** Keine Änderung an RHCharting; keine Secrets; pre-existing `tools/tests`-Altfehler (2, unabhängig) unverändert; paketierte ZIP-Datei lokal und per `.gitignore` nicht versioniert; Paketordner + Builder/Validator/E2E + Tests sind versioniert.
