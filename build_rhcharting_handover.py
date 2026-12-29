@@ -2,10 +2,10 @@
 """Build the RHCharting handover/test package (one ZIP to send to testers).
 
 Output (default):
-    rhcharting_turning_point_baseline_opt_v1.0.0_handover.zip
+    rhcharting_turning_point_baseline_opt_v1.0.1_handover.zip
 
 Contents of the handover ZIP (top-level folder
-``rhcharting_turning_point_baseline_opt_v1.0.0/``):
+``rhcharting_turning_point_baseline_opt_v1.0.1/``):
   * turning_point_baseline_opt.zip   raw model package ZIP for RHCharting upload
   * README_UEBERGABE.md              test instructions (docs/rhcharting-uebergabe-testpaket.md)
   * validate_rhcharting_package.py   standalone stdlib validator
@@ -33,8 +33,8 @@ import build_rhcharting_package as builder  # noqa: E402
 import validate_rhcharting_package as validator  # noqa: E402
 import verify_rhcharting_e2e as e2e  # noqa: E402
 
-DEFAULT_OUTPUT = HERE / "rhcharting_turning_point_baseline_opt_v1.0.0_handover.zip"
-HANDOVER_NAME = "rhcharting_turning_point_baseline_opt_v1.0.0"
+DEFAULT_OUTPUT = HERE / "rhcharting_turning_point_baseline_opt_v1.0.1_handover.zip"
+HANDOVER_NAME = "rhcharting_turning_point_baseline_opt_v1.0.1"
 README_TEMPLATE = HERE / "docs" / "rhcharting-uebergabe-testpaket.md"
 VALIDATOR_SCRIPT = HERE / "validate_rhcharting_package.py"
 

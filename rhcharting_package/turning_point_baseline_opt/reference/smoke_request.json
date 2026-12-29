@@ -2,7 +2,7 @@
   "schema": "rhcharting.model-request",
   "schema_version": 1,
   "model_id": "turning_point_baseline_opt",
-  "model_version": "1.0.0",
+  "model_version": "1.0.1",
   "symbol": "AAPL",
   "timeframe": "1h",
   "bars": [

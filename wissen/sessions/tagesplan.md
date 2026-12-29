@@ -8,8 +8,8 @@ stand: 2026-12-29
 
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
-| 1 | A43 RHCharting-Modellpaket v1 (Adapter, Manifest, Smoke-Test) umsetzen | [A43](aufgaben/a43-rhcharting-modellpaket-v1.md) | coder | — | 2 | Aufgabe-Freigabe | erledigt | freigabe true (Chat 2026-12-29); Paket `rhcharting_package/turning_point_baseline_opt/`, Builder/Validator/E2E; 22 Tests (T43.01–T43.10 + T44.01–T44.12) grün; Abschluss-Commit; zur Abnahme |
-| 2 | A44 RHCharting-Paket-Konformität Abschnitt 11 (Upload, Installation, E2E) umsetzen | [A44](aufgaben/a44-rhcharting-paket-integrationskonformitaet.md) | coder | 1 | 1 | Aufgabe-Freigabe | erledigt | freigabe true (Chat 2026-12-29); Nachtrag zu A43; ZIP-Validator-Limits, frisches venv + Smoke, Overrides, pane/style, E2E OK; Abschluss-Commit; zur Abnahme |
+| 1 | A43 RHCharting-Modellpaket v1 (Adapter, Manifest, Smoke-Test) umsetzen | [A43](aufgaben/a43-rhcharting-modellpaket-v1.md) | coder | — | 2 | Aufgabe-Freigabe | erledigt | freigabe true (Chat 2026-12-29); Paket `rhcharting_package/turning_point_baseline_opt/`, Builder/Validator/E2E; 22 Tests (T43.01–T43.10 + T44.01–T44.12) grün; Version 1.0.1 nach RHCharting-Prüfung; Abschluss-Commit; zur Abnahme |
+| 2 | A44 RHCharting-Paket-Konformität Abschnitt 11 (Upload, Installation, E2E) umsetzen | [A44](aufgaben/a44-rhcharting-paket-integrationskonformitaet.md) | coder | 1 | 1 | Aufgabe-Freigabe | erledigt | freigabe true (Chat 2026-12-29); Nachtrag zu A43; ZIP-Validator-Limits, frisches venv + Smoke, Overrides, pane/style, E2E OK; Version 1.0.1 nach RHCharting-Prüfung; Abschluss-Commit; zur Abnahme |
 | 3 | Abnahme A43 durch Projektleitung | [A43](aufgaben/a43-rhcharting-modellpaket-v1.md) | PM | 1 | 4 | Abnahme | offen | wartet auf Projektleitung (gemeinsam mit A44) |
 | 4 | Abnahme A44 durch Projektleitung | [A44](aufgaben/a44-rhcharting-paket-integrationskonformitaet.md) | PM | 2 | 3 | Abnahme | offen | wartet auf Projektleitung (Nachtrag zu A43) |
 

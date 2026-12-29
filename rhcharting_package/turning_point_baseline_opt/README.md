@@ -30,7 +30,7 @@ turning_point_baseline_opt/
 - **Modell:** `TurningPointMLP` (16 Eingaben → 128 → 64 → 3 Klassen, SiLU,
   BatchNorm1d, Dropout 0.35; Klasse 0 = Extrem-Hoch `-1`, 1 = Neutral `0`,
   2 = Extrem-Tief `+1`).
-- **Modell-ID / Version:** `turning_point_baseline_opt` / `1.0.0` (SemVer).
+- **Modell-ID / Version:** `turning_point_baseline_opt` / `1.0.1` (SemVer).
 - **Training:** Trial `base_07` aus `run_eval_3ways.py`, 18 Epochen,
   Batch-Size 64, Learning Rate 5e-4, Weight Decay 5e-4,
   Class-Weight-Power 0.70, Label-Smoothing 0.05, Seed 42,
@@ -141,6 +141,14 @@ reproduzierbar aus den Trainingsartefakten unter
 `runs/eval_3ways/baseline_opt/best/` und `raw_data/AAPL_1Hour_tool.csv`.
 Die Runtime-Quellen (`runtime/`), diese README und die Tests
 (`tests/test_rhcharting_package.py`) werden im Repo gepflegt.
+
+## Versionshistorie
+
+- **1.0.1 (2026-12-29):** Versionssprung nach RHCharting-Prüfung, damit das geänderte
+  Paket (NumPy-Inferenz mit `model_weights.npz`, Abschnitt-11-Metadaten) nicht mit einem
+  bereits vorhandenen `1.0.0`-Paket derselben ID kollidiert; `model_version` in
+  `reference/smoke_request.json` und `reference/smoke_expected.json` sowie alle Hashes
+  neu erzeugt. Modellgewichte und Referenzmetriken unverändert zu `base_07`.
 
 ## Lizenz
 

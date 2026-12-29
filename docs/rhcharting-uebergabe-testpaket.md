@@ -1,6 +1,6 @@
 # RHCharting-Modellpaket v1 – Übergabe- und Testpaket
 
-**Modell:** `turning_point_baseline_opt` · Version `1.0.0` · Task `turning_point`
+**Modell:** `turning_point_baseline_opt` · Version `1.0.1` · Task `turning_point`
 **Quelle:** `prepareTraining`, Gewinnerlauf `baseline_opt` / Trial `base_07`
 **Stand:** 2026-12-29
 
@@ -22,7 +22,7 @@
 1. **Upload (Staging):** `turning_point_baseline_opt.zip` per „Modelle“-Button
    oder Drag & Drop als rohes ZIP hochladen.
    Erwartung in der Prüfansicht: ID `turning_point_baseline_opt`, Version
-   `1.0.0`, Task `turning_point`, Runtime `python` / Python `3.13`,
+   `1.0.1`, Task `turning_point`, Runtime `python` / Python `3.13`,
    `runtime/requirements.txt`, **keine** `system_packages`, Timeframes
    `5m, 15m, 1h`, `warmup_bars: 79`, `min_bars: 100`, 7 Outputs.
 2. **Installieren & testen:** Installation in isolierter `.venv` starten;

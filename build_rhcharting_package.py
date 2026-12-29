@@ -41,7 +41,7 @@ SOURCE_RUN = HERE / "runs" / "eval_3ways" / "baseline_opt" / "base_07"
 RAW_SMOKE = HERE / "raw_data" / "AAPL_1Hour_tool.csv"
 
 MODEL_ID = "turning_point_baseline_opt"
-MODEL_VERSION = "1.0.0"
+MODEL_VERSION = "1.0.1"
 CREATED_AT = "2026-12-29T09:00:00Z"
 WARMUP_BARS = 79
 MIN_BARS = 100

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "package_id": "turning_point_baseline_opt",
-  "package_version": "1.0.0",
+  "package_version": "1.0.1",
   "profile": "baseline",
   "strand": "baseline_opt",
   "run_id": "base_07",

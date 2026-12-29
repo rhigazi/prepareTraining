@@ -131,6 +131,10 @@ def test_t43_01_manifest_contract_and_paths():
     assert MANIFEST["schema"] == "rhcharting.model"
     assert MANIFEST["schema_version"] == 1
     assert MANIFEST["id"] == "turning_point_baseline_opt"
+    assert MANIFEST["version"] == "1.0.1"
+    assert MANIFEST["version"] != "1.0.0"
+    assert SMOKE_REQ["model_version"] == MANIFEST["version"]
+    assert SMOKE_EXPECTED["model_version"] == MANIFEST["version"]
     assert MANIFEST["task"] == "turning_point"
     assert report["manifest_id"] == MANIFEST["id"]
     for artifact in MANIFEST["artifacts"]:
