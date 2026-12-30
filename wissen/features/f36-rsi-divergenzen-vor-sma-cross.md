@@ -29,7 +29,7 @@ Lookahead im handelbaren Teil, keine Optimierung auf Test/OOT.
   Cross in H; ausdrücklich nicht handelbar.
 - **Kausaler Filter (handelbar):** Nur Bars ≤ t; Regelgitter `|SMA-Spread|/ATR`,
   Bars seit letztem Cross, Cross-Richtung, H als Bars-seit-Cross-Grenze;
-  Divergenz-Parameter (RSI 14/21/28, Lookback 10/20/100, SMA 38/80), H und Regel
+  Divergenz-Parameter (5 Kombinationen: RSI14/lb10, RSI14/lb20, RSI14/lb100, RSI21/lb20, RSI28/lb20; SMA 38/80), H und Regel
   ausschließlich auf Validation gewählt; Test/OOT einmalig bewertet.
 - **Backtest-Rahmen:** Identisch für alle Verfahren; Einstieg am Close der
   Signalbar (nur wenn flat), Ausstieg bei Gegensignal, Cross gegen Position,
@@ -46,8 +46,8 @@ Lookahead im handelbaren Teil, keine Optimierung auf Test/OOT.
   Lift 1,781 vs. alle 1,952 (Ratio 0,91); H=10 n=22, 54,55 %, 1,727 vs. 1,952
   (0,88); H=20 n=35, 65,71 %, 2,080 vs. 1,952 (1,07); H=30 n=57, 75,44 %, 2,387
   vs. 1,952 (1,22), richtungsgleich n=27, 96,30 %, Lift 3,047; H=50 n=164,
-  75,61 %, 2,394 vs. 1,952 (1,23). Je Timeframe H=30: 15Min 2,837 vs. 2,181;
-  1Hour 2,284 vs. 2,045; 5Min 2,728 vs. 2,103 (Ticker im Bericht).
+  75,61 %, 2,394 vs. 1,952 (1,23). Je Timeframe H=30 (gewähltes Setup rsi14/lb100): 15Min 2,581 vs. 2,099;
+  1Hour 2,205 vs. 2,005; 5Min 2,407 vs. 1,840 (Ticker im Bericht).
 - **Backtest netto (Mittel Val/Test/OOT):** Baseline −0,350 %/−0,340 %/+1,232 %;
   alle Divergenzen −0,458 %/+0,073 %/+1,357 %; kausaler Filter **+0,129 %/−0,200 %
   /−0,572 %** (6/7/8 Trades); Ex-post Cross in H (LOOKAHEAD, obere Grenze)
@@ -75,7 +75,7 @@ Lookahead im handelbaren Teil, keine Optimierung auf Test/OOT.
 - Kleine Stichprobe (11 Ticker × 3 Timeframes, OOT nur AAPL), keine
   Profitabilitätsbehauptung; negative Befunde sind valide Ergebnisse.
 - Reproduktion: `cd rl_trader/experiments/20261230_a47_rsi_cross_filter003 &&
-  python3 run_a47.py --exp-dir . --out-dir results/run001`.
+  python3 run_a47.py --exp-dir . --out-dir results/run002` (frischer Ordner; `run001` nur mit `--allow-overwrite`).
 
 # Verweise
 - Aufgabe: [/aufgaben/a47-rsi-divergenzen-vor-sma-cross-backtest.md](/aufgaben/a47-rsi-divergenzen-vor-sma-cross-backtest.md)

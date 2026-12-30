@@ -488,9 +488,11 @@ def aggregate_group_relevance(items: Iterable[Mapping[str, Any]]) -> Dict[str, A
         lift: Optional[float] = float(hit_rate / base_rate)
     else:
         lift = None if hit_rate == 0.0 else float("inf")
+    pr_rows = [(float(r.get("pr_auc", 0.0)), int(r.get("n", 0))) for r in rows
+               if int(r.get("n", 0)) > 0]
+    pr_total = sum(w for _, w in pr_rows)
     weighted_pr = (
-        sum(float(r.get("pr_auc", 0.0)) * max(int(r.get("n", 0)), 1) for r in rows)
-        / max(sum(max(int(r.get("n", 0)), 1) for r in rows), 1)
+        sum(float(p) * w for p, w in pr_rows) / pr_total if pr_total > 0 else 0.0
     )
     return {
         "n_series": len(rows),
@@ -816,8 +818,17 @@ def aggregate_backtests(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
     trades = [int(r.get("trades", 0)) for r in rows]
     changes = [int(r.get("position_changes", 0)) for r in rows]
     dds = [float(r.get("max_drawdown", 0.0)) for r in rows]
-    weights = [max(int(r.get("trades", 0)), 1) for r in rows]
-    hit_weighted = sum(float(r.get("hit_rate", 0.0)) * w for r, w in zip(rows, weights)) / sum(weights)
+    traded = [
+        (float(r.get("hit_rate", 0.0)), int(r.get("trades", 0)))
+        for r in rows
+        if int(r.get("trades", 0)) > 0
+    ]
+    traded_total = sum(w for _, w in traded)
+    hit_weighted = (
+        sum(hit * t for hit, t in traded) / traded_total
+        if traded_total > 0
+        else 0.0
+    )
     return {
         "n_series": len(rows),
         "mean_net_return": float(np.mean(nets)),

@@ -1177,7 +1177,7 @@ def _render_report(result: Mapping[str, Any]) -> str:
         f"- Datenbasis: {result['data_manifest']['n_files']} CSVs, kombinierter "
         f"SHA-256 `{result['data_manifest']['combined_sha256'][:16]}...`.",
         "- Reproduktion: `cd rl_trader/experiments/20261230_a47_rsi_cross_filter003 && "
-        "python3 run_a47.py --exp-dir . --out-dir results/run001`",
+        "python3 run_a47.py --exp-dir . --out-dir results/run002`",
         "",
     ]
     return "\n".join(lines)

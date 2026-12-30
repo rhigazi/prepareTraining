@@ -40,7 +40,7 @@ RHCharting-Paket (v2.0.0 bleibt unverändert).
 - **Kausaler Filter (handelbar):** nur Bars ≤ `t`; Regelgitter
   `|SMA-Spread|/ATR ≤ {0.5, 1, 2, 4, ohne}`, `Bars seit letztem Cross ≤
   {10, 20, 50, ohne, H}`, richtungsbewusst (bull + Spread ≤ 0, bear − Spread ≥ 0).
-  Auswahl der Divergenz-Parameter (RSI 14/21/28, Lookback 10/20/100, SMA 38/80),
+  Auswahl der Divergenz-Parameter (5 Kombinationen: RSI14/lb10, RSI14/lb20, RSI14/lb100, RSI21/lb20, RSI28/lb20; SMA 38/80),
   H und Regel **ausschließlich auf Validation**; Test/OOT einmalige Bewertung.
 - **Backtest-Rahmen (identisch für alle Verfahren):** Einstieg am Close der
   Signalbar, nur wenn flat; Ausstieg bei Gegensignal, Cross gegen Position,
@@ -64,8 +64,8 @@ RHCharting-Paket (v2.0.0 bleibt unverändert).
   - H=30: n=57, 75,44 %, Lift 2,387 vs. 1,952 (Ratio 1,22); richtungsgleich
     n=27, 96,30 %, Lift 3,047.
   - H=50: n=164, 75,61 %, Lift 2,394 vs. 1,952 (Ratio 1,23).
-  - Je Timeframe H=30: 15Min Lift 2,837 vs. 2,181; 1Hour 2,284 vs. 2,045;
-    5Min 2,728 vs. 2,103 (Ticker-Details im Bericht).
+  - Je Timeframe H=30 (gewähltes Setup rsi14/lb100): 15Min Lift 2,581 vs. 2,099;
+    1Hour 2,205 vs. 2,005; 5Min 2,407 vs. 1,840 (Ticker-Details im Bericht).
 - **Backtest netto (Mittel, Lauf `run001`):**
 
   | Methode | Val | Test | OOT |
@@ -89,7 +89,7 @@ RHCharting-Paket (v2.0.0 bleibt unverändert).
 
 ```bash
 cd rl_trader/experiments/20261230_a47_rsi_cross_filter003
-python3 run_a47.py --exp-dir . --out-dir results/run001
+python3 run_a47.py --exp-dir . --out-dir results/run002  # run001 nur mit --allow-overwrite
 # fokussierte Tests (aus Repo-Root):
 python3 -m pytest tests/test_rsi_divergence_cross_filter_a47.py \
   tests/test_rl_rsi_divergence_cross_filter_a47.py -q

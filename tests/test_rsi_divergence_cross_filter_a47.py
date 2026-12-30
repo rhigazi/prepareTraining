@@ -462,3 +462,34 @@ def test_t47_08_negativkontrolle_systematisch_vs_ok():
     assert bad["ok"] is False
     assert bad["shuffled_systematic_advantage"] is True
     assert bad["shifted_systematic_advantage"] is True
+
+
+# ---------------------------------------------------------------------------
+# Review-Nachtrag: Aggregation ohne Trades/Signale (Serien ohne Trades nicht
+# mit Gewicht 1 als Fehltreffer zaehlen; PR-AUC nicht mit n=0 verwaessern)
+# ---------------------------------------------------------------------------
+def test_aggregate_backtests_ohne_trades():
+    rows = [
+        {"net_return": 0.01, "trades": 2, "hit_rate": 0.5,
+         "position_changes": 2, "max_drawdown": 0.0},
+        {"net_return": 0.02, "trades": 1, "hit_rate": 1.0,
+         "position_changes": 1, "max_drawdown": 0.0},
+        {"net_return": 0.0, "trades": 0, "hit_rate": 0.0,
+         "position_changes": 0, "max_drawdown": 0.0},
+    ]
+    agg = aggregate_backtests(rows)
+    assert agg["total_trades"] == 3
+    assert agg["hit_rate"] == pytest.approx(2.0 / 3.0)
+
+
+def test_aggregate_group_relevance_ohne_signale():
+    rows = [
+        {"n": 10, "n_bull": 5, "n_bear": 5, "bull_hits": 3, "bear_hits": 2,
+         "n_bars_base": 100, "base_bull_hits": 30, "base_bear_hits": 30,
+         "n_bars_evaluated": 100, "pr_auc": 0.4},
+        {"n": 0, "n_bull": 0, "n_bear": 0, "bull_hits": 0, "bear_hits": 0,
+         "n_bars_base": 0, "base_bull_hits": 0, "base_bear_hits": 0,
+         "n_bars_evaluated": 0, "pr_auc": 1.0},
+    ]
+    agg = aggregate_group_relevance(rows)
+    assert agg["pr_auc"] == pytest.approx(0.4)
