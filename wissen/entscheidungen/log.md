@@ -18,6 +18,14 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Auswirkung:** Neue isolierte Mappe `sma005`, aktualisierte F37/Aufgabe/Features/Log/Index; A45–A47, RHCharting und `sma004` byte-identisch; Negativkontrolle ok, 10 fokussierte Tests grün; Abnahme durch Projektleitung offen.
 
+## 2026-12-30: A49 abgeschlossen — Multi-Timeframe-Einstiegsbestätigung negativ, Review PASS mit Hinweisen, zur Abnahme
+
+**Entscheidung:** A49 (Marktstruktur aus SMA5/SMA10-Segmenten als Einstiegsbestätigung im übergeordneten SMA38/80-Trend, Hauptfokus 1Hour→15Min/5Min) ist nach Review **PASS mit Hinweisen** und abgearbeiteten Hinweisen (Commit `43f01b7`) **zur Abnahme** durch die Projektleitung. Kein neues RHCharting-Paket, v2.0.0 unverändert; A45–A48 unverändert.
+
+**Begründung:** Relevanz MTF leicht über Basis (Lift 1,121), aber 95%-KI schließt die Basis ein; kausaler Backtest netto 5+1 bps Val +0,913 %/Test −0,412 %/OOT −5,275 % gegen Buy & Hold +1,479/+3,176/−1,003 % und SMA same-TF +2,636/−0,261/+1,415 % → kein belastbarer Netto-Vorteil über alle Splits. Negativkontrolle val/test/oot ok (train nur Diagnose wegen schwachem Buy & Hold). A48-Kombinations-Baseline wurde auf 22 LTF-Serien neu berechnet und ist im Report gekennzeichnet.
+
+**Auswirkung:** A49 `task_status: zur Abnahme`, `phase: 7`; Tagesplan-Schritt 12 erledigt, Schritt 13 (Abnahme) offen; 20 fokussierte Tests grün; Commit/Push durch Master; keine Profitabilitätsbehauptung.
+
 ## 2026-12-30: A49 angenommen und freigegeben — Marktstruktur als Einstiegsbestätigung im übergeordneten Trend (Multi-Timeframe)
 
 **Entscheidung:** Neue Aufgabe A49 angelegt und auf Chat-Freigabe der Projektleitung (`freigabe: true`, „ja bitte A49 Session ist angelegt“, „freigegeben“) beauftragt. Geprüft wird: übergeordneter Trend SMA38/SMA80 (1Hour→15Min/5Min sowie Same-Timeframe-Kontrolle), Einstiegsbestätigung durch LTF-Strukturwechsel aus SMA5/SMA10-Segmenten (Long bei HTF up + switch_up aus bearish = Pullback-Ende; Short symmetrisch), Exit-Gitter nur auf Validation, kausaler Backtest 5+1 bps, Splits 70/15/15 + OOT AAPL, Negativkontrolle, Vergleich mit Baselines; ggf. neues RHCharting-Paket.
