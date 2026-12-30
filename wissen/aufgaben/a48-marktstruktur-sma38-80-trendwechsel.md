@@ -2,13 +2,13 @@
 type: Task
 title: 'A48: Marktstruktur (HH/HL/LH/LL) kombiniert mit SMA(38/80) – bewährte Richtungsbestimmung und gewinnbringende Nutzung?'
 description: 'Empirische Prüfung der Kombination aus Marktstruktur-Regel (Higher High/ Higher Low = Aufwärtstrend, Lower High/ Lower Low = Abwärtstrend, Richtungswechsel bei Strukturbruch) und SMA(38/80) zur Marktrichtungsbestimmung: Konkordanz/Verzögerung der Verfahren, deskriptive Relevanz für Umkehrpunkte sowie kausaler Backtest mit Kosten (Val/Test/OOT, Negativkontrolle) – klare Antwort, ob die Kombination bewährt ist und netto gewinnbringend ausgenutzt werden kann.'
-task_status: offen
-phase: 0
+task_status: in Arbeit
+phase: 1
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: ""
-freigabe: false
+aktuell: "coder: A48 freigegeben und beauftragt; Umsetzung Marktstruktur + SMA(38/80)"
+freigabe: true
 ---
 
 # Ziel
@@ -76,3 +76,4 @@ Die Forschungsfrage der Projektleitung prüfen: **Ist die Kombination aus Markts
 # Ergebnisse
 
 - **2026-12-30 — Annahme (PM):** Aufgabe A48 aus der Chat-Frage der Projektleitung angelegt und definiert; Abgrenzung zu A45–A47 präzisiert (Marktstruktur HH/HL/LH/LL + SMA 38/80 zur Richtungsbestimmung, „bewährt" = empirisch out-of-sample nach Kosten belastbar, „gewinnbringend" = kausaler Netto-Vorteil über alle Splits). `freigabe: false` – wartet auf ausdrücklichen Freigabeauftrag der Projektleitung; noch nicht beauftragt.
+- **2026-12-30 — Freigabe & Beauftragung (PM):** Projektleitung hat per Chat freigegeben („freigaben erteilt A48 Session ist vorhanden“); `freigabe: true` eingetragen und protokolliert. Session `ses_d3a65c3ffffdvYfAoADyryd6Zb` (Titel „A48“) vorhanden, per Startprompt beauftragt; Aufgabe geclaimt.

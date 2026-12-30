@@ -2,12 +2,12 @@
 type: Task
 title: 'A47: RSI-Divergenzen vor SMA(38/80)-Cross – Backtest der bedingten Relevanz (nur Cross-nahe Divergenzen)'
 description: 'Gezielter Backtest der Hypothese der Projektleitung, dass nur RSI-Divergenzen, die vor einem SMA(38/80)-Cross auftreten, als Umkehrpunkte aussagekräftig sind: bedingte Relevanzstatistik (Divergenz mit Cross innerhalb H Bars vs. alle/ohne Cross/Basisrate), Ex-post- vs. kausaler Backtest, Test/OOT, Negativkontrolle – mit klarer Trennung von Lookahead.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: A47 umgesetzt; 13 fokussierte Tests grün; Hypothese als handelbare Regel nicht bestätigt, kein RHCharting-Paket v3.0.0; zur Abnahme"
+aktuell: ""
 freigabe: true
 ---
 
@@ -75,3 +75,4 @@ Die Hypothese der Projektleitung gezielt backtesten: **Nicht alle RSI-Divergenze
 - **Belege/Reproduktion:** Lauf `python3 run_a47.py --exp-dir . --out-dir results/run002` (ca. 80 s CPU; vorhandenes `results/run001` nur mit `--allow-overwrite`) erzeugt `results/run001/{results.json,selected_params.json,comparison.csv}` und `results/reports/a47_cross_filter_report.md`; Datenbasis 33 CSVs, kombinierter SHA-256 `3884649ce99df621...` (vollständig in `results.json`), Code-Hashes in `source_manifest.json`. Tests: `tests/test_rsi_divergence_cross_filter_a47.py` (9 passed: T47.01–T47.08 inkl. exakter Statistik-/Backtest-Fixtures, Leak-Test, Split-Guard, Negativkontrolle) und `tests/test_rl_rsi_divergence_cross_filter_a47.py` (4 passed: T47.09–T47.10 inkl. Mini-E2E, Overwrite-Guard, Isolation, OKF-Check) → **15 passed** (inkl. 2 Aggregations-Regressionstests aus dem Review); fokussierte Nachbartests A45/A46 (`test_rsi_divergence.py`, `test_rl_rsi_divergence.py`, `test_rsi_divergence_a46.py`, `test_rl_rsi_divergence_a46.py`) **40 passed** → zusammen 53 fokussierte Tests grün.
 - **OKF:** Neues Feature [F36](../features/f36-rsi-divergenzen-vor-sma-cross.md), `features.md`, Entscheidungslog, Projekt-Log, Aufgabenindex aktualisiert; Tagesplan nicht editiert (Master-Hoheit), daher von der Projektleitung/dem Master auf erledigt zu setzen. Keine Änderung an A45/A46/RHCharting-Interna, keine neuen Abhängigkeiten, keine Secrets, Rohdaten/Artefakte nicht im Git.
 - **2026-12-30 — Master-Abschluss (PM):** Postfach-Meldung gelesen/quittiert; unabhängiger Reviewer **PASS mit Hinweisen, kein Blocker**. Die drei Muss-Hinweise behoben: (1) Aggregationsfix Trefferquote/PR-AUC (Serien ohne Trades/Signale zählen nicht mehr mit Gewicht 1 als Fehltreffer; 2 Regressionstests ergänzt; korrigierte Trefferquoten z. B. kausal Val 5/6 = 83,3 %, Test 1/7 = 14,3 %, OOT 2/8 = 25,0 %; Kern-Nettozahlen unverändert), (2) OKF-/README-Zahlen auf das gewählte Setup (`rsi14/lb100`) korrigiert und Kandidatenliste präzisiert (5 Kombinationen), (3) Reproduktionskommando auf `results/run002` bzw. `--allow-overwrite` umgestellt; Report/Ergebnisse neu erzeugt. Fokussierte Suite selbst ausgeführt: **71 passed** (15 A47 + 56 Nachbarn, 75,9 s). Commits `624e4ad` + Master-Commit nach GitHub `main` gepusht; `task_status: zur Abnahme`, Abnahme durch Projektleitung offen. Urteil unverändert: beschreibend teilweise (H 20/30/50), kausal kein Netto-Vorteil über alle Splits, kein RHCharting-Paket v3.0.0.
+- **2026-12-30 — Abnahme (Projektleitung):** Projektleitung hat die Aufgabe abgenommen (`task_status: abgeschlossen`); Master-Abschluss-Status nachgezogen.

@@ -1,3 +1,12 @@
+## 2026-12-30: Abnahme A45/A46/A47 durch Projektleitung
+
+- **Abnahme (Projektleitung, Chat):** „Abnahmen erteilt: A45, A46, A47“ → `task_status: abgeschlossen` in den drei Aufgaben gesetzt, `aktuell` geleert, Aufgabenindex nach „Abgeschlossene Aufgaben“ verschoben, Tagesplan-Schritte 4/6/8 auf erledigt nachgezogen. Ergebnis unverändert ehrlich: A45/A46 Statistik positiv, RL-Kriterium nicht erfüllt; A47 beschreibend teilweise, kausal kein Netto-Vorteil; RHCharting-Bestand v2.0.0.
+
+## 2026-12-30: A48 freigegeben und beauftragt
+
+- **Freigabe (Projektleitung, Chat):** „freigaben erteilt A48 Session ist vorhanden“ → `freigabe: true` in A48 eingetragen und protokolliert.
+- **Beauftragung:** Session `ses_d3a65c3ffffdvYfAoADyryd6Zb` (Titel „A48“) mit Startprompt beauftragt; Aufgabe geclaimt, Tagesplan-Schritt 9 auf erledigt, `task_status: in Arbeit`/`phase: 1`.
+
 ## 2026-12-30: A48 angenommen — Marktstruktur (HH/HL/LH/LL) + SMA(38/80): bewährt und gewinnbringend?
 
 - **Annahme (PM):** Neue Aufgabe A48 aus der Chat-Frage der Projektleitung definiert und angelegt (`wissen/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md`), `freigabe: false` (wartet auf ausdrücklichen Freigabeauftrag). Forschungsfrage: Ist die Kombination aus Marktstruktur-Regel (Higher High/ Higher Low = Aufwärtstrend, Lower High/ Lower Low = Abwärtstrend, Richtungswechsel bei Strukturwechsel/Bruch) und SMA(38/80) als Methode zur Richtungsbestimmung bewährt und netto gewinnbringend nutzbar?

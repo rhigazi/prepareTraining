@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A48 per Chat freigegeben und beauftragt
+
+**Entscheidung:** Projektleitung hat A48 per Chat freigegeben („freigaben erteilt A48 Session ist vorhanden“); Master trägt `freigabe: true` ein und beauftragt die vorhandene Session `ses_d3a65c3ffffdvYfAoADyryd6Zb` (Titel „A48“) per Startprompt.
+
+**Begründung:** Ausdrücklicher Freigabeauftrag der Projektleitung; Aufgabe war definiert und lag mit `freigabe: false` bereit.
+
+**Auswirkung:** A48 `task_status: in Arbeit`, `phase: 1`, Aufgabe geclaimt; Tagesplan-Schritt 9 auf erledigt; Umsetzung durch Worker-Session (TDD, isolierte Experimentmappe, kausaler Backtest, Val/Test/OOT, Negativkontrolle, ggf. RHCharting-Paket).
+
 ## 2026-12-30: A48 angenommen — Marktstruktur (HH/HL/LH/LL) kombiniert mit SMA(38/80) prüfen
 
 **Entscheidung:** Neue Aufgabe A48 angelegt (noch `freigabe: false`, wartet auf ausdrücklichen Freigabeauftrag der Projektleitung). Geprüft wird die Kombination aus Marktstruktur-Regel (HH/HL = Aufwärtstrend, LH/LL = Abwärtstrend, Richtungswechsel bei Strukturwechsel bzw. Bruch/CHoCH) und SMA(38/80) zur Richtungsbestimmung – methodisch (Konkordanz, Lead/Lag, Widersprüche) und empirisch (Relevanzstatistik, kausaler Backtest 5+1 bps, Splits 70/15/15 + OOT AAPL, Negativkontrolle).

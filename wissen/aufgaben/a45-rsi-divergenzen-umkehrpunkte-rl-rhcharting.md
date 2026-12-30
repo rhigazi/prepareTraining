@@ -2,12 +2,12 @@
 type: Task
 title: 'A45: RSI-Divergenzen als Umkehrpunkte – Relevanzprüfung, RL-Training & RHCharting-Export'
 description: 'Auf allen 33 Rohdaten-CSVs (11 Ticker × 5Min/15Min/1Hour) die Relevanz von RSI-Divergenzen als Umkehrpunkte statistisch prüfen und per RL-Training ein neues, RHCharting-exportfähiges Modell mit einstellbaren Divergenz-Parametern trainieren.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Relevanzstatistik, RL-Experimentmappe und RHCharting-Paket rsi_divergence_opt umgesetzt; fokussierte Tests grün; zur Abnahme"
+aktuell: ""
 freigabe: true
 ---
 
@@ -77,3 +77,4 @@ Empirisch klären, ob **RSI-Divergenzen** (Preis macht tieferes Tief / höheres 
   - **Reproduktion:** `cd rl_trader/experiments/20261230_a45_rsi_divergence001 && python3 run_relevance.py --exp-dir . --out-dir results/relevance --allow-overwrite && python3 run_a45.py --exp-dir . --out-dir results/run001 --allow-overwrite`; `python3 build_rsi_divergence_package.py --zip rhcharting_package/rsi_divergence_opt.zip`; `python3 validate_rhcharting_package.py rhcharting_package/rsi_divergence_opt.zip`; `python3 verify_rhcharting_e2e.py --model rsi_divergence`.
   - **OKF/Abschluss:** F34 neu, `features.md`, Entscheidungslog, Projekt-Log, Aufgabenindex aktualisiert; keine neuen externen Abhängigkeiten, keine Secrets, keine RHCharting-Interna geändert. Offen für Master: Gesamtlauf und Push.
 - **2026-12-30 — Master-Abschluss (PM):** Worker-Meldung per Postfach gelesen/quittiert (A45 umgesetzt, lokal committed `1d9465e`, released). Gesamtlauf `python3 -m pytest tests/ -q`: **32 passed, 10 failed, 3 errors**; alle Fehlschläge liegen in `tests/test_rhcharting_package.py` (A43/A44) und sind Umgebungsbefunde, nicht durch A45 verursacht: `runs/eval_3ways/baseline_opt/best/metrics.json` fehlt für den Baseline-Builder bzw. `talib` ist im System-Python (`/usr/bin/python3`) nicht installiert. A45-fokussiert **23 passed** (`tests/test_rsi_divergence.py` 9, `tests/test_rl_rsi_divergence.py` 9, `tests/test_rhcharting_package_rsi_divergence.py` 5) und `verify_rhcharting_e2e.py --model rsi_divergence` grün. Master-Commit + Push nach GitHub `main`; `task_status: zur Abnahme`, Abnahme durch Projektleitung offen.
+- **2026-12-30 — Abnahme (Projektleitung):** Projektleitung hat die Aufgabe abgenommen (`task_status: abgeschlossen`); Master-Abschluss-Status nachgezogen.
