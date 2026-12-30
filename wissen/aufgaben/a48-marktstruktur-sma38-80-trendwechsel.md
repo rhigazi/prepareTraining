@@ -2,22 +2,36 @@
 type: Task
 title: 'A48: Marktstruktur (HH/HL/LH/LL) kombiniert mit SMA(38/80) – bewährte Richtungsbestimmung und gewinnbringende Nutzung?'
 description: 'Empirische Prüfung der Kombination aus Marktstruktur-Regel (Higher High/ Higher Low = Aufwärtstrend, Lower High/ Lower Low = Abwärtstrend, Richtungswechsel bei Strukturbruch) und SMA(38/80) zur Marktrichtungsbestimmung: Konkordanz/Verzögerung der Verfahren, deskriptive Relevanz für Umkehrpunkte sowie kausaler Backtest mit Kosten (Val/Test/OOT, Negativkontrolle) – klare Antwort, ob die Kombination bewährt ist und netto gewinnbringend ausgenutzt werden kann.'
-task_status: zur Abnahme
-phase: 7
+task_status: in Arbeit
+phase: 1
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: A48 umgesetzt; Review PASS mit Hinweisen; negatives Ergebnis, kein neues Paket; zur Abnahme"
+aktuell: "coder: A48 Methode korrigiert (SMA5/SMA10-Segmente + SMA38/80), Neuberechnung"
 freigabe: true
 ---
+
+# Methoden-Korrektur (Projektleitung, Chat 2026-12-30 – verbindlich)
+
+Die bisherige A48-Umsetzung (Fenster-Extrema mit `k` Bars links/rechts) war **nicht die gemeinte Methode**. Die Projektleitung hat die Regel präzisiert und bestätigt („richtig genau so“):
+
+1. **Vier SMAs auf Close:** SMA5, SMA10, SMA38, SMA80.
+2. **Segmente zwischen SMA5/SMA10-Crossovers:**
+   - Segment mit **SMA5 > SMA10** (Golden Cross bis Death Cross): erwartetes **lokales High** = höchstes **High** der Kerzen in diesem Segment.
+   - Segment mit **SMA5 < SMA10** (Death Cross bis Golden Cross): erwartetes **lokales Low** = tiefstes **Low** der Kerzen in diesem Segment.
+3. **Kausalität:** Ein Segment-Extrempunkt ist erst mit dem **nächsten SMA5/SMA10-Cross** bestätigt (Segmentende); vorher ist das Extrem unbekannt.
+4. **Struktur:** Benachbarte bestätigte Highs vergleichen (HH/LH/EQ), benachbarte bestätigte Lows vergleichen (HL/LL/EQ) → HH/HL vs. LH/LL.
+5. **Richtung bestimmt SMA38/SMA80:** SMA38 > SMA80 = Aufwärtstrend, SMA38 < SMA80 = Abwärtstrend; Richtungswechsel beim SMA38/SMA80-Cross. Keine zusätzliche Preis-/Struktur-Bedingung für die Richtung (Struktur dient als Vergleich/Frühindikator).
+6. **Daten/Backtest unverändert:** 33 CSVs (11 Ticker × 5Min/15Min/1Hour), Splits 70/15/15 + OOT AAPL, Kosten 5 bps + 1 bps Slippage pro Positionswechsel, Auswahl nur Validation, Test/OOT einmalig, Negativkontrolle, keine Profitabilitätsbehauptung.
+7. **Alter Lauf `20261230_a48_marktstruktur_sma004/` ist als falsche Methode überholt** (bleibt als Historie, nicht Ergebnisgrundlage); korrigierte Umsetzung in neuer isolierter Mappe (z. B. `20261230_a48_marktstruktur_sma005/`), A45–A47/RHCharting v2.0.0 unverändert.
 
 # Ziel
 
 Die Forschungsfrage der Projektleitung prüfen: **Ist die Kombination aus Marktstruktur-Regel (HH/HL vs. LH/LL) und SMA(38/80) eine bewährte Methode zur Bestimmung der Marktrichtung – und lässt sie sich gewinnbringend ausnutzen?**
 
 1. **Methodische Klärung („bewährt"):**
-   - **Struktur-Regel:** Swing-Highs/Lows kausal über ein Fenster `k` Bars links/rechts (Default `k=5`, variierbar 2–20); Aufwärtstrend = Higher Highs + Higher Lows (HH/HL), Abwärtstrend = Lower Highs + Lower Lows (LH/LL); Richtungswechsel entweder beim reinen Musterwechsel (erster LL nach HH/HL bzw. erster HH nach LH/LL) oder bestätigt per **Bruch** des letzten relevanten Swing-Highs/Lows (BOS/CHoCH) – beide Varianten getrennt ausweisen.
-   - **SMA(38/80):** Marktrichtung als Lage (Preis über/unter SMA, `sma_fast > sma_slow` bzw. Golden/Death Cross) und ggf. Abstand in %/ATR; SMA-Perioden fest 38/80, für Robustheit variierbar.
+   - **Struktur-Regel (korrigiert):** Vier SMAs (5/10/38/80 auf Close). SMA5/SMA10-Cross-Sequenzen definieren Segmente: bei SMA5 > SMA10 wird das **höchste High** im Segment als lokales High, bei SMA5 < SMA10 das **tiefste Low** als lokales Low genommen; bestätigt erst am nächsten SMA5/SMA10-Cross (kausal). Benachbarte Highs/Lows ergeben HH/HL/LH/LL. Zusätzlich zur Einordnung: alte Fenster-Swing-Variante nur als überholte Referenz kennzeichnen, nicht Ergebnisgrundlage.
+   - **SMA(38/80):** Marktrichtung ausschließlich über `SMA38 > SMA80` (Aufwärts) bzw. `<` (Abwärts), Cross als Richtungswechsel; Abstand in %/ATR optional als Feature.
    - **Kombination:** Übereinstimmung (Konkordanz) von Struktur- und SMA-Richtung, wie früh/spät werden Richtungswechsel erkannt (Lead/Lag in Bars), wie oft widersprechen sich die Verfahren, Vergleich **Struktur allein vs. SMA allein vs. Kombination** (z. B. nur handeln, wenn beide gleichgerichtet sind).
    - Kurze Einordnung in die bekannte Methodik (Dow-Theorie / Marktstruktur, SMA-Cross als Trendfilter) ohne Literaturbehauptungen als Empirieersatz.
 2. **Deskriptive Relevanz:** Prüfen, ob Struktur, SMA und ihre Kombination Richtungswechsel/Umkehrpunkte (Turning-Point-Labels wie A45/A46) kausal oder ex post besser treffen als die Basisrate; Trefferquote, Basisrate, Lift, PR-AUC, Stichprobengrößen je Timeframe/Ticker, getrennt nach Aufwärts-/Abwärtsrichtung.
@@ -33,8 +47,8 @@ Die Forschungsfrage der Projektleitung prüfen: **Ist die Kombination aus Markts
 # Akzeptanzkriterien
 
 - **Datenbasis:** alle 33 CSVs aus `raw_data/` (11 Ticker × 5Min/15Min/1Hour), unverändert und gitignored.
-- **Struktur-Definition:** Swing-Punkte kausal aus Bars ≤ `t` (`k` Bars links/rechts, Default `k=5`, Gitter mind. {2,3,5,10}); HH/HL/LH/LL-Regel und beide Wechselvarianten (Musterwechsel vs. Bruch/CHoCH) sauber definiert und getestet; Grenzfälle gleicher Hochs/Tiefs definiert.
-- **SMA(38/80):** kausal aus Bars ≤ `t`; Zustand (Preis über/unter SMA, `sma_fast > sma_slow`, Cross-Richtung, Abstand in %/ATR) dokumentiert; `sma_fast`/`sma_slow` validiert (z. B. `sma_fast < sma_slow`).
+- **Struktur-Definition (korrigiert):** SMA5/SMA10 kausal aus Close (Bars ≤ `t`); Segmente zwischen Crosses; im Segment SMA5>SMA10 höchstes High, in SMA5<SMA10 tiefstes Low; Bestätigung erst am nächsten SMA5/SMA10-Cross; Vergleich benachbarter Highs/Lows → HH/LH/HL/LL (EQ definiert); SMA38/SMA80 als Richtungsgeber; keine Fenster-Swing-Heuristik (`k`) als Hauptmethode.
+- **SMA(38/80):** kausal aus Bars ≤ `t`; Zustand (Preis über/unter SMA, `sma_fast > sma_slow`, Cross-Richtung, Abstand in %/ATR) dokumentiert; Perioden 5/10/38/80 validiert (`sma5 < sma10 < sma38 < sma80`, Parameter dokumentiert); kausale Berechnung, Cross-Zeitpunkte exakt.
 - **Methodenvergleich:** Konkordanzmatrix/Übereinstimmungsquote Struktur vs. SMA, Lead/Lag bei Richtungswechseln (Bars), Widerspruchshäufigkeit, Stabilität je Timeframe/Ticker; Struktur allein vs. SMA allein vs. Kombination.
 - **Relevanzstatistik:** Trefferquote, Basisrate, Lift, PR-AUC für Aufwärts-/Abwärtsrichtung und Richtungswechsel, je Timeframe/Ticker und gepoolt, mit Stichprobengrößen und Konfidenz; keine Vermischung von Ex-post- und kausaler Sicht.
 - **Backtest-Rahmen:** Kausale Regeln, reproduzierbar (Seeds), feste Entry-/Exit-Regeln, Kosten **5 bps + 1 bps** pro Positionswechsel; Kennzahlen netto, Trades, Max DD, Trefferquote je Split (Val/Test/OOT) und Seed; Vergleich mit Struktur allein, SMA allein, Kombination und Baseline.
@@ -45,9 +59,9 @@ Die Forschungsfrage der Projektleitung prüfen: **Ist die Kombination aus Markts
 
 # Testfälle (TDD)
 
-- T48.01 Swing-Erkennung: Fixture mit bekannten Hochs/Tiefs liefert exakte Swing-Highs/Lows für `k`; Änderung von Bar `t+1` ändert Swing bei `t` nicht (Kausalität); `k`-Validierung.
-- T48.02 Struktur-Klassifikation: Fixture liefert HH/HL/LH/LL und Trendrichtung; Musterwechsel vs. Bruch-Bestätigung (BOS/CHoCH) liefern die erwarteten Wechselzeitpunkte; Grenzfälle (gleiche Hochs/Tiefs) definiert.
-- T48.03 SMA(38/80)-Zustand: kausale Berechnung, Preis-/Cross-/Spread-Features, ungültige Perioden (`sma_fast >= sma_slow`) abgelehnt.
+- T48.01 SMA5/SMA10-Segmente: Fixture mit bekannten Crosses liefert exakte Segmente und je Segment das höchste High (SMA5>SMA10) bzw. tiefste Low (SMA5<SMA10); Änderung von Bar `t+1` ändert bestätigtes Segment-Extrem bei `t` nicht (Kausalität, Bestätigung erst am nächsten Cross).
+- T48.02 Struktur-Klassifikation: Fixture liefert HH/HL/LH/LL aus benachbarten Segment-Highs/-Lows; EQ-Grenzfälle definiert; Abgrenzung zur alten Fenster-Swing-Variante dokumentiert.
+- T48.03 SMA(38/80)-Richtung: kausale Berechnung, SMA38>SMA80 = up, < = down, Cross-Zeitpunkte und Spread; ungültige Perioden abgelehnt.
 - T48.04 Kombination/Konkordanz: Fixture mit kontrollierter Übereinstimmung liefert exakte Konkordanzquote, Widerspruchshäufigkeit und Lead/Lag in Bars.
 - T48.05 Relevanzstatistik: Fixture mit kontrollierter Verteilung liefert exakte Trefferquote/Basisrate/Lift/PR-AUC für Struktur, SMA und Kombination.
 - T48.06 Backtest-Mechanik: Fixture mit bekannten Preisen liefert exakte Netto-Returns, Trade-Anzahl, Max DD; Kosten 5+1 bps pro Positionswechsel korrekt; deterministisch.
@@ -61,13 +75,13 @@ Die Forschungsfrage der Projektleitung prüfen: **Ist die Kombination aus Markts
 - **Projektleitung (Chat 2026-12-30):** „… eine typische Regel unter Rädern [Tradern] ist Low low und Low high [Lower Low und Lower High] zeigen einen Abwärtstrend, Higher high und Higher low zeigen einen Aufwärtstrend, dementsprechend kann man einen Richtungswechsel feststellen, wenn ein Wechsel stattfindet." Nachfrage: „Die Frage ist, wenn man das mit SMA 38 und SMA 80 kombiniert, um die Richtung des Marktes festzulegen, ist die Kombination als Methode bewährt und lässt sie sich gewinnbringend ausnutzen?"
 - **Ausgangspunkt/Bestand:** A45–A47 haben RSI-Divergenzen (mit/ohne SMA-38/80-Cross) geprüft; Ergebnis: Statistik teils positiv, kausal kein belastbarer Netto-Vorteil, RHCharting-Paket v2.0.0 (`rsi_divergence_opt`) bleibt Bestand. Diese Aufgabe prüft nun die **Struktur-Regel selbst** (HH/HL/LH/LL) und ihre Kombination mit SMA(38/80) zur Richtungsbestimmung – unabhängig von RSI-Divergenzen.
 - **Daten/Parameter:** `raw_data/` (33 CSVs, gitignored); vorhandene Backtest-/Split-/Report-Infrastruktur aus A45–A47 (Experimentmappe mit `config.json`, `run_*.py`, `results/reports/`); RHCharting-Vertrag `docs/rhcharting-model-package-v1.md`, Builder/Validator/E2E aus A43/A44/A46.
-- **Wichtige methodische Falle:** Swing-Punkte sind erst nach `k` Bars bestätigt (Lookahead-Gefahr, wenn ein Swing bei `t` verwendet wird, dessen rechtes Fenster erst `t+k` endet). Der Bestätigungszeitpunkt (Bruch) ist kausal zu definieren; Ex-post-Auswertungen nur klar markiert als obere Grenze. „Bewährt" heißt hier empirisch: out-of-sample netto nach Kosten über alle Splits belastbar, nicht nur In-Sample-Statistik.
+- **Wichtige methodische Falle:** Segment-Highs/Lows aus SMA5/SMA10 sind erst mit dem nächsten Cross bestätigt (Lookahead-Gefahr, wenn das Segment-Extrem vor Segmentende verwendet wird). Bestätigungszeitpunkt = Cross-Bar; Ex-post-Auswertungen nur klar markiert als obere Grenze. „Bewährt" heißt hier empirisch: out-of-sample netto nach Kosten über alle Splits belastbar, nicht nur In-Sample-Statistik.
 - **Risikostufe:** groß/riskant (Geld-/Risikologik, Backtest, ggf. Modell/Export) → granularer TDD-Plan (planner), Umsetzung (coder), unabhängiger Reviewer und Tester; OKF gebündelt am Ende.
-- **Hinweise:** Realistische Kosten (5+1 bps), Zeitraum/Timeframes wie A46/A47; mehrere `k`-Werte statt einer willkürlichen Schwelle; Struktur ist ein verzögertes, bestätigungsbasiertes Verfahren – Früherkennung vs. Bestätigung sauber trennen; Stichprobengrößen und Konfidenz mitberichten; keine Profitabilitätsbehauptung.
+- **Hinweise:** Realistische Kosten (5+1 bps), Zeitraum/Timeframes wie A46/A47; SMA-Periode 5/10 fest, 38/80 fest (Robustheit optional); Segment-Extrema sind bestätigungsbasiert – Früherkennung vs. Bestätigung sauber trennen; Stichprobengrößen und Konfidenz mitberichten; keine Profitabilitätsbehauptung.
 
 # Betroffene Dateien
 
-- Neu (isoliert): `rl_trader/experiments/<neue_exp_id>/` (Struktur-/SMA-Modul, Statistik, Backtest, Config, Results, Reports, README; große Artefakte gitignored soweit nötig).
+- Neu (isoliert, korrigierte Methode): `rl_trader/experiments/20261230_a48_marktstruktur_sma005/` (SMA5/SMA10-Segment-Highs/Lows, SMA38/80-Richtung, Statistik, Backtest, Config, Results, Reports, README); alter Lauf `..._sma004/` bleibt als überholte Historie unverändert.
 - Tests: `tests/test_marktstruktur_sma_a48.py`, ggf. `tests/test_rl_marktstruktur_sma_a48.py`, ggf. `tests/test_rhcharting_package_marktstruktur_a48.py` (nur falls Export).
 - Nur falls positiv und exportiert: `rhcharting_package/<neue_id>/` + Builder/Validator-/E2E-Anpassung; sonst unverändert.
 - Lesend: `raw_data/`, `rl_trader/experiments/20261230_a45_rsi_divergence001/`, `rl_trader/experiments/20261230_a46_rsi_divergence002/`, `rl_trader/experiments/20261230_a47_rsi_cross_filter003/`, `rhcharting_package/rsi_divergence_opt_v2/`, `docs/rhcharting-model-package-v1.md`.
@@ -83,3 +97,4 @@ Die Forschungsfrage der Projektleitung prüfen: **Ist die Kombination aus Markts
 - **2026-12-30 — Nacharbeit nach Review (coder):** Drei Muss-Befunde behoben: (M1) `equity_before_entry` wird im Entry-Block vor der Einstiegskosten-Buchung gesetzt; `trade_net` ist damit die individuelle Trade-Rendite relativ zum Equity vor Einstieg (vorher kumuliertes Equity − 1 ab Trade 2). Mehrfach-Trade-Regressionstest (Verlust vor Gewinn: `net_return`, `hit_rate`, `profit_factor`) in T48.06; korrigierte Backtest-Trefferquoten z. B. Kombination Test 40,23 %, OOT 35,85 %, PF 1,55/0,81; Netto-Renditen unverändert. (M2) `average_precision_binary` auf Tie-Gruppen (wie A46/A47) umgestellt, reihenfolgeunabhängig; T48.05 angepasst; neue PR-AUC-Werte (Kombination 0,315, Struktur 0,314, SMA 0,315, Ex-post 0,314) und alle OKF-/Report-Zahlen aktualisiert; Lift/Urteil unverändert negativ. (M3) `config.json` per Negationsregel in `.gitignore` für die A48-Mappe freigegeben und getrackt; `write_source_manifest` wird in `run_experiment` automatisch aufgerufen; T48.09 prüft Manifest und getrackte Konfiguration. Zusätzlich: Report mit Negativkontrolle OOT, Relevanz je Ticker und KI je Timeframe, ohne doppelte combination-Zeile, mit ATR-Fill- und Lead/Lag-Limitation; `valid_future` auf vollständiges Fenster `i+h < n` korrigiert; Basis-Rohzähler mitgeführt (kein `round(rate*n)`); Split-Guard-Test belegt, dass die Auswahl nur `pools["val"]` liest; Export-Kriterium um Buy & Hold ergänzt; Fallzahlen/Zahlen neu erzeugt und Report/README/OKF konsistent aktualisiert. Fokussierte Tests: **10 passed** (inkl. neuer Regressionstests); Lauf/Report/Zahlen neu erzeugt, lokal committed.
 - **OKF:** Neues Feature [F37](../features/f37-marktstruktur-sma38-80.md), `features.md`, Entscheidungslog, Projekt-Log, Aufgabenindex aktualisiert; `task_status`/Tagesplan nicht editiert (Master-Hoheit), Abnahme durch Projektleitung offen. Keine neuen Abhängigkeiten, keine Secrets, Rohdaten/Artefakte nicht im Git.
 - **2026-12-30 — Master-Abschluss (PM):** Postfach-Meldung gelesen/quittiert; unabhängiger Reviewer zunächst **FAIL** (3 Muss-Befunde: Trade-Renditen/Trefferquote/PF ab Trade 2, PR-AUC-Ties, gitignorierte `config.json` vs. Manifest/Test) → Nacharbeit in Commits `5939388` + `db97472`; Nachreview **PASS mit Hinweisen, kein Blocker**. Fokussierte Suite selbst ausgeführt: **47 passed** (A48 + Nachbarn A46/A47). Urteil unverändert: Methode nicht belastbar bestätigt (Konkordanz 58,05 %, Lift 0,851 unter Basisrate), kausal kein Netto-Vorteil über Val/Test/OOT, Negativkontrolle ok, kein neues RHCharting-Paket (v2.0.0 unverändert). `task_status: zur Abnahme`, Abnahme durch Projektleitung offen; Tagesplan-Schritt 10 ergänzt.
+- **2026-12-30 — Methoden-Korrektur (Projektleitung, Chat):** Projektleitung widersprach der Swing-/High-Low-Ermittlung aus `sma004` (Fenster-Extrema `k` Bars) und definierte die gemeinte Methode verbindlich: 4 SMAs (5/10/38/80), lokale Highs/Lows zwischen SMA5/SMA10-Cross-Segmenten (SMA5>SMA10 → höchstes High, SMA5<SMA10 → tiefstes Low, Bestätigung am nächsten Cross), benachbarte Highs/Lows → HH/HL/LH/LL, Richtung SMA38/SMA80. Bestätigt mit „richtig genau so“. A48 zurück auf `in Arbeit`/`phase: 1`; Neuberechnung in neuer Mappe, alter Lauf `sma004` überholt (keine Abnahme).

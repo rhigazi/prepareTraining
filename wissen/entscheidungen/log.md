@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A48 Methode korrigiert — SMA5/SMA10-Segmente + SMA38/80, Neustart der Umsetzung
+
+**Entscheidung:** Die bisherige A48-Umsetzung (Fenster-Swings mit `k` Bars) wird als überholt markiert und nicht abgenommen. Verbindliche Methode laut Projektleitung: vier SMAs (5/10/38/80 auf Close); lokale Highs/Lows aus den Segmenten zwischen SMA5/SMA10-Crosses (SMA5>SMA10 → höchstes High, SMA5<SMA10 → tiefstes Low, Bestätigung am nächsten Cross); benachbarte Highs/Lows → HH/HL/LH/LL; Richtung über SMA38/SMA80. Neuberechnung in neuer isolierter Mappe (`20261230_a48_marktstruktur_sma005/`).
+
+**Begründung:** Projektleitung hat die ursprüngliche Ermittlung als falsch eingeordnet und die Regel im Chat präzisiert und bestätigt („richtig genau so“). Ein Ergebnis auf Basis der falschen High/Low-Definition wäre nicht aussagekräftig.
+
+**Auswirkung:** A48 `task_status: in Arbeit`, `phase: 1`; alter Lauf `sma004` bleibt als Historie, nicht Ergebnisgrundlage; Abnahme (Tagesplan Schritt 10) zurückgestellt, Schritt 11 neu; A48-Session erneut geclaimt und beauftragt; A45–A47/RHCharting v2.0.0 unverändert.
+
 ## 2026-12-30: A48 Review-Nacharbeit bestanden — negatives Urteil bestätigt, zur Abnahme
 
 **Entscheidung:** Nach Review-FAIL (M1 Trade-Renditen/PF, M2 PR-AUC-Ties, M3 config/Manifest) und Nacharbeit in `5939388` + `db97472` ist A48 mit **PASS mit Hinweisen (kein Blocker)** zur Abnahme freigegeben. Kein neues RHCharting-Paket, v2.0.0 unverändert.
