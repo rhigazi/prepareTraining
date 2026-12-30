@@ -1,3 +1,9 @@
+## 2026-12-30: A49 angenommen, freigegeben und beauftragt — Marktstruktur als Einstiegsbestätigung im übergeordneten Trend
+
+- **Annahme/Freigabe (Projektleitung, Chat):** Projektleitung bestätigte die präzisierte Hypothese („Ich sehe es nicht als frühindikator, sondern als eine Möglichkeit zu erkennen wann ein Trend in eine andere Richtung umschlägt, und ob man ihn in Kombination mit einem übergeordneten Trend handeln kann also quasi den Einstieg zu bestätigen“) und freigab A49 („ja bitte A49 Session ist angelegt“, „freigegeben“) → `freigabe: true` eingetragen und protokolliert.
+- **Aufgabe:** Neue Datei `wissen/aufgaben/a49-marktstruktur-einstiegsbestaetigung-higher-timeframe.md`; Hypothese: Struktur aus SMA5/SMA10-Segmenten (HH/HL/LH/LL) bestätigt Einstiege im übergeordneten Trend (SMA38/SMA80); Hauptfokus Multi-Timeframe 1Hour→15Min/5Min plus Same-Timeframe-Kontrolle; Long bei HTF up + LTF `switch_up` aus bearish (Pullback-Ende), Short symmetrisch; Exit-Gitter (LTF-Switch, HTF-Cross, ATR-Stop, Max-Haltedauer), Auswahl nur Validation; kausaler Backtest 5+1 bps; Splits 70/15/15 + OOT AAPL; Negativkontrolle; Vergleich mit Buy & Hold, SMA allein, Struktur allein, A48-Kombination; ggf. RHCharting-Paket, sonst negativ und Bestand unverändert. A48 bleibt als Historie stehen.
+- **Beauftragung:** Session `ses_d39faf246ffd4UI2wPnfB7H1kb` (Titel „A49“) registriert, Aufgabe geclaimt und per Startprompt beauftragt; Tagesplan-Schritte 12 (erledigt) und 13 (Abnahme offen) ergänzt; keine Änderung an A45–A48/RHCharting v2.0.0.
+
 ## 2026-12-30: A48 korrigierte Methode — Review PASS mit Hinweisen, Hinweise abgearbeitet, negatives Urteil, zur Abnahme
 
 - **Review:** Unabhängiger Reviewer **PASS mit Hinweisen, keine Muss-Befunde** (4 SMAs 5/10/38/80, SMA5/SMA10-Segmente, Bestätigung am nächsten Cross, kausal/leak-frei, HH/HL/LH/LL, Richtung SMA38/80, Splits/Backtest/Kosten korrekt, frischer Checkout 10 passed).

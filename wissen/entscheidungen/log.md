@@ -10,6 +10,14 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Auswirkung:** Neue isolierte Mappe `sma005`, aktualisierte F37/Aufgabe/Features/Log/Index; A45–A47, RHCharting und `sma004` byte-identisch; Negativkontrolle ok, 10 fokussierte Tests grün; Abnahme durch Projektleitung offen.
 
+## 2026-12-30: A49 angenommen und freigegeben — Marktstruktur als Einstiegsbestätigung im übergeordneten Trend (Multi-Timeframe)
+
+**Entscheidung:** Neue Aufgabe A49 angelegt und auf Chat-Freigabe der Projektleitung (`freigabe: true`, „ja bitte A49 Session ist angelegt“, „freigegeben“) beauftragt. Geprüft wird: übergeordneter Trend SMA38/SMA80 (1Hour→15Min/5Min sowie Same-Timeframe-Kontrolle), Einstiegsbestätigung durch LTF-Strukturwechsel aus SMA5/SMA10-Segmenten (Long bei HTF up + switch_up aus bearish = Pullback-Ende; Short symmetrisch), Exit-Gitter nur auf Validation, kausaler Backtest 5+1 bps, Splits 70/15/15 + OOT AAPL, Negativkontrolle, Vergleich mit Baselines; ggf. neues RHCharting-Paket.
+
+**Begründung:** Projektleitung stellte klar, dass die Struktur nicht als Frühindikator, sondern als Einstiegsbestätigung im übergeordneten Trend gedacht ist. A48 (gleicher Timeframe, einfacher Kombinationsfilter) beantwortet dieses Multi-Timeframe-/Pullback-Setup nicht; A49 schließt die Lücke. A48 bleibt als Historie unverändert.
+
+**Auswirkung:** Neu: `wissen/aufgaben/a49-marktstruktur-einstiegsbestaetigung-higher-timeframe.md`, Index-Eintrag, Tagesplan-Schritte 12/13, Projekt-Log; Session `ses_d39faf246ffd4UI2wPnfB7H1kb` (A49) beauftragt; A45–A48 und RHCharting v2.0.0 unverändert; keine Profitabilitätsbehauptung.
+
 ## 2026-12-30: A48 korrigierte Methode abgeschlossen — Review PASS, negatives Urteil bestätigt, zur Abnahme
 
 **Entscheidung:** A48 (korrigierte Methode: 4 SMAs 5/10/38/80, SMA5/SMA10-Segmente, Richtung SMA38/80) ist nach Review **PASS mit Hinweisen** und abgearbeiteten Hinweisen (Commit `51ba27b`) **zur Abnahme** durch die Projektleitung. Kein neues RHCharting-Paket, v2.0.0 unverändert; alter Lauf `sma004` bleibt überholte Historie.

@@ -6,6 +6,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Laufende Aufgaben
 
+* [A49: Marktstruktur als Einstiegsbestätigung im übergeordneten Trend – SMA5/SMA10-Segmente + SMA38/SMA80 (Multi-Timeframe)](a49-marktstruktur-einstiegsbestaetigung-higher-timeframe.md) — **in Arbeit** (freigabe true Chat 2026-12-30; Hypothese: Strukturwechsel als Einstiegsbestätigung im übergeordneten SMA38/80-Trend; 1Hour→15Min/5Min + Same-Timeframe-Kontrolle, Pullback-Einstieg Long/Short, Exit-Gitter, kausaler Backtest 5+1 bps, Val/Test/OOT, Negativkontrolle; ggf. RHCharting-Paket)
 * [A48: Marktstruktur (HH/HL/LH/LL) kombiniert mit SMA(38/80) – bewährte Richtungsbestimmung und gewinnbringende Nutzung?](a48-marktstruktur-sma38-80-trendwechsel.md) — **zur Abnahme** (freigabe true Chat 2026-12-30; korrigierte Methode: 4 SMAs 5/10/38/80, SMA5/SMA10-Segment-Highs/-Lows, Bestätigung am nächsten Cross, Struktur HH/HL/LH/LL, Richtung SMA38/80; Konkordanz 70,76 %, Widerspruch 29,24 %, Abstandsmaße nicht vorzeichenbehaftet; Relevanz H=6 Kombination n=574 Treffer 30,66 % vs. Basis 31,76 %, Lift 0,965, Struktur allein 1,076, SMA 0,858, Ex-post 1,420; Backtest 5+1 bps Kombination Val +1,871 %/Test −1,006 %/OOT −5,267 % vs. Buy & Hold +0,097/+1,905/+11,969 %, Negativkontrolle ok; Urteil: hohe Konkordanz, aber nicht belastbar bestätigt und kausal kein Netto-Vorteil → **kein neues RHCharting-Paket**, v2.0.0 unverändert; Review PASS mit Hinweisen, Hinweise abgearbeitet; 10 Tests grün; F37)
 # Abgeschlossene Aufgaben
 
