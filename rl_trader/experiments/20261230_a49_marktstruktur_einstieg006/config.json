@@ -1,0 +1,51 @@
+{
+  "experiment_id": "20261230_a49_marktstruktur_einstieg006",
+  "task": "A49",
+  "method": "sma5_sma10_segments_structure_entry_confirmation__htf_sma38_80_mapped",
+  "seeds": [42, 43, 44],
+  "split": {
+    "train_frac": 0.70,
+    "val_frac": 0.15,
+    "test_frac": 0.15,
+    "oot_tickers": ["AAPL"],
+    "min_idx": 100,
+    "selection_split": "val"
+  },
+  "sma": {
+    "sma5": 5,
+    "sma10": 10,
+    "sma38": 38,
+    "sma80": 80,
+    "atr_period": 14
+  },
+  "timeframes": {
+    "ltf": ["15Min", "5Min"],
+    "htf": "1Hour"
+  },
+  "horizon": 6,
+  "exit_grid": [
+    {"exit_structure_opposite": true, "exit_htf_change": true, "max_hold_bars": null, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": true, "exit_htf_change": true, "max_hold_bars": null, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": true, "exit_htf_change": true, "max_hold_bars": 50, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": true, "exit_htf_change": true, "max_hold_bars": 50, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": true, "exit_htf_change": false, "max_hold_bars": null, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": true, "exit_htf_change": false, "max_hold_bars": null, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": true, "exit_htf_change": false, "max_hold_bars": 50, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": true, "exit_htf_change": false, "max_hold_bars": 50, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": false, "exit_htf_change": true, "max_hold_bars": null, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": false, "exit_htf_change": true, "max_hold_bars": null, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": false, "exit_htf_change": true, "max_hold_bars": 50, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": false, "exit_htf_change": true, "max_hold_bars": 50, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": false, "exit_htf_change": false, "max_hold_bars": null, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": false, "exit_htf_change": false, "max_hold_bars": null, "atr_stop_mult": 2.0},
+    {"exit_structure_opposite": false, "exit_htf_change": false, "max_hold_bars": 50, "atr_stop_mult": 0.0},
+    {"exit_structure_opposite": false, "exit_htf_change": false, "max_hold_bars": 50, "atr_stop_mult": 2.0}
+  ],
+  "backtest": {
+    "cost_bps": 5.0,
+    "slippage_bps": 1.0
+  },
+  "negative_control": {
+    "shift_bars": 50
+  }
+}

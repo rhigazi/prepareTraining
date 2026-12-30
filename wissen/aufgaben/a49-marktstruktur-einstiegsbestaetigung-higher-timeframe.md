@@ -2,12 +2,12 @@
 type: Task
 title: 'A49: Marktstruktur als Einstiegsbestätigung im übergeordneten Trend – SMA5/SMA10-Segmente + SMA38/SMA80 (Multi-Timeframe)'
 description: 'Prüft die Hypothese der Projektleitung, dass die Marktstruktur aus SMA5/SMA10-Cross-Segmenten (HH/HL/LH/LL) nicht als Frühindikator, sondern als Einstiegsbestätigung im übergeordneten Trend (SMA38/SMA80) dient: Long, wenn der übergeordnete Trend aufwärts ist und die untergeordnete Struktur nach einem Abwärtssegment auf HH/HL dreht (Pullback-Ende), Short symmetrisch; Exit-Varianten, kausaler Backtest 5+1 bps, Splits Val/Test/OOT, Negativkontrolle, Vergleich mit Baselines.'
-task_status: in Arbeit
-phase: 1
+task_status: zur Abnahme
+phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: A49 freigegeben und beauftragt; Einstiegsbestätigung Struktur + übergeordneter SMA38/80-Trend"
+aktuell: "coder: A49 umgesetzt; Multi-Timeframe-Einstiegsbestätigung geprüft; negatives Ergebnis, kein neues Paket; zur Abnahme"
 freigabe: true
 ---
 
@@ -85,3 +85,5 @@ Die Hypothese der Projektleitung prüfen: **Marktstruktur aus SMA5/SMA10-Cross-S
 # Ergebnisse
 
 - **2026-12-30 — Annahme, Freigabe & Beauftragung (PM):** Neue Aufgabe A49 aus der präzisierten Hypothese der Projektleitung angelegt (Marktstruktur als Einstiegsbestätigung im übergeordneten SMA38/80-Trend, Multi-Timeframe 1Hour→15Min/5Min + Same-Timeframe-Kontrolle, Pullback-Einstieg, Exit-Gitter, kausaler Backtest 5+1 bps, Val/Test/OOT, Negativkontrolle). Projektleitung hat per Chat bestätigt („ja bitte A49 Session ist angelegt“); `freigabe: true` eingetragen und protokolliert. Session `ses_d39faf246ffd4UI2wPnfB7H1kb` (Titel „A49“) vorhanden, per Startprompt beauftragt; Aufgabe geclaimt.
+- **2026-12-30 — Umsetzung (coder):** Isolierte Mappe `rl_trader/experiments/20261230_a49_marktstruktur_einstieg006/` angelegt (`einstieg.py`, `a49_experiment.py`, `run_a49.py`, `config.json`, `README.md`, `source_manifest.json`, `results/run001/`, `results/reports/a49_marktstruktur_einstieg_report.md`). 33 CSVs (22 LTF-Serien 15Min/5Min, 1Hour als HTF); A48-Strukturlogik isoliert kopiert; kausales HTF-Mapping nur mit abgeschlossenem 1Hour-Bar (44.000/44.000 Bars gemappt, Lücken: letzter Zustand bleibt); Long = HTF up + `switch_up` aus bearish, Short symmetrisch, kein Einstieg gegen Trend/aus initialer Struktur; Exit-Gitter 16 Kandidaten nur auf Validation; 5+1 bps; Splits 70/15/15 + OOT AAPL; Baselines Buy & Hold, Flat, SMA same TF/HTF, Struktur, A48-Kombination; Relevanz (H=6, Tie-PR-AUC, KI, bull/bär), Negativkontrolle (geshuffelt/verschoben, Seeds 42/43/44), Urteil; 10 fokussierte Tests (`tests/test_marktstruktur_einstieg_a49.py`, `tests/test_rl_marktstruktur_einstieg_a49.py`), Bestandshash `tests/a49_bestand_sha256.json`, A45–A48/RHCharting v2.0.0 unverändert.
+- **Ergebnis (ehrlich):** Val gewählt `exit_structure_opposite=False`, `exit_htf_change=False`, `max_hold_bars=None`, `atr_stop_mult=2.0` (Val +0,913 %, 39 Trades). Relevanz MTF n=447 34,00 % (95%-KI 29,77–38,52 %) vs. Basis 30,34 % Lift 1,121, PR-AUC 0,301 (bull 0,976/bear 1,245; 15Min Lift 1,082, 5Min 1,157); Same-TF 29,67 %/Lift 0,979; Struktur allein 1,128; SMA 0,823; HTF-Cross 0,957; KI schließt Basis ein. Backtest netto: MTF Val +0,913 %/Test −0,412 %/OOT −5,275 % vs. Buy & Hold +1,479 %/+3,176 %/−1,003 %, SMA same TF +2,636 %/−0,261 %/+1,415 %, SMA HTF −4,202 %/−1,264 %/−7,424 %, Struktur +2,596 %/+0,636 %/−5,587 %, A48-Kombination +2,657 %/+0,196 %/−2,025 %; Same-TF-Kontrolle +0,114 %/+0,332 %/−5,514 %; Flat 0. Negativkontrolle `ok=False` nur wegen `train` (Buy & Hold −5,83 %; geshuffelte Labels schlagen die Baseline), val/test/oot ok. **Urteil:** Hypothese teilweise/nicht bestätigt; kein kausaler Netto-Vorteil über alle Splits/Baselines; **kein neues RHCharting-Paket**, v2.0.0 unverändert. OKF F38/Features/Log/Entscheidungslog/Index aktualisiert; `task_status: zur Abnahme`.

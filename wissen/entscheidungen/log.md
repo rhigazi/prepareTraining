@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A49 Multi-Timeframe-Einstiegsbestätigung (1Hour→15Min/5Min) — negatives Ergebnis, kein neues RHCharting-Paket
+
+**Entscheidung:** Die Hypothese „Marktstruktur aus SMA5/SMA10-Segmenten ist eine Einstiegsbestätigung im übergeordneten SMA38/SMA80-Trend“ wird in der isolierten Mappe `rl_trader/experiments/20261230_a49_marktstruktur_einstieg006/` kausal geprüft: 1Hour-SMA38/80-Trend nur mit abgeschlossenem HTF-Bar auf 15Min/5Min gemappt, Long nur bei HTF up + LTF `switch_up` aus bearish (Pullback-Ende), Short symmetrisch; Exit-Gitter (LTF-Switch, HTF-Wechsel, ATR-Stop 2×, Max-Haltedauer 50) nur auf Validation; 5+1 bps pro Positionswechsel, Splits 70/15/15 + OOT AAPL, Baselines Buy & Hold/Flat/SMA same TF/HTF/Struktur/A48-Kombination, Negativkontrolle. Ergebnis: Relevanz-Punktwert MTF Lift 1,121 (n=447, 34,00 % vs. Basis 30,34 %, 95%-KI 29,77–38,52 % schließt Basis ein), aber netto Val +0,913 %/Test −0,412 %/OOT −5,275 % gegenüber Buy & Hold +1,479 %/+3,176 %/−1,003 % und SMA same TF +2,636 %/−0,261 %/+1,415 %; Negativkontrolle `ok=False` nur wegen `train` (Buy & Hold stark negativ), val/test/oot ok. Deshalb **kein neues RHCharting-Paket**, v2.0.0 unverändert; A49 wird zur Abnahme vorgelegt.
+
+**Begründung:** Export-Kriterium verlangt positiven kausalen Netto-Vorteil über Val/Test/OOT, bessere Werte als alle Baselines (insbesondere Buy & Hold) und bestandene Negativkontrolle – nicht erfüllt. Eine statistisch nicht abgesicherte Relevanz-Punkt-Schätzung allein rechtfertigt kein Modellpaket.
+
+**Auswirkung:** Neue isolierte Mappe `einstieg006`, F38, Aufgabe/Features/Log/Index aktualisiert; A45–A48 und RHCharting-Bestand byte-identisch; 10 fokussierte A49-Tests grün; Abnahme durch Projektleitung offen.
+
 ## 2026-12-30: A48 Methoden-Korrektur umgesetzt — SMA5/SMA10-Segmente + SMA38/80, kein neues Paket
 
 **Entscheidung:** Die A48-Berechnung erfolgt neu in `rl_trader/experiments/20261230_a48_marktstruktur_sma005/` nach der von der Projektleitung bestätigten Methode: SMA5/SMA10-Segmente (höchstes High bei SMA5>SMA10, tiefstes Low bei SMA5<SMA10, Bestätigung am nächsten Cross), HH/HL/LH/LL/EQ aus benachbarten Segment-Extrema, Richtung ausschließlich SMA38/SMA80; der alte Lauf `sma004` bleibt als überholte Historie unverändert. Ergebnis: Konkordanz 70,76 %; Abstände (nicht vorzeichenbehaftet) Struktur→SMA38/80 Ø 17,92/17,61 Bars, SMA38/80→Struktur Ø 20,39 Bars (keine Vorlauf-/Frühindikator-Aussage); Kombination-Relevanzlift 0,965 < 1 (bull 1,061/bear 0,849) und kein kausaler Netto-Vorteil über Val/Test/OOT (Kombination +1,871 %/−1,006 %/−5,267 %, PF 2,90/1,34/0,84); Struktur allein Lift 1,076, Backtest +1,742 %/−0,704 %/+0,248 %. Kein neues RHCharting-Paket; v2.0.0 unverändert.
