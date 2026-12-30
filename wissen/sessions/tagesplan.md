@@ -8,9 +8,10 @@ stand: 2026-12-30
 
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
-| 1 | A45 RSI-Divergenzen als Umkehrpunkte: Relevanzprüfung, RL-Training, RHCharting-Export umsetzen | [A45](aufgaben/a45-rsi-divergenzen-umkehrpunkte-rl-rhcharting.md) | coder | — | 2, 3 | Aufgabe-Freigabe | offen | freigabe true (Chat 2026-12-30); 33 CSVs `raw_data/`, Divergenz-Parameter via RL, Split Val/Test/OOT, Sieger als RHCharting-Package v1 |
-| 2 | Abnahme A43 durch Projektleitung | [A43](aufgaben/a43-rhcharting-modellpaket-v1.md) | PM | extern: A43 umgesetzt 2026-12-29 | 1, 3 | Abnahme | offen | wartet auf Projektleitung (gemeinsam mit A44) |
-| 3 | Abnahme A44 durch Projektleitung | [A44](aufgaben/a44-rhcharting-paket-integrationskonformitaet.md) | PM | extern: A44 umgesetzt 2026-12-29 | 1, 2 | Abnahme | offen | wartet auf Projektleitung (Nachtrag zu A43) |
+| 1 | A45 RSI-Divergenzen als Umkehrpunkte: Relevanzprüfung, RL-Training, RHCharting-Export umsetzen | [A45](aufgaben/a45-rsi-divergenzen-umkehrpunkte-rl-rhcharting.md) | coder | — | 2, 3 | Aufgabe-Freigabe | erledigt | freigabe true (Chat 2026-12-30); Commit 1d9465e + Master-Abschluss; 23 fokussierte Tests grün, E2E rsi_divergence grün; Lift 2,12, RL-Validierungskriterium nicht erfüllt (ehrlich dokumentiert); RHCharting-Paket `rsi_divergence_opt` v1.0.0; Gesamtlauf 32 passed/10 failed/3 errors (A43/A44-Tests, Umgebung: runs-Metrik + talib fehlen); zur Abnahme |
+| 2 | Abnahme A43 durch Projektleitung | [A43](aufgaben/a43-rhcharting-modellpaket-v1.md) | PM | extern: A43 umgesetzt 2026-12-29 | 1, 3, 4 | Abnahme | offen | wartet auf Projektleitung (gemeinsam mit A44) |
+| 3 | Abnahme A44 durch Projektleitung | [A44](aufgaben/a44-rhcharting-paket-integrationskonformitaet.md) | PM | extern: A44 umgesetzt 2026-12-29 | 1, 2, 4 | Abnahme | offen | wartet auf Projektleitung (Nachtrag zu A43) |
+| 4 | Abnahme A45 durch Projektleitung | [A45](aufgaben/a45-rsi-divergenzen-umkehrpunkte-rl-rhcharting.md) | PM | 1 | 2, 3 | Abnahme | offen | zur Abnahme (Commit 1d9465e + Master-Abschluss); ehrlicher Befund: Statistik ja, RL-Validierungskriterium nein, RHCharting-Paket v1.0.0 |
 
 ## 2026-12-29
 
