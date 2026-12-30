@@ -1,3 +1,10 @@
+## 2026-12-30: A45 angenommen und freigegeben — RSI-Divergenzen als Umkehrpunkte, RL-Training & RHCharting-Export
+
+- **Annahme/Freigabe:** Neue Aufgabe [A45](aufgaben/a45-rsi-divergenzen-umkehrpunkte-rl-rhcharting.md) angelegt; Projektleitung per Chat 2026-12-30 freigegeben (`freigabe: true`) mit Rahmen: alle 33 CSVs, Divergenz-Parameter per RL, zweistufig (Statistik → RL), isolierte Experimentmappe + Split Val/Test/OOT, Erfolgskriterium netto nach Gebühren, Ziel RHCharting-exportfähiges Modell.
+- **Daten:** 33 Rohdaten-CSVs (11 Ticker × 5Min/15Min/1Hour) aus `/content/csv.zip` nach `raw_data/` entpackt (gitignored, 2026-12-30).
+- **Doku:** Aufgabenindex (laufend), Entscheidungslog 2026-12-30, Tagesplan 2026-12-30; Risikostufe groß/riskant (planner/coder/reviewer/tester), F34 am Aufgabenende.
+- **Nächster Schritt:** Worker-Session beauftragen (`claim A45`).
+
 ## 2026-12-29: A43/A44 umgesetzt — RHCharting-Modellpaket v1 (Abschnitt 11) zur Abnahme
 
 - **Umsetzung:** `rhcharting_package/turning_point_baseline_opt/` mit `model.json` (id `turning_point_baseline_opt`, v1.0.1, task `turning_point`), `runtime/adapter.py` + `runtime/lib/` (16 Features aus OHLCV, NumPy-MLP, NMS/Threshold/Cooldown), gepinnten `runtime/requirements.txt` (numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1, scipy 1.16.3, joblib 1.6.0, TA-Lib 0.8.4 u. a.), `artifacts/` (Checkpoint, Scaler, Config, Gewichte-NPZ), `reference/` (200 echte AAPL-1h-Bars, 79 Warmup, 121 gültig, 16 Signale) und `README.md` (Training, Daten, Timeframes, Grenzen, Lizenz).
