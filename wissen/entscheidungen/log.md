@@ -10,6 +10,14 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Auswirkung:** Neue isolierte Mappe `sma005`, aktualisierte F37/Aufgabe/Features/Log/Index; A45–A47, RHCharting und `sma004` byte-identisch; Negativkontrolle ok, 10 fokussierte Tests grün; Abnahme durch Projektleitung offen.
 
+## 2026-12-30: A48 korrigierte Methode abgeschlossen — Review PASS, negatives Urteil bestätigt, zur Abnahme
+
+**Entscheidung:** A48 (korrigierte Methode: 4 SMAs 5/10/38/80, SMA5/SMA10-Segmente, Richtung SMA38/80) ist nach Review **PASS mit Hinweisen** und abgearbeiteten Hinweisen (Commit `51ba27b`) **zur Abnahme** durch die Projektleitung. Kein neues RHCharting-Paket, v2.0.0 unverändert; alter Lauf `sma004` bleibt überholte Historie.
+
+**Begründung:** Hohe Konkordanz (70,76 %) und Struktur-Lift leicht über 1 (1,076), aber die Kombination hat Lift 0,965 < Basisrate und kausal nach 5+1 bps keinen Netto-Vorteil über Val/Test/OOT (Val +1,871 %/Test −1,006 %/OOT −5,267 % vs. Buy & Hold +0,097/+1,905/+11,969 %); Negativkontrolle ok. Review-Hinweis zur asymmetrischen Lead/Lag-Metrik wurde durch neutrale Formulierung behoben (keine Frühindikator-Behauptung).
+
+**Auswirkung:** A48 `task_status: zur Abnahme`, `phase: 7`; Tagesplan-Schritt 11 offen; 47 fokussierte Tests grün; Commit/Push durch Master; keine Profitabilitätsbehauptung.
+
 ## 2026-12-30: A48 Methode korrigiert — SMA5/SMA10-Segmente + SMA38/80, Neustart der Umsetzung
 
 **Entscheidung:** Die bisherige A48-Umsetzung (Fenster-Swings mit `k` Bars) wird als überholt markiert und nicht abgenommen. Verbindliche Methode laut Projektleitung: vier SMAs (5/10/38/80 auf Close); lokale Highs/Lows aus den Segmenten zwischen SMA5/SMA10-Crosses (SMA5>SMA10 → höchstes High, SMA5<SMA10 → tiefstes Low, Bestätigung am nächsten Cross); benachbarte Highs/Lows → HH/HL/LH/LL; Richtung über SMA38/SMA80. Neuberechnung in neuer isolierter Mappe (`20261230_a48_marktstruktur_sma005/`).
