@@ -1,0 +1,15 @@
+{
+  "experiment_id": "20261230_a45_rsi_divergence001",
+  "seed": 42,
+  "files": {
+    "README.md": "1ec5821f7dfcc407f74386eec63efdb62b1e8cbb758b2ca4761ce7c33febfef2",
+    "a45_env.py": "2aec105e575b6a233d850debeaca3013cfd63cb919e06b65bde10cef7e164b49",
+    "a45_experiment.py": "1dcc4d09ca4254327e21a99a0cf2be61b289aab144cab521c548e26ef16f6487",
+    "a45_ppo.py": "b4ed0bd16b93df7aa031a857fc64ce0552e584b7af6cc9126ddc69ffa67184f6",
+    "config.json": "c6b14a50655657d0ad6bb7e9eca44a564cb9c25c5eef660d98fd438af1a8505d",
+    "rsi_divergence.py": "45d1f5b9f3442b80eb34623b2563c3550bfc42bb564a49c84f0f6209ff6a1855",
+    "run_a45.py": "101b80e5309ef063b1656464e873fff6ac1bdd3b9a12583c29cbaaf3574b9e33",
+    "run_relevance.py": "9bb2b29b0e64cd6d8ba1cdd8de2a34011690374127f22b01175e4d01a14d8839"
+  },
+  "note": "Code-/Konfig-Snapshot (sha256) fuer Isolation und Reproduzierbarkeit."
+}

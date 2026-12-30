@@ -2,12 +2,12 @@
 type: Task
 title: 'A45: RSI-Divergenzen als Umkehrpunkte – Relevanzprüfung, RL-Training & RHCharting-Export'
 description: 'Auf allen 33 Rohdaten-CSVs (11 Ticker × 5Min/15Min/1Hour) die Relevanz von RSI-Divergenzen als Umkehrpunkte statistisch prüfen und per RL-Training ein neues, RHCharting-exportfähiges Modell mit einstellbaren Divergenz-Parametern trainieren.'
-task_status: in Planung
-phase: 2 Planung
+task_status: zur Abnahme
+phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: freigegeben (Chat 2026-12-30), Startprompt für Worker bereit"
+aktuell: "coder: Relevanzstatistik, RL-Experimentmappe und RHCharting-Paket rsi_divergence_opt umgesetzt; fokussierte Tests grün; zur Abnahme"
 freigabe: true
 ---
 
@@ -66,3 +66,13 @@ Empirisch klären, ob **RSI-Divergenzen** (Preis macht tieferes Tief / höheres 
 # Ergebnisse
 
 - **2026-12-30 — Annahme & Freigabe (PM):** Aufgabe angelegt (A45), per Chat freigegeben („ja“ auf Freigabe und Start; Ziel: neues nach RHCharting exportierbares Modell), `freigabe: true` eingetragen und protokolliert; Umsetzung wird an eine Worker-Session beauftragt.
+- **2026-12-30 — Umsetzung (Worker-Session `ses_d3b20e021ffdWjUuRqrivCOtf8`):** `freigabe: true` geprüft; alle 33 CSVs (11 Ticker × 5Min/15Min/1Hour) unverändert gelesen.
+  - **Kernmodul:** `rsi_divergence.py` — kausale Wilder-RSI/Divergenz-Erkennung (`rsi_period`, `lookback`, `min_gap`, `mode` regular/hidden/both, `tolerance`, `price_tolerance_atr`, `atr_period`, Validierung), strikt nur Bars ≤ t; Wendepunkt-Labels `swing_high_low` (6/6, 1,5 ATR, ATR 14, Horizont 6); Relevanzstatistik (Trefferquote, Basisrate, Lift, PR-AUC, n je Serie/Ticker/Timeframe/gepoolt).
+  - **Stufe 1 Statistik:** `rl_trader/experiments/20261230_a45_rsi_divergence001/run_relevance.py` auf 33 CSVs: bester Kandidat `rsi_period=14, lookback=5, min_gap=5, regular, tolerance=2.0` → n=1366, Trefferquote 66,8 %, Basisrate 31,5 %, Lift 2,12, PR-AUC 0,324; pro Timeframe/Ticker in `results/relevance/relevance_pooled.json` und `relevance_by_file.csv`.
+  - **Stufe 2 RL (isoliert):** `a45_env.py`, `a45_ppo.py`, `a45_experiment.py`, `run_a45.py`, `config.json`, `source_manifest.json` (SHA-256) unter `rl_trader/experiments/20261230_a45_rsi_divergence001/`; keine Änderung an `rl_trader/env.py`, `train_rl.py`, `eval_rl.py`, Bestandsruns/-reports. Chronologischer Split 70/15/15 + OOT `AAPL`; Auswahl nur `val` (Guard), Test/OOT einmalig. Kandidaten-Ergebnisse val: `cand0` +0,04 % (26 Trades), `cand1` −0,08 %, `cand2` −0,62 %, `cand3` −0,69 %; Baseline ohne Divergenz +1,41 % (77 Trades) → **RL-Erfolgskriterium auf Validation nicht erfüllt**. Gewählt (nur val, bester Divergenz-Kandidat): `cand0_14_5_regular` → Params `rsi_period=14, lookback=5, min_gap=5, mode=regular, tolerance=2.0, price_tolerance_atr=0.0, atr_period=14`. Test: Divergenz +1,50 % / 30 Trades / MaxDD 4,69 % vs. Baseline −1,75 % / 102 / 5,78 %; OOT: +7,19 % / 3 Trades / 11,11 % vs. −3,76 % / 46 / 13,74 %; Netto nach 5 bps + 1 bps Slippage, KO-Rate im Spot-Env 0 (nicht anwendbar). **Negativkontrolle:** val geshuffelt −0,62 %, verschoben −0,79 % (kein systematischer Vorteil, ok=true); Test geshuffelt +1,64 % / verschoben +1,96 % → Testvorsprung ist nicht spezifisch für echte Divergenzlabels. Ehrlich dokumentiert in `results/reports/a45_experiment_report.md`.
+  - **Relevanz des Gewinners:** val n=169, Trefferquote 66,86 %, Basisrate 31,43 %, Lift 2,13, PR-AUC 0,299; test n=179, 65,36 %/30,64 %, Lift 2,13, PR-AUC 0,250; OOT n=127, 72,44 %/31,88 %, Lift 2,27, PR-AUC 0,332.
+  - **Stufe 3 RHCharting-Paket:** `rhcharting_package/rsi_divergence_opt/` (id `rsi_divergence_opt`, v1.0.0, task `turning_point`): Manifest, pures-Python-Adapter (`runtime/adapter.py`, `runtime/lib/features.py`, `runtime/lib/model.py`, keine externen Laufzeitpakete), Artefakte `model_weights.json`/`feature_scaler.json`/`model_config.json`, Smoke 300 Bars (31 Signale), README; `requirements.txt` bewusst stdlib-only (keine PyTorch-/TA-Lib-Pflicht). Builder `build_rsi_divergence_package.py` deterministisch; `verify_rhcharting_e2e.py --model rsi_divergence` unterstützt neues Paket. Validator Folder+ZIP grün; E2E grün (frisches venv, Smoke reproduziert, Determinismus, Override 0.6/10: 17→15 Signale, Paketbaum unverändert). Referenz-Metriken Val/Test/OOT-Macro-F1 0,375/0,368/0,382.
+  - **Tests:** `tests/test_rsi_divergence.py` 9 passed (T45.01–T45.03), `tests/test_rl_rsi_divergence.py` 9 passed (T45.04–T45.08, T45.10/11), `tests/test_rhcharting_package_rsi_divergence.py` 5 passed (T45.09–T45.11 inkl. frischem venv E2E) → **23 passed** fokussiert; `verify_rhcharting_e2e.py --model rsi_divergence` → E2E OK.
+  - **Hashes:** `rsi_divergence.py` sha256 `45d1f5b9…6a1855`; Builder `2cecb2fc…8934719f`; `model.json` `26b337c2…2a83`; ZIP `rhcharting_package/rsi_divergence_opt.zip` 27 327 B sha256 `494a0e7e…6ff46`; `results.json` `ddaaac8b…06e9`; `relevance_pooled.json` `52b64a34…26b5`. ZIP lokal per `*.zip` gitignored; Rohdaten unverändert gitignored.
+  - **Reproduktion:** `cd rl_trader/experiments/20261230_a45_rsi_divergence001 && python3 run_relevance.py --exp-dir . --out-dir results/relevance --allow-overwrite && python3 run_a45.py --exp-dir . --out-dir results/run001 --allow-overwrite`; `python3 build_rsi_divergence_package.py --zip rhcharting_package/rsi_divergence_opt.zip`; `python3 validate_rhcharting_package.py rhcharting_package/rsi_divergence_opt.zip`; `python3 verify_rhcharting_e2e.py --model rsi_divergence`.
+  - **OKF/Abschluss:** F34 neu, `features.md`, Entscheidungslog, Projekt-Log, Aufgabenindex aktualisiert; keine neuen externen Abhängigkeiten, keine Secrets, keine RHCharting-Interna geändert. Offen für Master: Gesamtlauf und Push.

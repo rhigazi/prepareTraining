@@ -1,0 +1,15 @@
+{
+  "experiment_id": "20261230_a45_rsi_divergence001",
+  "seed": 42,
+  "selected_name": "cand0_14_5_regular",
+  "params": {
+    "rsi_period": 14,
+    "lookback": 5,
+    "min_gap": 5,
+    "mode": "regular",
+    "tolerance": 2.0,
+    "price_tolerance_atr": 0.0,
+    "atr_period": 14
+  },
+  "selection_split": "val"
+}

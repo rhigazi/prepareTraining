@@ -1,0 +1,2 @@
+# rsi_divergence_opt: bewusst reine Python-Standardbibliothek (keine pip-Pakete).
+# Keine PyTorch-/TA-Lib-Abhaengigkeit in der Paket-venv.

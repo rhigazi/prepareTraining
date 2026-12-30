@@ -35,10 +35,21 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import build_rhcharting_package as builder  # noqa: E402
+import build_rsi_divergence_package as builder_rsi  # noqa: E402
 import validate_rhcharting_package as validator  # noqa: E402
 
 DEFAULT_ZIP = HERE / "rhcharting_package" / "turning_point_baseline_opt.zip"
 RAW_SECOND = HERE / "raw_data" / "MSFT_15Min_tool.csv"
+RSI_ZIP = HERE / "rhcharting_package" / "rsi_divergence_opt.zip"
+
+BASELINE_IMPORT_CHECK = (
+    "import sys, numpy, pandas, sklearn, joblib, talib; "
+    "print(sys.version.split()[0], numpy.__version__, pandas.__version__, "
+    "sklearn.__version__, joblib.__version__, talib.__version__)"
+)
+STDLIB_IMPORT_CHECK = (
+    "import sys, json, math; print(sys.version.split()[0])"
+)
 
 
 def _work_root():
@@ -155,13 +166,27 @@ def _package_snapshot(root):
     return snapshot
 
 
-def run_e2e(zip_path=DEFAULT_ZIP, keep=False, work_dir=None):
+def run_e2e(zip_path=None, keep=False, work_dir=None, model="baseline"):
+    if model == "rsi_divergence":
+        active_builder = builder_rsi
+        package_dir = builder_rsi.PACKAGE_DIR
+        raw_second = RAW_SECOND
+        import_check = STDLIB_IMPORT_CHECK
+        if zip_path is None:
+            zip_path = RSI_ZIP
+    else:
+        active_builder = builder
+        package_dir = builder.DEFAULT_PACKAGE
+        raw_second = RAW_SECOND
+        import_check = BASELINE_IMPORT_CHECK
+        if zip_path is None:
+            zip_path = DEFAULT_ZIP
     zip_path = Path(zip_path)
     passes = []
     report = {}
 
-    manifest, expected = builder.build_package(builder.DEFAULT_PACKAGE)
-    zip_path = builder.build_zip(builder.DEFAULT_PACKAGE, zip_path)
+    manifest, expected = active_builder.build_package(package_dir)
+    zip_path = active_builder.build_zip(package_dir, zip_path)
     passes.append(("build", f"{zip_path} ({zip_path.stat().st_size} Bytes)"))
 
     errors, warnings, zip_report = validator.validate_zip(zip_path)
@@ -189,12 +214,7 @@ def run_e2e(zip_path=DEFAULT_ZIP, keep=False, work_dir=None):
         python_exe, pip_exe, method = create_fresh_venv(venv_dir)
         install_cmd = install_requirements(python_exe, pip_exe, package_root, method)
         import_proc = subprocess.run(
-            [
-                str(python_exe), "-c",
-                "import sys, numpy, pandas, sklearn, joblib, talib; "
-                "print(sys.version.split()[0], numpy.__version__, pandas.__version__, "
-                "sklearn.__version__, joblib.__version__, talib.__version__)",
-            ],
+            [str(python_exe), "-c", import_check],
             cwd=package_root, capture_output=True, text=True, timeout=120,
         )
         if import_proc.returncode != 0:
@@ -248,7 +268,7 @@ def run_e2e(zip_path=DEFAULT_ZIP, keep=False, work_dir=None):
         passes.append(("determinism", "zwei Läufe byte-/wertgleich"))
 
         second_request = build_request_from_csv(
-            RAW_SECOND, bars=300, symbol="MSFT", timeframe="15m"
+            raw_second, bars=300, symbol="MSFT", timeframe="15m"
         )
         second_default_req = work / "second_default_request.json"
         second_default_req.write_text(json.dumps(second_request), encoding="utf-8")
@@ -319,11 +339,13 @@ def run_e2e(zip_path=DEFAULT_ZIP, keep=False, work_dir=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Local RHCharting package E2E verification")
-    parser.add_argument("--zip", default=str(DEFAULT_ZIP))
+    parser.add_argument("--zip", default=None)
+    parser.add_argument("--model", choices=["baseline", "rsi_divergence"],
+                        default="baseline")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args(argv)
     try:
-        result = run_e2e(zip_path=args.zip, keep=args.keep)
+        result = run_e2e(zip_path=args.zip, keep=args.keep, model=args.model)
     except Exception as exc:  # noqa: BLE001
         print(f"E2E FEHLGESCHLAGEN: {exc}", file=sys.stderr)
         return 1

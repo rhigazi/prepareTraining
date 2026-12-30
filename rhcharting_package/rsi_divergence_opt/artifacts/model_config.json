@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "package_id": "rsi_divergence_opt",
+  "package_version": "1.0.0",
+  "display_name": "RSI-Divergenz Umkehrpunkte (A45)",
+  "description": "Kausales Softmax-Linear-Modell auf RSI-Divergenz- und Marktfeatures",
+  "created_at": "2026-12-30T12:00:00Z",
+  "data": {
+    "feature_pipeline": "runtime/lib/features.py",
+    "feature_list": [
+      "div_signal",
+      "div_bull",
+      "div_bear",
+      "div_strength_norm",
+      "div_regular",
+      "rsi_norm",
+      "ret1",
+      "ret5",
+      "range_norm",
+      "atr_norm",
+      "dist_sma38",
+      "dist_sma80"
+    ],
+    "feature_count": 12,
+    "label_rule": {
+      "type": "swing_high_low",
+      "window_left": 6,
+      "window_right": 6,
+      "min_move_atr": 1.5,
+      "atr_period": 14,
+      "future_horizon_bars": 6,
+      "conflict_resolution": "larger ATR counter-move wins; tie -> neutral"
+    },
+    "n_csv": 33,
+    "warmup_bars": 80
+  },
+  "divergence_params": {
+    "rsi_period": 14,
+    "lookback": 5,
+    "min_gap": 5,
+    "mode": "regular",
+    "tolerance": 2.0,
+    "price_tolerance_atr": 0.0,
+    "atr_period": 14
+  },
+  "architecture": {
+    "type": "linear_softmax",
+    "input_dim": 12,
+    "num_classes": 3,
+    "output": "softmax over [Extrem-Hoch(-1), Neutral(0), Extrem-Tief(+1)]",
+    "runtime": "pure Python standard library"
+  },
+  "training": {
+    "seed": 42,
+    "rows": 62320,
+    "optimizer": "full-batch GD",
+    "epochs": 400,
+    "lr": 0.5,
+    "l2": 0.001
+  },
+  "reference_metrics": {
+    "val": {
+      "macro_f1": 0.3750080505745638,
+      "rows": 8874
+    },
+    "test": {
+      "macro_f1": 0.36789744259693485,
+      "rows": 8694
+    },
+    "oot": {
+      "macro_f1": 0.382270181508266,
+      "rows": 5742
+    }
+  }
+}

@@ -1,0 +1,644 @@
+{
+  "experiment_id": "20261230_a45_rsi_divergence001",
+  "seed": 42,
+  "data_root_hint": "raw_data (33 CSVs)",
+  "config": {
+    "iterations": 4,
+    "n_envs": 4,
+    "rollout": 64,
+    "episode_len": 128,
+    "bc_samples": 256,
+    "bc_epochs": 2,
+    "cost_bps": 5.0,
+    "slippage_bps": 1.0,
+    "selection_split": "val",
+    "oot_tickers": [
+      "AAPL"
+    ],
+    "split_fracs": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    }
+  },
+  "candidates": [
+    {
+      "name": "cand0_14_5_regular",
+      "params": {
+        "rsi_period": 14,
+        "lookback": 5,
+        "min_gap": 5,
+        "mode": "regular",
+        "tolerance": 2.0,
+        "price_tolerance_atr": 0.0,
+        "atr_period": 14
+      },
+      "validation": {
+        "n_series": 30,
+        "mean_net_return": 0.0003929812876073635,
+        "median_net_return": 0.0063902092804351,
+        "mean_trades": 0.8666666666666667,
+        "total_trades": 26,
+        "mean_max_drawdown": 0.055253822535040444,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "val"
+      },
+      "relevance_val": {
+        "n_series": 30,
+        "n_bars_evaluated": 8304,
+        "n_bars_base": 8137,
+        "n_signals": 169,
+        "n_bull": 77,
+        "n_bear": 92,
+        "hits": 113,
+        "hit_rate": 0.6686390532544378,
+        "bull_hit_rate": 0.7012987012987013,
+        "bear_hit_rate": 0.6413043478260869,
+        "base_rate": 0.3142850286477214,
+        "lift": 2.1274925380041183,
+        "pr_auc": 0.2990073711351952
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0008312293794006109,
+          "value_loss": 0.9034689217805862,
+          "entropy": 1.38548181951046,
+          "updates": 8
+        },
+        {
+          "iteration": 2,
+          "mean_episode_return": -0.046330607555142594,
+          "mean_episode_trades": 60.75,
+          "policy_loss": -0.0007342002354562283,
+          "value_loss": 0.921627514064312,
+          "entropy": 1.3850792795419693,
+          "updates": 8
+        },
+        {
+          "iteration": 3,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.00039870617911219597,
+          "value_loss": 0.6841009557247162,
+          "entropy": 1.3848538398742676,
+          "updates": 8
+        },
+        {
+          "iteration": 4,
+          "mean_episode_return": -0.06114474217507537,
+          "mean_episode_trades": 65.5,
+          "policy_loss": -0.00042722257785499096,
+          "value_loss": 0.8214103281497955,
+          "entropy": 1.3856128305196762,
+          "updates": 8
+        }
+      ]
+    },
+    {
+      "name": "cand1_14_3_regular",
+      "params": {
+        "rsi_period": 14,
+        "lookback": 3,
+        "min_gap": 10,
+        "mode": "regular",
+        "tolerance": 4.0,
+        "price_tolerance_atr": 0.0,
+        "atr_period": 14
+      },
+      "validation": {
+        "n_series": 30,
+        "mean_net_return": -0.0007883059010735568,
+        "median_net_return": 0.006615438101963633,
+        "mean_trades": 0.8666666666666667,
+        "total_trades": 26,
+        "mean_max_drawdown": 0.05528233440316074,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "val"
+      },
+      "relevance_val": {
+        "n_series": 30,
+        "n_bars_evaluated": 8304,
+        "n_bars_base": 8179,
+        "n_signals": 130,
+        "n_bull": 62,
+        "n_bear": 68,
+        "hits": 71,
+        "hit_rate": 0.5461538461538461,
+        "bull_hit_rate": 0.6129032258064516,
+        "bear_hit_rate": 0.4852941176470588,
+        "base_rate": 0.3155191061536581,
+        "lift": 1.7309691727126937,
+        "pr_auc": 0.26841123309857956
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0007943436503410339,
+          "value_loss": 0.9055456146597862,
+          "entropy": 1.3855721205472946,
+          "updates": 8
+        },
+        {
+          "iteration": 2,
+          "mean_episode_return": -0.046330607555142594,
+          "mean_episode_trades": 60.75,
+          "policy_loss": -0.0007082857191562653,
+          "value_loss": 0.9203984215855598,
+          "entropy": 1.385105013847351,
+          "updates": 8
+        },
+        {
+          "iteration": 3,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.00039384933188557625,
+          "value_loss": 0.6863367259502411,
+          "entropy": 1.384964033961296,
+          "updates": 8
+        },
+        {
+          "iteration": 4,
+          "mean_episode_return": -0.06114474217507537,
+          "mean_episode_trades": 65.5,
+          "policy_loss": -0.0004380422178655863,
+          "value_loss": 0.8186740130186081,
+          "entropy": 1.3856690376996994,
+          "updates": 8
+        }
+      ]
+    },
+    {
+      "name": "cand2_21_5_regular",
+      "params": {
+        "rsi_period": 21,
+        "lookback": 5,
+        "min_gap": 8,
+        "mode": "regular",
+        "tolerance": 1.0,
+        "price_tolerance_atr": 0.1,
+        "atr_period": 14
+      },
+      "validation": {
+        "n_series": 30,
+        "mean_net_return": -0.006160402371925214,
+        "median_net_return": 0.006268363895572171,
+        "mean_trades": 0.9333333333333333,
+        "total_trades": 28,
+        "mean_max_drawdown": 0.06383323882417392,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "val"
+      },
+      "relevance_val": {
+        "n_series": 30,
+        "n_bars_evaluated": 8304,
+        "n_bars_base": 8177,
+        "n_signals": 129,
+        "n_bull": 55,
+        "n_bear": 74,
+        "hits": 83,
+        "hit_rate": 0.6434108527131783,
+        "bull_hit_rate": 0.6545454545454545,
+        "bear_hit_rate": 0.6351351351351351,
+        "base_rate": 0.3157400270943363,
+        "lift": 2.0377867786808705,
+        "pr_auc": 0.26566707857082694
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0008617143612354994,
+          "value_loss": 0.9035818874835968,
+          "entropy": 1.3854544758796692,
+          "updates": 8
+        },
+        {
+          "iteration": 2,
+          "mean_episode_return": -0.046330607555142594,
+          "mean_episode_trades": 60.75,
+          "policy_loss": -0.0008742418140172958,
+          "value_loss": 0.9226444065570831,
+          "entropy": 1.3850242644548416,
+          "updates": 8
+        },
+        {
+          "iteration": 3,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0002816072665154934,
+          "value_loss": 0.6794893778860569,
+          "entropy": 1.384677991271019,
+          "updates": 8
+        },
+        {
+          "iteration": 4,
+          "mean_episode_return": -0.06114474217507537,
+          "mean_episode_trades": 65.5,
+          "policy_loss": -0.0004297171253710985,
+          "value_loss": 0.8203742206096649,
+          "entropy": 1.385515257716179,
+          "updates": 8
+        }
+      ]
+    },
+    {
+      "name": "cand3_14_3_both",
+      "params": {
+        "rsi_period": 14,
+        "lookback": 3,
+        "min_gap": 5,
+        "mode": "both",
+        "tolerance": 3.0,
+        "price_tolerance_atr": 0.0,
+        "atr_period": 14
+      },
+      "validation": {
+        "n_series": 30,
+        "mean_net_return": -0.006910355143527277,
+        "median_net_return": -0.0036834541484332406,
+        "mean_trades": 1.3666666666666667,
+        "total_trades": 41,
+        "mean_max_drawdown": 0.06962713563254382,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "val"
+      },
+      "relevance_val": {
+        "n_series": 30,
+        "n_bars_evaluated": 8304,
+        "n_bars_base": 7912,
+        "n_signals": 400,
+        "n_bull": 205,
+        "n_bear": 195,
+        "hits": 209,
+        "hit_rate": 0.5225,
+        "bull_hit_rate": 0.5219512195121951,
+        "bear_hit_rate": 0.5230769230769231,
+        "base_rate": 0.3137733822042467,
+        "lift": 1.6652145453813076,
+        "pr_auc": 0.31145561325508914
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0008187212515622377,
+          "value_loss": 0.9067140743136406,
+          "entropy": 1.3855346143245697,
+          "updates": 8
+        },
+        {
+          "iteration": 2,
+          "mean_episode_return": -0.046330607555142594,
+          "mean_episode_trades": 60.75,
+          "policy_loss": -0.0009753662161529064,
+          "value_loss": 0.9299171641469002,
+          "entropy": 1.3850127011537552,
+          "updates": 8
+        },
+        {
+          "iteration": 3,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.00027610547840595245,
+          "value_loss": 0.6946911439299583,
+          "entropy": 1.3849167376756668,
+          "updates": 8
+        },
+        {
+          "iteration": 4,
+          "mean_episode_return": -0.06091870051474793,
+          "mean_episode_trades": 66.0,
+          "policy_loss": -0.00044629722833633423,
+          "value_loss": 0.8314955532550812,
+          "entropy": 1.3855953812599182,
+          "updates": 8
+        }
+      ]
+    }
+  ],
+  "baseline": {
+    "validation": {
+      "n_series": 30,
+      "mean_net_return": 0.01413370535077623,
+      "median_net_return": 0.005937782710809136,
+      "mean_trades": 2.566666666666667,
+      "total_trades": 77,
+      "mean_max_drawdown": 0.06531708732897762,
+      "ko_rate": 0.0,
+      "cost_bps": 5.0,
+      "slippage_bps": 1.0,
+      "split": "val"
+    },
+    "test": {
+      "n_series": 30,
+      "mean_net_return": -0.01750591748574338,
+      "median_net_return": -0.02036924973850579,
+      "mean_trades": 3.4,
+      "total_trades": 102,
+      "mean_max_drawdown": 0.05782467589834018,
+      "ko_rate": 0.0,
+      "cost_bps": 5.0,
+      "slippage_bps": 1.0,
+      "split": "eval"
+    },
+    "oot": {
+      "n_series": 3,
+      "mean_net_return": -0.03764488630997831,
+      "median_net_return": 0.023058103914227912,
+      "mean_trades": 15.333333333333334,
+      "total_trades": 46,
+      "mean_max_drawdown": 0.13735437230944944,
+      "ko_rate": 0.0,
+      "cost_bps": 5.0,
+      "slippage_bps": 1.0,
+      "split": "eval"
+    },
+    "history": [
+      {
+        "iteration": 1,
+        "mean_episode_return": 0.0,
+        "mean_episode_trades": 0.0,
+        "policy_loss": -0.0017059806268662214,
+        "value_loss": 0.8636497631669044,
+        "entropy": 1.384838655591011,
+        "updates": 8
+      },
+      {
+        "iteration": 2,
+        "mean_episode_return": -0.0598635349320733,
+        "mean_episode_trades": 58.5,
+        "policy_loss": -0.0006045557092875242,
+        "value_loss": 0.6697734817862511,
+        "entropy": 1.3843194395303726,
+        "updates": 8
+      },
+      {
+        "iteration": 3,
+        "mean_episode_return": 0.0,
+        "mean_episode_trades": 0.0,
+        "policy_loss": -0.00038421712815761566,
+        "value_loss": 1.227066084742546,
+        "entropy": 1.3844565451145172,
+        "updates": 8
+      },
+      {
+        "iteration": 4,
+        "mean_episode_return": -0.05019663288374804,
+        "mean_episode_trades": 64.0,
+        "policy_loss": -0.00031749275512993336,
+        "value_loss": 0.9404827356338501,
+        "entropy": 1.3849945664405823,
+        "updates": 8
+      }
+    ]
+  },
+  "selected": {
+    "name": "cand0_14_5_regular",
+    "params": {
+      "rsi_period": 14,
+      "lookback": 5,
+      "min_gap": 5,
+      "mode": "regular",
+      "tolerance": 2.0,
+      "price_tolerance_atr": 0.0,
+      "atr_period": 14
+    },
+    "validation": {
+      "n_series": 30,
+      "mean_net_return": 0.0003929812876073635,
+      "median_net_return": 0.0063902092804351,
+      "mean_trades": 0.8666666666666667,
+      "total_trades": 26,
+      "mean_max_drawdown": 0.055253822535040444,
+      "ko_rate": 0.0,
+      "cost_bps": 5.0,
+      "slippage_bps": 1.0,
+      "split": "val"
+    },
+    "test": {
+      "n_series": 30,
+      "mean_net_return": 0.014983046027992771,
+      "median_net_return": 0.01641020315702668,
+      "mean_trades": 1.0,
+      "total_trades": 30,
+      "mean_max_drawdown": 0.046863409486424853,
+      "ko_rate": 0.0,
+      "cost_bps": 5.0,
+      "slippage_bps": 1.0,
+      "split": "eval"
+    },
+    "oot": {
+      "n_series": 3,
+      "mean_net_return": 0.0718625630572423,
+      "median_net_return": 0.011751123406854136,
+      "mean_trades": 1.0,
+      "total_trades": 3,
+      "mean_max_drawdown": 0.11110745430541676,
+      "ko_rate": 0.0,
+      "cost_bps": 5.0,
+      "slippage_bps": 1.0,
+      "split": "eval"
+    },
+    "relevance_val": {
+      "n_series": 30,
+      "n_bars_evaluated": 8304,
+      "n_bars_base": 8137,
+      "n_signals": 169,
+      "n_bull": 77,
+      "n_bear": 92,
+      "hits": 113,
+      "hit_rate": 0.6686390532544378,
+      "bull_hit_rate": 0.7012987012987013,
+      "bear_hit_rate": 0.6413043478260869,
+      "base_rate": 0.3142850286477214,
+      "lift": 2.1274925380041183,
+      "pr_auc": 0.2990073711351952
+    },
+    "relevance_test": {
+      "n_series": 30,
+      "n_bars_evaluated": 8274,
+      "n_bars_base": 8096,
+      "n_signals": 179,
+      "n_bull": 72,
+      "n_bear": 107,
+      "hits": 117,
+      "hit_rate": 0.6536312849162011,
+      "bull_hit_rate": 0.6527777777777778,
+      "bear_hit_rate": 0.6542056074766355,
+      "base_rate": 0.3064227868924857,
+      "lift": 2.1331027354226766,
+      "pr_auc": 0.2503194338099928
+    },
+    "relevance_oot": {
+      "n_series": 3,
+      "n_bars_evaluated": 5640,
+      "n_bars_base": 5513,
+      "n_signals": 127,
+      "n_bull": 62,
+      "n_bear": 65,
+      "hits": 92,
+      "hit_rate": 0.7244094488188977,
+      "bull_hit_rate": 0.6774193548387096,
+      "bear_hit_rate": 0.7692307692307693,
+      "base_rate": 0.3187840908604001,
+      "lift": 2.272414055744477,
+      "pr_auc": 0.33214486041180064
+    }
+  },
+  "negative_control": {
+    "summary": {
+      "baseline_mean_net": 0.01413370535077623,
+      "clean_divergence_mean_net": 0.0003929812876073635,
+      "shuffled_mean_net": -0.0061618586928708285,
+      "shifted_mean_net": -0.007870195760874095,
+      "tolerance": 0.005,
+      "shuffled_systematic_advantage": false,
+      "shifted_systematic_advantage": false,
+      "ok": true
+    },
+    "shuffled": {
+      "validation": {
+        "n_series": 30,
+        "mean_net_return": -0.0061618586928708285,
+        "median_net_return": 0.006813400716376372,
+        "mean_trades": 1.0666666666666667,
+        "total_trades": 32,
+        "mean_max_drawdown": 0.06375861048448421,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "eval"
+      },
+      "test": {
+        "n_series": 30,
+        "mean_net_return": 0.016358328235643538,
+        "median_net_return": 0.016904326375923318,
+        "mean_trades": 1.0666666666666667,
+        "total_trades": 32,
+        "mean_max_drawdown": 0.048602135475274776,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "eval"
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0007896898314356804,
+          "value_loss": 0.9016372337937355,
+          "entropy": 1.385406032204628,
+          "updates": 8
+        },
+        {
+          "iteration": 2,
+          "mean_episode_return": -0.046330607555142594,
+          "mean_episode_trades": 60.75,
+          "policy_loss": -0.0008374848403036594,
+          "value_loss": 0.9212396070361137,
+          "entropy": 1.3849682658910751,
+          "updates": 8
+        },
+        {
+          "iteration": 3,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.00033574970439076424,
+          "value_loss": 0.688655823469162,
+          "entropy": 1.3849093616008759,
+          "updates": 8
+        },
+        {
+          "iteration": 4,
+          "mean_episode_return": -0.06114474217507537,
+          "mean_episode_trades": 65.5,
+          "policy_loss": -0.00048145977780222893,
+          "value_loss": 0.8309845328330994,
+          "entropy": 1.3855302333831787,
+          "updates": 8
+        }
+      ]
+    },
+    "shifted": {
+      "validation": {
+        "n_series": 30,
+        "mean_net_return": -0.007870195760874095,
+        "median_net_return": 0.0063902092804351,
+        "mean_trades": 0.9666666666666667,
+        "total_trades": 29,
+        "mean_max_drawdown": 0.06297867595408023,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "eval"
+      },
+      "test": {
+        "n_series": 30,
+        "mean_net_return": 0.019554578451965617,
+        "median_net_return": 0.017002779533974444,
+        "mean_trades": 1.2666666666666666,
+        "total_trades": 38,
+        "mean_max_drawdown": 0.0399668489984613,
+        "ko_rate": 0.0,
+        "cost_bps": 5.0,
+        "slippage_bps": 1.0,
+        "split": "eval"
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.0008138245902955532,
+          "value_loss": 0.9035583212971687,
+          "entropy": 1.3855408281087875,
+          "updates": 8
+        },
+        {
+          "iteration": 2,
+          "mean_episode_return": -0.046330607555142594,
+          "mean_episode_trades": 60.75,
+          "policy_loss": -0.0007174690254032612,
+          "value_loss": 0.91862802952528,
+          "entropy": 1.385151356458664,
+          "updates": 8
+        },
+        {
+          "iteration": 3,
+          "mean_episode_return": 0.0,
+          "mean_episode_trades": 0.0,
+          "policy_loss": -0.00040944991633296013,
+          "value_loss": 0.6822533383965492,
+          "entropy": 1.3849516808986664,
+          "updates": 8
+        },
+        {
+          "iteration": 4,
+          "mean_episode_return": -0.06091870051474793,
+          "mean_episode_trades": 66.0,
+          "policy_loss": -0.00044101057574152946,
+          "value_loss": 0.8188063725829124,
+          "entropy": 1.385665938258171,
+          "updates": 8
+        }
+      ]
+    }
+  },
+  "duration_s": 200.75728583335876
+}

@@ -1,0 +1,234 @@
+{
+  "schema": "rhcharting.model",
+  "schema_version": 1,
+  "id": "rsi_divergence_opt",
+  "name": "RSI-Divergenz Umkehrpunkte (A45)",
+  "version": "1.0.0",
+  "provider": "prepareTraining",
+  "created_at": "2026-12-30T12:00:00Z",
+  "description": "Kausales RSI-Divergenz-Turning-Point-Modell (A45), linearer Softmax-Kopf, 12 kausale Features, Schwelle 0.50, Cooldown 5 Bars; 5m/15m/1h.",
+  "task": "turning_point",
+  "runtime": {
+    "kind": "python",
+    "python": "3.13",
+    "requirements": "runtime/requirements.txt",
+    "entrypoint": "runtime/adapter.py",
+    "timeout_s": 180
+  },
+  "inputs": {
+    "columns": [
+      "t",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+    ],
+    "optional_columns": [
+      "vw"
+    ],
+    "warmup_bars": 80,
+    "min_bars": 100,
+    "timeframes": [
+      "5m",
+      "15m",
+      "1h"
+    ],
+    "notes": "t ist Unix-Millisekunden (UTC), Bars aufsteigend/ohne Duplikate. Fehlt vw, wird Close verwendet. Alle Features werden kausal aus OHLCV inkl. RSI-Divergenz-Erkennung im Adapter berechnet."
+  },
+  "outputs": [
+    {
+      "key": "prob_high",
+      "label": "P(Hoch)",
+      "kind": "probability",
+      "semantic": "high_probability",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "prob_neutral",
+      "label": "P(Neutral)",
+      "kind": "probability",
+      "semantic": "neutral_probability",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "prob_low",
+      "label": "P(Tief)",
+      "kind": "probability",
+      "semantic": "low_probability",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "signal",
+      "label": "Signal",
+      "kind": "signal",
+      "semantic": "signal",
+      "values": [
+        -1,
+        0,
+        1
+      ],
+      "nullable": false,
+      "pane": "separate",
+      "style": "histogram"
+    },
+    {
+      "key": "raw_signal",
+      "label": "Rohsignal",
+      "kind": "signal",
+      "semantic": "raw_signal",
+      "values": [
+        -1,
+        0,
+        1
+      ],
+      "nullable": false,
+      "pane": "separate",
+      "style": "histogram"
+    },
+    {
+      "key": "confidence",
+      "label": "Konfidenz",
+      "kind": "value",
+      "semantic": "confidence",
+      "range": [
+        0,
+        1
+      ],
+      "nullable": true,
+      "pane": "separate",
+      "style": "line"
+    },
+    {
+      "key": "valid_features",
+      "label": "Features gueltig",
+      "kind": "boolean",
+      "semantic": "valid",
+      "nullable": false,
+      "pane": "separate",
+      "style": "line"
+    }
+  ],
+  "evaluation": {
+    "type": "turning_point",
+    "label_rule": {
+      "type": "swing_high_low",
+      "window_left": 6,
+      "window_right": 6,
+      "min_move_atr": 1.5,
+      "atr_period": 14,
+      "future_horizon_bars": 6,
+      "conflict_resolution": "larger ATR counter-move wins; tie -> neutral"
+    },
+    "threshold": 0.5,
+    "cooldown_bars": 5,
+    "parameters": {
+      "threshold": {
+        "min": 0.4,
+        "max": 0.7,
+        "step": 0.05
+      },
+      "cooldown_bars": {
+        "min": 1,
+        "max": 20
+      }
+    }
+  },
+  "training": {
+    "symbols": [
+      "AAPL",
+      "AMZN",
+      "DIA",
+      "GOOG",
+      "JNJ",
+      "JPM",
+      "MSFT",
+      "NVDA",
+      "SPCX",
+      "V",
+      "WMT"
+    ],
+    "timeframes": [
+      "5m",
+      "15m",
+      "1h"
+    ],
+    "rows": 62320,
+    "splits": {
+      "train": {
+        "start": "2025-11-21T16:00:00Z",
+        "end": "2026-12-16T18:40:00Z"
+      },
+      "val": {
+        "start": "2026-08-26T15:00:00Z",
+        "end": "2026-12-22T14:55:00Z"
+      },
+      "test": {
+        "start": "2026-10-27T13:00:00Z",
+        "end": "2026-12-28T21:35:00Z"
+      },
+      "oot": {
+        "start": "2026-01-20T19:00:00Z",
+        "end": "2026-12-28T20:55:00Z",
+        "symbols": [
+          "AAPL"
+        ]
+      }
+    }
+  },
+  "reference_metrics": {
+    "val_f1": 0.3750080505745638,
+    "test_f1": 0.36789744259693485,
+    "oot_f1": 0.382270181508266,
+    "threshold": 0.5,
+    "cooldown_bars": 5,
+    "notes": "Macro-F1 auf swing_high_low-Labels; Divergenz-Parameter aus A45-Validierung (rl_trader/experiments/20261230_a45_rsi_divergence001)."
+  },
+  "verification": {
+    "smoke_request": "reference/smoke_request.json",
+    "smoke_expected": "reference/smoke_expected.json",
+    "tolerance": {
+      "probability_abs": 0.0001,
+      "value_abs": 1e-06,
+      "signal_exact": true
+    }
+  },
+  "artifacts": [
+    {
+      "path": "artifacts/model_weights.json",
+      "role": "model",
+      "sha256": "4d7a2c1d80308551002ca53f9779a0edea5f17e7d0c5e697455b91527e6a4fab",
+      "bytes": 1287
+    },
+    {
+      "path": "artifacts/feature_scaler.json",
+      "role": "scaler",
+      "sha256": "20ba20fe0dae80efd0a4402dd06208875c7261685b081385aa0c3642e1a90699",
+      "bytes": 638
+    },
+    {
+      "path": "artifacts/model_config.json",
+      "role": "config",
+      "sha256": "0ddc6537137a4d545918e9c725d64ccb7827c06c8e722a0e2903af4883d00ee5",
+      "bytes": 1744
+    }
+  ]
+}
