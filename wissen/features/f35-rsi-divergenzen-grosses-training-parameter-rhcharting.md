@@ -70,8 +70,8 @@ valide.
 # Tests
 - `tests/test_rsi_divergence_a46.py` (T46.01–T46.03, T46.13, 12 passed)
 - `tests/test_rl_rsi_divergence_a46.py` (T46.04–T46.08, T46.12, 10 passed)
-- `tests/test_rhcharting_package_rsi_divergence_a46.py` (T46.09–T46.11, T46.14, 10 passed)
-- A45-Bestand weiter grün: 9 + 9 + 5 = 23 passed; Gesamt fokussiert **55 passed**.
+- `tests/test_rhcharting_package_rsi_divergence_a46.py` (T46.09–T46.11, T46.14 inkl. Range-Parität, 11 passed)
+- A45-Bestand weiter grün: 9 + 9 + 5 = 23 passed; Gesamt fokussiert **56 passed**.
 
 # Abgrenzung
 - Keine Änderung an A45-Ergebnissen/Artefakten/Paket v1.0.0; keine RHCharting-Interna;

@@ -96,6 +96,30 @@ def test_t46_09_manifest_deklariert_alle_parameter_und_validator_gruen(built_v2)
     assert smoke["outputs"]["prob_high"][0] is None
 
 
+def test_t46_09_param_ranges_manifest_gleich_code(built_v2):
+    from rsi_divergence import DivergenceConfigError, validate_a46_params
+    manifest, _, _ = built_v2
+    params = manifest["evaluation"]["parameters"]
+    base = {
+        "rsi_period": 14, "lookback": 20, "min_gap": 5, "mode": "regular",
+        "tolerance": 2.0, "price_tolerance_atr": 0.0, "atr_period": 14,
+        "sma_fast": 38, "sma_slow": 80,
+    }
+    for key, spec in params.items():
+        if key in ("threshold", "cooldown_bars"):
+            continue  # Evaluation-Parameter des Adapters, nicht DivergenceConfig
+        assert key in base
+        default = spec.get("default")
+        validate_a46_params({**base, key: default})
+        if spec["type"] in ("integer", "number"):
+            for bad in (spec["min"] - 1, spec["max"] + 1):
+                with pytest.raises(DivergenceConfigError):
+                    validate_a46_params({**base, key: bad})
+        elif spec["type"] == "enum":
+            with pytest.raises(DivergenceConfigError):
+                validate_a46_params({**base, key: "ungueltig"})
+
+
 def test_t46_09_a45_paket_bleibt_v1(built_v2):
     a45_manifest = json.loads(
         (REPO / "rhcharting_package" / "rsi_divergence_opt" / "model.json")

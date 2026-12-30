@@ -28,7 +28,8 @@ class DivergenceConfigError(ValueError):
 A46_LOOKBACK_MIN = 10
 A46_LOOKBACK_MAX = 100
 A46_SMA_MIN = 2
-A46_SMA_MAX = 300
+A46_SMA_FAST_MAX = 199
+A46_SMA_SLOW_MAX = 200
 
 
 @dataclass(frozen=True)
@@ -60,15 +61,15 @@ class DivergenceConfig:
             raise DivergenceConfigError(f"mode muss in {MODES} liegen")
         if isinstance(self.tolerance, bool) or not isinstance(self.tolerance, (int, float)):
             raise DivergenceConfigError("tolerance muss eine Zahl sein")
-        if not np.isfinite(float(self.tolerance)) or not (0.0 <= float(self.tolerance) < 100.0):
-            raise DivergenceConfigError("tolerance muss in [0, 100) liegen")
+        if not np.isfinite(float(self.tolerance)) or not (0.0 <= float(self.tolerance) <= 99.0):
+            raise DivergenceConfigError("tolerance muss in [0, 99] liegen")
         if isinstance(self.price_tolerance_atr, bool) or not isinstance(
             self.price_tolerance_atr, (int, float)
         ):
             raise DivergenceConfigError("price_tolerance_atr muss eine Zahl sein")
         if (not np.isfinite(float(self.price_tolerance_atr))
-                or float(self.price_tolerance_atr) < 0.0):
-            raise DivergenceConfigError("price_tolerance_atr muss >= 0 sein")
+                or not (0.0 <= float(self.price_tolerance_atr) <= 10.0)):
+            raise DivergenceConfigError("price_tolerance_atr muss in [0, 10] liegen")
         if isinstance(self.atr_period, bool) or not isinstance(self.atr_period, int):
             raise DivergenceConfigError("atr_period muss eine ganze Zahl sein")
         if not (2 <= self.atr_period <= 200):
@@ -77,12 +78,12 @@ class DivergenceConfig:
             raise DivergenceConfigError("sma_fast muss eine ganze Zahl sein")
         if isinstance(self.sma_slow, bool) or not isinstance(self.sma_slow, int):
             raise DivergenceConfigError("sma_slow muss eine ganze Zahl sein")
-        if not (A46_SMA_MIN <= self.sma_fast <= A46_SMA_MAX):
+        if not (A46_SMA_MIN <= self.sma_fast <= A46_SMA_FAST_MAX):
             raise DivergenceConfigError(
-                f"sma_fast muss zwischen {A46_SMA_MIN} und {A46_SMA_MAX} liegen")
-        if not (A46_SMA_MIN + 1 <= self.sma_slow <= A46_SMA_MAX):
+                f"sma_fast muss zwischen {A46_SMA_MIN} und {A46_SMA_FAST_MAX} liegen")
+        if not (A46_SMA_MIN + 1 <= self.sma_slow <= A46_SMA_SLOW_MAX):
             raise DivergenceConfigError(
-                f"sma_slow muss zwischen {A46_SMA_MIN + 1} und {A46_SMA_MAX} liegen")
+                f"sma_slow muss zwischen {A46_SMA_MIN + 1} und {A46_SMA_SLOW_MAX} liegen")
         if self.sma_fast >= self.sma_slow:
             raise DivergenceConfigError("sma_fast muss kleiner als sma_slow sein")
         return self
@@ -654,9 +655,12 @@ def sma_crosses(close: Sequence[float] | np.ndarray,
     for name, value in (("fast", fast), ("slow", slow)):
         if isinstance(value, bool) or not isinstance(value, int):
             raise DivergenceConfigError(f"sma_{name} muss eine ganze Zahl sein")
-    if fast < 2 or slow < 3 or fast >= slow:
+    if (fast < A46_SMA_MIN or fast > A46_SMA_FAST_MAX
+            or slow < A46_SMA_MIN + 1 or slow > A46_SMA_SLOW_MAX
+            or fast >= slow):
         raise DivergenceConfigError(
-            "sma_fast muss >= 2, sma_slow >= 3 und sma_fast < sma_slow sein")
+            "sma_fast muss in [2, 199], sma_slow in [3, 200] und "
+            "sma_fast < sma_slow sein")
     c = _as_float_array(close, "close")
     n = len(c)
     sma_f = _rolling_mean(c, fast)

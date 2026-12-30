@@ -75,14 +75,18 @@ PARAMETER_SPECS = {
 }
 
 
+def _clear_runtime_modules():
+    for name in ("adapter", "lib", "lib.features", "lib.model"):
+        sys.modules.pop(name, None)
+
+
 def _add_runtime_to_path(package_dir: Path):
     """Frische Runtime-Module der Ziel-Paketwurzel laden (kein sys.modules-Cache)."""
     runtime_dir = str((Path(package_dir) / "runtime").resolve())
     sys.path[:] = [p for p in sys.path
                    if not str(Path(p).resolve()).endswith("/runtime")]
     sys.path.insert(0, runtime_dir)
-    for name in ("adapter", "lib", "lib.features", "lib.model"):
-        sys.modules.pop(name, None)
+    _clear_runtime_modules()
 
 
 def sha256_file(path: Path) -> str:
@@ -478,6 +482,7 @@ def build_package(package_dir: Path = PACKAGE_DIR):
     smoke_resp = run_adapter(smoke_req, manifest)
     write_json(package_dir / "reference" / "smoke_expected.json", smoke_resp)
     _clean_package(package_dir)
+    _clear_runtime_modules()
     return manifest, smoke_resp
 
 
