@@ -1,94 +1,99 @@
 ---
 type: Feature
-title: 'F37: Marktstruktur (HH/HL/LH/LL) + SMA(38/80) — Konkordanz, Relevanz und kausaler Backtest (A48)'
-description: 'Isolierte Prüfung der Kombination aus Marktstruktur-Regel (HH/HL = Aufwärtstrend, LH/LL = Abwärtstrend, Musterwechsel vs. Bruch/CHoCH) und SMA(38/80): Konkordanz/Lead-Lag, Relevanzstatistik (kausal vs. Ex-post), kausaler Backtest 5+1 bps, Splits 70/15/15 + OOT AAPL, Negativkontrolle, klares Urteil ohne neues RHCharting-Paket.'
+title: 'F37: Marktstruktur (SMA5/SMA10-Segmente) + SMA(38/80) — Konkordanz, Relevanz und kausaler Backtest (A48, Methoden-Korrektur)'
+description: 'Korrigierte Prüfung der Kombination aus Marktstruktur-Regel (SMA5/SMA10-Segmente: lokales High = höchstes High bei SMA5>SMA10, lokales Low = tiefstes Low bei SMA5<SMA10, Bestätigung am nächsten Cross; HH/HL/LH/LL) und SMA(38/80)-Richtung: Konkordanz/Lead-Lag, Relevanzstatistik (kausal vs. Ex-post), kausaler Backtest 5+1 bps, Splits 70/15/15 + OOT AAPL, Negativkontrolle, klares Urteil ohne neues RHCharting-Paket.'
 status: umgesetzt
 priority: hoch
 ---
 
 # Ziel
 Die Forschungsfrage der Projektleitung prüfen: Ist die Kombination aus
-Marktstruktur-Regel (Higher High/Higher Low = Aufwärtstrend, Lower Low/Lower
-High = Abwärtstrend, Richtungswechsel bei Musterwechsel oder Bruch) und
+Marktstruktur-Regel (HH/HL = Aufwärtstrend, LH/LL = Abwärtstrend) und
 SMA(38/80) eine bewährte Methode zur Richtungsbestimmung und lässt sie sich
 netto gewinnbringend ausnutzen?
 
-# Umfang
-- **Isolierte Experimentmappe** `rl_trader/experiments/20261230_a48_marktstruktur_sma004/`
-  mit `marktstruktur.py`, `a48_experiment.py`, `run_a48.py`, `config.json`,
-  `README.md`, `source_manifest.json`, `results/`.
-- **Struktur (kausal):** Swing-High/Low über Fenster `k` links/rechts (Default
-  5, Gitter {2,3,5,10}; Bestätigung erst bei `i+k`; eindeutige Extrema, keine
-  Gleichstände); HH/HL/LH/LL; Wechsel `pattern` (Musterwechsel) und `break`
-  (Bruch des letzten bestätigten Swing-Hochs/-Tiefs, BOS/CHoCH) getrennt;
-  `causal=False` nur als Ex-post-Lookahead-Obergrenze markiert.
-- **SMA(38/80):** kausal (Lage, Golden/Death-Cross, Spread %/ATR, Validierung
-  `sma_fast < sma_slow`).
-- **Kombination:** Konkordanzquote/Widersprüche, Lead/Lag in Bars je
-  Timeframe/Ticker, Vergleich Struktur allein vs. SMA allein vs. Kombination.
-- **Relevanzstatistik:** Richtungswechsel-Signale vs. `swing_high_low`-Labels
-  (H=6), Trefferquote/Basisrate/Lift/PR-AUC mit Wilson-95%-KI, getrennt
-  kausal/Ex-post und bull/bär.
-- **Backtest:** Ziel-Position am Close, Long/Short/Flat, 5 bps Kommission +
-  1 bps Slippage pro Positionswechsel, optionale ATR-Stop-/Haltedauer-Parameter,
-  Splits 70/15/15 + OOT-Ticker AAPL, Auswahl nur auf Validation, Test/OOT
-  einmalig, Negativkontrolle (geshuffelt/verschoben, Seeds 42/43/44).
-- **Status/Export:** Kein neues RHCharting-Paket; v2.0.0 bleibt unverändert.
-  Export-Kriterium: netto positiv über alle Splits, besser als Struktur/SMA
-  allein, Buy & Hold und Flat, Negativkontrolle bestanden.
-- **Annahmen/Limitationen:** ATR-Stop wird exakt zum Stop-Preis gefüllt (keine
-  Gaps/Slippage darüber hinaus); Lead/Lag paart jedes Ereignis mit dem nächsten
-  gleichgerichteten Gegenereignis innerhalb von max. 50 Bars (nicht paarige
-  Ereignisse gehen nicht ein); Ex-post ist Lookahead-Obergrenze.
+**Methoden-Korrektur (Projektleitung, Chat 2026-12-30, bestätigt):** Die
+ursprüngliche A48-Umsetzung in `..._sma004/` nutzte Fenster-Extrema mit `k`
+Bars links/rechts und war nicht die gemeinte Methode. Sie bleibt als überholte
+Historie unverändert; Ergebnisgrundlage ist die neue isolierte Mappe
+`rl_trader/experiments/20261230_a48_marktstruktur_sma005/`.
 
-# Befunde (Lauf `results/run001`)
-- **Gewählt auf Validation:** `swing_k=2`, `mode=pattern`,
-  `max_hold_bars=None`, `atr_stop_mult=0.0`.
-- **Konkordanz (kausal):** 58,05 % Übereinstimmung (36.313 von 62.551
-  beidseitig gerichteten Bars), 41,95 % Widerspruch; 15Min 59,13 %, 1Hour
-  57,20 %, 5Min 57,80 %. Lead Struktur vor SMA im Mittel ~24,6 Bars (up) /
-  ~24,8 (down), SMA vor Struktur ~22,0 Bars.
-- **Relevanz (H=6, kausal):** Kombination `pattern` n=1.241, Trefferquote
-  27,07 % (95%-KI 24,68–29,62 %) vs. Basisrate 31,83 %, Lift 0,851, PR-AUC
-  0,315; Struktur `pattern` Lift 0,825; SMA-Cross Lift 0,858; Bruch-Varianten
-  Lift 0,46–0,47. Ex-post-Struktur `pattern` (Lookahead) 26,72 % / Lift 0,849
-  – leicht über kausal (0,825), bleibt aber ebenfalls unter der Basisrate.
-  Keine Methode schlägt die Basisrate belastbar; je Ticker liegt nur JPM mit
-  Lift 1,021 knapp darüber. Je Timeframe 15Min 0,899 (PR-AUC 0,290), 1Hour
-  0,885 (PR-AUC 0,344, n=422), 5Min 0,764 (PR-AUC 0,310).
-- **Backtest netto (5+1 bps):** Kombination `pattern` Val +1,571 % (8,5 Ø
-  Trades)/Test −2,148 % (8,7)/OOT −7,764 % (53,0); Struktur `pattern`
-  +1,085 %/−3,096 %/−6,172 %; SMA +1,869 %/−1,251 %/−9,856 %; Buy & Hold
-  +0,097 %/+1,905 %/+11,969 %; Flat 0/0/0; Bruch-Kombination
-  +0,606 %/+0,304 %/−12,721 %.
+# Umfang (korrigierte Methode)
+- **Vier SMAs auf Close:** SMA5, SMA10, SMA38, SMA80 (`2 <= 5 < 10 < 38 < 80 <= 200`
+  validiert).
+- **Segmente zwischen SMA5/SMA10-Crossovers:** SMA5>SMA10 → lokales High =
+  höchstes High der Kerzen im Segment; SMA5<SMA10 → lokales Low = tiefstes Low;
+  Bestätigung erst am nächsten SMA5/SMA10-Cross (Bestätigungsbar = Cross-Bar,
+  kausal). `causal=False` ist nur Ex-post-Lookahead-Obergrenze.
+- **Struktur:** benachbarte bestätigte Highs → HH/LH/EQ, benachbarte Lows →
+  HL/LL/EQ; HH/HL = Aufwärtstrend, LH/LL = Abwärtstrend; EQ/Mischung hält die
+  vorherige Richtung (Hysterese); EQ relative Toleranz 1e-12.
+- **Richtung:** ausschließlich SMA38/SMA80 (`>` up, `<` down, Cross = Wechsel),
+  keine zusätzliche Preis-/Struktur-Bedingung; Struktur dient als Vergleich/
+  Frühindikator.
+- **Relevanzstatistik:** Richtungswechsel-Signale vs. `swing_high_low`-Labels
+  (H=6), Trefferquote/Basisrate/Lift/PR-AUC (Tie-Gruppen wie A46/A47),
+  Wilson-95%-KI, vollständiges Zukunftsfenster `i+h<n`, kausal vs. Ex-post
+  getrennt, je Timeframe/Ticker.
+- **Backtest:** Ziel-Position am Close, Long/Short/Flat, 5 bps Kommission +
+  1 bps Slippage pro Positionswechsel, Exit-Gitter (Haltedauer/ATR-Stop) nur
+  auf Validation gewählt; Splits 70/15/15 + OOT AAPL; Test/OOT einmalig;
+  Negativkontrolle geshuffelt/verschoben (Seeds 42/43/44); Export-Kriterium
+  netto positiv über alle Splits, besser als Struktur/SMA allein, Buy & Hold
+  und Flat, Negativkontrolle bestanden.
+- **Status/Export:** Kein neues RHCharting-Paket; v2.0.0 bleibt unverändert.
+
+# Befunde (Lauf `sma005/results/run001`)
+- **Gewählt auf Validation:** `max_hold_bars=None`, `atr_stop_mult=0.0`.
+- **Konkordanz (kausal):** 70,76 % Übereinstimmung (44.260 von 62.546
+  beidseitig gerichteten Bars), 29,24 % Widerspruch; 15Min 70,91 %, 1Hour
+  70,66 %, 5Min 70,72 %. Lead Struktur vor SMA38/80: Ø 17,92 Bars (up, n=284)
+  / 17,61 Bars (down, n=301); Lead SMA38/80 vor Struktur: Ø 20,39 Bars
+  (n=393) – die Struktur zeigt den SMA38/80-Cross im Mittel früh an.
+- **Relevanz (H=6, kausal):** Kombination n=574, Trefferquote 30,66 %
+  (95%-KI 27,03–34,55 %) vs. Basisrate 31,76 %, Lift 0,965, PR-AUC 0,315;
+  Struktur allein n=1.361, 34,17 %, Lift 1,076, PR-AUC 0,315; SMA38/80-Cross
+  n=844, 27,25 %, Lift 0,858, PR-AUC 0,315; Ex-post-Struktur `causal=False`
+  (Lookahead) 44,50 %, Lift 1,420, PR-AUC 0,317. Je Timeframe (Kombination):
+  15Min Lift 1,000 (PR-AUC 0,291), 1Hour 0,943 (0,344), 5Min 0,961 (0,311).
+  Je Ticker über Basis: JPM 1,088, SPCX 1,087, NVDA 1,044, DIA 1,020; andere
+  0,821–0,999.
+- **Backtest netto (5+1 bps):** Kombination Val +1,871 % (5,3 Ø Trades,
+  Trefferquote 47,80 %)/Test −1,006 % (5,5, 35,54 %)/OOT −5,267 % (34,3,
+  36,89 %); Struktur allein +1,742 %/−0,704 %/+0,248 %; SMA38/80 allein
+  +1,869 %/−1,251 %/−9,856 %; Buy & Hold +0,097 %/+1,905 %/+11,969 %;
+  Flat 0/0/0.
 - **Negativkontrolle:** ok=True (kein systematischer Vorteil).
-- **Urteil:** (a) Als Methode zur Richtungsbestimmung **nicht belastbar
-  bestätigt** (mehrheitlich konkordant, aber Relevanzlift < 1, keine Stabilität
-  über Timeframes); (b) **nicht netto gewinnbringend nutzbar** über Validation,
-  Test und OOT. **Kein neues RHCharting-Paket.**
+- **Urteil:** (a) **teilweise/nicht bestätigt:** hohe Konkordanz und Struktur
+  als Frühindikator, aber die Kombination trifft Richtungswechsel nicht besser
+  als die Basisrate (Lift 0,965 < 1); Struktur allein knapp darüber (1,076),
+  nicht durchgängig robust. (b) **nein – kein kausaler Netto-Vorteil über
+  Validation, Test und OOT**. **Kein neues RHCharting-Paket.**
 
 # Tests
-- `tests/test_marktstruktur_sma_a48.py` (T48.01–T48.08, 8 passed): Swing-/
-  Struktur-Fixtures, SMA-Kausalität, Konkordanz/Lead-Lag exakt, Relevanzstatistik
-  exakt, Backtest-Kosten/Trades/Max-DD/Flip/ATR-Stop/Haltedauer, Leak-Test,
-  Split-Guard, Negativkontrolle.
+- `tests/test_marktstruktur_sma_a48.py` (T48.01–T48.08, 8 passed): SMA5/SMA10-
+  Segmente/Extrema/Cross-Bestätigung und Kausalität, Struktur HH/HL/LH/LL/EQ
+  inkl. Ex-post-Abgrenzung, SMA38/80-Richtung/Cross/Validierung, Konkordanz/
+  Lead-Lag, Relevanzstatistik inkl. Tie-PR-AUC/Rohzähler, Backtest inkl.
+  Mehrfach-Trade-Regression (Trade-Rendite/hit_rate/PF), Leak-Test/Split-Guard,
+  Negativkontrolle.
 - `tests/test_rl_marktstruktur_sma_a48.py` (T48.09–T48.10, 2 passed): Isolation,
-  Overwrite-Guard, Snapshot, Bestandsschutz A45–A47/RHCharting (byte-identisch),
-  Urteil/Report/Export-Regel.
+  Overwrite-Guard, Snapshot, getrackte `config.json`/Manifest, Bestandsschutz
+  A45–A47/RHCharting/sma004 (byte-identisch), Urteil/Report/Export-Regel, OKF.
 
 # Abgrenzung
-- Keine Änderung an A45–A47, Rohdaten oder RHCharting-Paketen v1/v2; keine
-  Secrets, keine neuen Abhängigkeiten, keine Rohdaten/Artefakte im Git.
-- Struktur ist bestätigungsbasiert und verzögert; Ex-post-Werte sind klar als
-  Lookahead-Obergrenze markiert. Keine Profitabilitätsbehauptung; negatives
-  Ergebnis ist valides Ergebnis.
-- Reproduktion: `python3 rl_trader/experiments/20261230_a48_marktstruktur_sma004/run_a48.py --out-dir rl_trader/experiments/20261230_a48_marktstruktur_sma004/results/run001`
-  (ca. 45–70 s CPU; Zielordner nur mit `--allow-overwrite` überschreiben,
-  `config.json` ist getrackt, `source_manifest.json` wird bei jedem Lauf
-  automatisch neu geschrieben).
+- Keine Änderung an A45–A47, RHCharting-Paketen v1/v2 oder am überholten Lauf
+  `..._sma004/`; keine Secrets, keine neuen Abhängigkeiten, keine Rohdaten/
+  Artefakte im Git.
+- Segment-Extrema sind bestätigungsbasiert und verzögert; Ex-post-Werte sind
+  Lookahead-Obergrenze. Lead/Lag paart mit nächstem gleichgerichtetem
+  Gegenereignis innerhalb max. 50 Bars; ATR-Stop-Fill exakt zum Stop-Preis.
+- Keine Profitabilitätsbehauptung; negatives Ergebnis ist valides Ergebnis.
+- Reproduktion: `python3 rl_trader/experiments/20261230_a48_marktstruktur_sma005/run_a48.py --out-dir rl_trader/experiments/20261230_a48_marktstruktur_sma005/results/run001`
+  (ca. 30–45 s CPU; Zielordner nur mit `--allow-overwrite` überschreiben).
 
 # Verweise
 - Aufgabe: [/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md](/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md)
-- Experiment: [README](../../rl_trader/experiments/20261230_a48_marktstruktur_sma004/README.md)
-- Bericht: [a48_marktstruktur_sma_report.md](../../rl_trader/experiments/20261230_a48_marktstruktur_sma004/results/reports/a48_marktstruktur_sma_report.md)
+- Experiment: [README](../../rl_trader/experiments/20261230_a48_marktstruktur_sma005/README.md)
+- Bericht: [a48_marktstruktur_sma_report.md](../../rl_trader/experiments/20261230_a48_marktstruktur_sma005/results/reports/a48_marktstruktur_sma_report.md)
 - Vorgänger: [F36](/features/f36-rsi-divergenzen-vor-sma-cross.md), [F35](/features/f35-rsi-divergenzen-grosses-training-parameter-rhcharting.md)

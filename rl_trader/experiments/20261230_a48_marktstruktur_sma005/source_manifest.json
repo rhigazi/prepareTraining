@@ -1,0 +1,17 @@
+{
+  "experiment_id": "20261230_a48_marktstruktur_sma005",
+  "seed": 42,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "files": {
+    "README.md": "64aa976b965e622bdd4c92216f0f2ba22949ebfb939b4af0ac8b5f7fd5799e2b",
+    "a48_experiment.py": "e7d556c661eff3239f48ccf2188257980c80d5447565dd9f8704e7cf535e82c5",
+    "config.json": "f599ecc15e589e172ee793b13f43981babd894f1f1ff2df4772b308fccd8670e",
+    "marktstruktur.py": "679675ee5bb5cc2fdb49c73c8208f2751d8942fe87e2221b59515e050bb020ff",
+    "run_a48.py": "b4a5eddc020e9625845d20466491b5d85a53e5a8c83b1aa7b797985efa317ee2"
+  },
+  "note": "Code-/Konfig-Snapshot (sha256) fuer Isolation und Reproduzierbarkeit."
+}

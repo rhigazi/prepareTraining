@@ -20,6 +20,7 @@ config.json
 # A48-Experimentkonfiguration enthaelt nur Parameter (keine Secrets) und soll
 # im frischen Checkout fuer source_manifest.json/T48.09 verfuegbar sein.
 !rl_trader/experiments/20261230_a48_marktstruktur_sma004/config.json
+!rl_trader/experiments/20261230_a48_marktstruktur_sma005/config.json
 
 # Cruft / Systemdateien
 .DS_Store

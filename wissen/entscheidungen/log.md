@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A48 Methoden-Korrektur umgesetzt — SMA5/SMA10-Segmente + SMA38/80, kein neues Paket
+
+**Entscheidung:** Die A48-Berechnung erfolgt neu in `rl_trader/experiments/20261230_a48_marktstruktur_sma005/` nach der von der Projektleitung bestätigten Methode: SMA5/SMA10-Segmente (höchstes High bei SMA5>SMA10, tiefstes Low bei SMA5<SMA10, Bestätigung am nächsten Cross), HH/HL/LH/LL/EQ aus benachbarten Segment-Extrema, Richtung ausschließlich SMA38/SMA80; der alte Lauf `sma004` bleibt als überholte Historie unverändert. Ergebnis: Konkordanz 70,76 % und Struktur als Frühindikator (Lead Ø 17,9/17,6 Bars vor SMA38/80), aber Kombination-Relevanzlift 0,965 < 1 und kein kausaler Netto-Vorteil über Val/Test/OOT (Kombination +1,871 %/−1,006 %/−5,267 %); Struktur allein Lift 1,076, Backtest +1,742 %/−0,704 %/+0,248 %. Kein neues RHCharting-Paket; v2.0.0 unverändert.
+
+**Begründung:** Die alte Fenster-Swing-/`k`-Heuristik war nicht die gemeinte Methode; die Projektleitung hat die Segmentdefinition verbindlich präzisiert („richtig genau so“). Export-Kriterium verlangt positiven kausalen Netto-Vorteil über alle Splits, bessere Werte als Struktur/SMA allein, Buy & Hold und Flat sowie bestandene Negativkontrolle – nicht erfüllt.
+
+**Auswirkung:** Neue isolierte Mappe `sma005`, aktualisierte F37/Aufgabe/Features/Log/Index; A45–A47, RHCharting und `sma004` byte-identisch; Negativkontrolle ok, 10 fokussierte Tests grün; Abnahme durch Projektleitung offen.
+
 ## 2026-12-30: A48 Methode korrigiert — SMA5/SMA10-Segmente + SMA38/80, Neustart der Umsetzung
 
 **Entscheidung:** Die bisherige A48-Umsetzung (Fenster-Swings mit `k` Bars) wird als überholt markiert und nicht abgenommen. Verbindliche Methode laut Projektleitung: vier SMAs (5/10/38/80 auf Close); lokale Highs/Lows aus den Segmenten zwischen SMA5/SMA10-Crosses (SMA5>SMA10 → höchstes High, SMA5<SMA10 → tiefstes Low, Bestätigung am nächsten Cross); benachbarte Highs/Lows → HH/HL/LH/LL; Richtung über SMA38/SMA80. Neuberechnung in neuer isolierter Mappe (`20261230_a48_marktstruktur_sma005/`).

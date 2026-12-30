@@ -1,0 +1,25 @@
+{
+  "experiment_id": "20261230_a48_marktstruktur_sma005",
+  "seed": 42,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selected": {
+    "max_hold_bars": null,
+    "atr_stop_mult": 0.0,
+    "val_mean_net_return": 0.018713315337261657,
+    "val_total_trades": 159,
+    "val_mean_max_drawdown": 0.05430774509043365,
+    "selection_split": "val"
+  },
+  "selection_split": "val",
+  "sma": {
+    "sma5": 5,
+    "sma10": 10,
+    "sma38": 38,
+    "sma80": 80,
+    "atr_period": 14
+  }
+}
