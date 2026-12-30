@@ -2,7 +2,7 @@
 type: Task
 title: 'A44: RHCharting-Paket-Konformität zu Integrationsabschnitt 11 (Upload, Installation, Chart-Anwendung)'
 description: 'Nachtrag zu A43: Das RHCharting-Modellpaket so absichern, dass es zum RHCharting-Aufnahmeweg passt – ZIP-Upload mit Staging, Installation in isolierter venv mit Smoke-Test, wiederholbare Chart-Anwendung mit Parameter-Overrides, deklarierte Darstellbarkeit der Outputs und lokale End-to-End-Verifikation.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 7
 priority: hoch
 assigned_to: coder

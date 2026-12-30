@@ -1,3 +1,7 @@
+## 2026-12-30: Abnahme A43/A44 durch Projektleitung
+
+- **Abnahme:** Projektleitung hat A43 (RHCharting-Modellpaket v1) und A44 (Integrationskonformität Abschnitt 11) abgenommen; Aufgaben auf `task_status: abgeschlossen` gesetzt (Projektleitung), Aufgabenindex (nach „Abgeschlossene Aufgaben“ verschoben) und Tagesplan-Schritte 2/3 auf erledigt nachgezogen; Commit der Abnahme.
+
 ## 2026-12-30: A47 umgesetzt — RSI-Divergenzen vor SMA(38/80)-Cross: bedingte Relevanz, Ex-post vs. kausal, kein v3-Paket
 
 - **Umsetzung:** Neue isolierte Experimentmappe `rl_trader/experiments/20261230_a47_rsi_cross_filter003/` (`a47_cross_filter.py`, `a47_experiment.py`, `run_a47.py`, `config.json`, `README.md`, `rsi_divergence.py`-Snapshot); A45/A46 und RHCharting-Pakete unverändert. Bedingte Statistik (Cross in H / kein Cross in H / alle / richtungsgleich / Golden / Death / Basisrate; H 5/10/20/30/50; gepoolt, je Timeframe/Ticker), Ex-post-Filter (Lookahead, Theorietest) und kausaler Schwellenfilter (SMA-Spread/ATR, Bars seit Cross, Cross-Richtung, H; nur Bars ≤ t) getrennt; identischer Backtest-Rahmen (5 bps Kommission + 1 bps Slippage pro Positionswechsel, ATR-Stop 2×ATR, Haltedauer 10, Gegensignal/Cross-Ausstieg), Splits 70/15/15 + OOT AAPL, Auswahl nur Validation, Test/OOT einmalig, Negativkontrolle (Seeds 42/43/44).

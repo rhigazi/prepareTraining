@@ -2,7 +2,7 @@
 type: Task
 title: 'A43: RHCharting-Modellpaket v1 für den Turning-Point-Indikator (Adapter, Manifest, Smoke-Test)'
 description: 'Turning-Point-Bundle baseline_opt als selbstbeschreibendes RHCharting-Modellpaket nach dem Schnittstellenvertrag v1 verpacken: model.json, JSON-Adapter (--request/--response), gepinnte Runtime, Referenz-Smoke-Test und Abnahme der Checkliste.'
-task_status: zur Abnahme
+task_status: abgeschlossen
 phase: 7
 priority: hoch
 assigned_to: coder
