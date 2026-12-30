@@ -34,6 +34,12 @@ netto gewinnbringend ausnutzen?
   Splits 70/15/15 + OOT-Ticker AAPL, Auswahl nur auf Validation, Test/OOT
   einmalig, Negativkontrolle (geshuffelt/verschoben, Seeds 42/43/44).
 - **Status/Export:** Kein neues RHCharting-Paket; v2.0.0 bleibt unverändert.
+  Export-Kriterium: netto positiv über alle Splits, besser als Struktur/SMA
+  allein, Buy & Hold und Flat, Negativkontrolle bestanden.
+- **Annahmen/Limitationen:** ATR-Stop wird exakt zum Stop-Preis gefüllt (keine
+  Gaps/Slippage darüber hinaus); Lead/Lag paart jedes Ereignis mit dem nächsten
+  gleichgerichteten Gegenereignis innerhalb von max. 50 Bars (nicht paarige
+  Ereignisse gehen nicht ein); Ex-post ist Lookahead-Obergrenze.
 
 # Befunde (Lauf `results/run001`)
 - **Gewählt auf Validation:** `swing_k=2`, `mode=pattern`,
@@ -42,11 +48,14 @@ netto gewinnbringend ausnutzen?
   beidseitig gerichteten Bars), 41,95 % Widerspruch; 15Min 59,13 %, 1Hour
   57,20 %, 5Min 57,80 %. Lead Struktur vor SMA im Mittel ~24,6 Bars (up) /
   ~24,8 (down), SMA vor Struktur ~22,0 Bars.
-- **Relevanz (H=6, kausal):** Kombination `pattern` n=1.243, Trefferquote
-  27,03 % (95%-KI 24,64–29,57 %) vs. Basisrate 31,83 %, Lift 0,849, PR-AUC
-  0,314; Struktur `pattern` Lift 0,823; SMA-Cross Lift 0,857; Bruch-Varianten
-  Lift 0,46–0,47. Ex-post-Struktur `pattern` (Lookahead) 26,67 % / Lift 0,847
-  – keine Verbesserung. Keine Methode schlägt die Basisrate.
+- **Relevanz (H=6, kausal):** Kombination `pattern` n=1.241, Trefferquote
+  27,07 % (95%-KI 24,68–29,62 %) vs. Basisrate 31,83 %, Lift 0,851, PR-AUC
+  0,315; Struktur `pattern` Lift 0,825; SMA-Cross Lift 0,858; Bruch-Varianten
+  Lift 0,46–0,47. Ex-post-Struktur `pattern` (Lookahead) 26,72 % / Lift 0,849
+  – leicht über kausal (0,825), bleibt aber ebenfalls unter der Basisrate.
+  Keine Methode schlägt die Basisrate belastbar; je Ticker liegt nur JPM mit
+  Lift 1,021 knapp darüber. Je Timeframe 15Min 0,899 (PR-AUC 0,290), 1Hour
+  0,885 (PR-AUC 0,344, n=422), 5Min 0,764 (PR-AUC 0,310).
 - **Backtest netto (5+1 bps):** Kombination `pattern` Val +1,571 % (8,5 Ø
   Trades)/Test −2,148 % (8,7)/OOT −7,764 % (53,0); Struktur `pattern`
   +1,085 %/−3,096 %/−6,172 %; SMA +1,869 %/−1,251 %/−9,856 %; Buy & Hold
@@ -74,7 +83,9 @@ netto gewinnbringend ausnutzen?
   Lookahead-Obergrenze markiert. Keine Profitabilitätsbehauptung; negatives
   Ergebnis ist valides Ergebnis.
 - Reproduktion: `python3 rl_trader/experiments/20261230_a48_marktstruktur_sma004/run_a48.py --out-dir rl_trader/experiments/20261230_a48_marktstruktur_sma004/results/run001`
-  (ca. 46 s CPU; Zielordner nur mit `--allow-overwrite` überschreiben).
+  (ca. 45–70 s CPU; Zielordner nur mit `--allow-overwrite` überschreiben,
+  `config.json` ist getrackt, `source_manifest.json` wird bei jedem Lauf
+  automatisch neu geschrieben).
 
 # Verweise
 - Aufgabe: [/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md](/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md)

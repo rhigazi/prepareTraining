@@ -1,0 +1,32 @@
+{
+  "experiment_id": "20261230_a48_marktstruktur_sma004",
+  "task": "A48",
+  "seeds": [42, 43, 44],
+  "split": {
+    "train_frac": 0.70,
+    "val_frac": 0.15,
+    "test_frac": 0.15,
+    "oot_tickers": ["AAPL"],
+    "min_idx": 100,
+    "selection_split": "val"
+  },
+  "swing_k_grid": [2, 3, 5, 10],
+  "modes": ["pattern", "break"],
+  "sma_fast": 38,
+  "sma_slow": 80,
+  "horizon": 6,
+  "exit_grid": [
+    {"max_hold_bars": null, "atr_stop_mult": 0.0},
+    {"max_hold_bars": 50, "atr_stop_mult": 0.0},
+    {"max_hold_bars": null, "atr_stop_mult": 2.0},
+    {"max_hold_bars": 50, "atr_stop_mult": 2.0}
+  ],
+  "backtest": {
+    "cost_bps": 5.0,
+    "slippage_bps": 1.0,
+    "atr_period": 14
+  },
+  "negative_control": {
+    "shift_bars": 50
+  }
+}

@@ -62,6 +62,19 @@ def test_t48_09_isolation_overwrite_guard_snapshot_und_bestand():
         assert name in snap
     assert all(not k.startswith("results/") and not k.startswith("reports/")
                for k in snap)
+    # Manifest wird von write_source_manifest deterministisch erzeugt und
+    # enthaelt config.json (im frischen Checkout getrackt).
+    import tempfile
+    from a48_experiment import write_source_manifest
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / "20261230_a48_test"
+        tmp.mkdir()
+        (tmp / "config.json").write_text("{}\n", encoding="utf-8")
+        (tmp / "code.py").write_text("x = 1\n", encoding="utf-8")
+        man_path = write_source_manifest(tmp, seed=42)
+        man = json.loads(man_path.read_text(encoding="utf-8"))
+        assert "config.json" in man["files"] and "code.py" in man["files"]
+        assert man["files"] == snapshot_files(tmp)
     # A45-A47 und RHCharting-Bestand sind byte-identisch.
     expected = json.loads((REPO / "tests" / "a48_bestand_sha256.json").read_text(encoding="utf-8"))
     assert expected
@@ -99,6 +112,12 @@ def test_t48_10_urteil_report_und_exportregel():
     assert "teilweise" in no_edge["verdict"].lower()
     assert no_edge["answer_method"]
     assert no_edge["answer_profitability"]
+    # Export-Kriterium umfasst auch den Buy-&-Hold-Vergleich.
+    below_bh = judge_hypothesis(
+        rel_pos, {"concordance_rate": 0.72}, _bt(0.03, 0.01, 0.01, buy_hold=0.05),
+        neg_ok, selected_mode="pattern")
+    assert below_bh["combination_beats_buy_hold_all_splits"] is False
+    assert below_bh["export_package"] is False
     # Fehlende Konkordanz/Relevanz -> Methode nicht bestaetigt.
     weak = judge_hypothesis(
         {"combination_pattern": {"lift": 0.9}}, {"concordance_rate": 0.45},

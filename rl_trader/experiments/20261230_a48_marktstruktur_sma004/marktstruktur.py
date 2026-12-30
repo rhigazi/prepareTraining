@@ -506,18 +506,45 @@ def swing_labels(high: Sequence[float] | np.ndarray,
 
 def average_precision_binary(y_true: Sequence[bool] | np.ndarray,
                              scores: Sequence[float] | np.ndarray) -> float:
-    """Average Precision ohne sklearn (Ties deterministisch)."""
+    """Average Precision ohne sklearn (Tie-Gruppen deterministisch).
+
+    Gleich bewertete Kandidaten werden als eine Schwelle zusammengefasst
+    (wie A46/A47), damit das Ergebnis nicht von der Reihenfolge der Ties
+    abhaengt.
+    """
     y = np.asarray(y_true, dtype=bool)
     s = np.asarray(scores, dtype=float)
-    if len(y) == 0 or not bool(y.any()):
+    if len(y) == 0 or not bool(np.any(y)):
         return 0.0
     if not bool(np.any(s > 0)):
         return 0.0
     order = np.argsort(-s, kind="mergesort")
-    ys = y[order]
-    tp = np.cumsum(ys)
-    precision = tp / np.arange(1, len(ys) + 1)
-    return float(np.sum(precision * ys) / np.sum(ys))
+    y_sorted = y[order]
+    s_sorted = s[order]
+    total_pos = max(int(y.sum()), 1)
+    ap = 0.0
+    cum_tp = 0
+    cum_fp = 0
+    prev_recall = 0.0
+    i = 0
+    n = len(y_sorted)
+    while i < n:
+        j = i
+        group_pos = 0
+        while j < n and s_sorted[j] == s_sorted[i]:
+            if y_sorted[j]:
+                group_pos += 1
+            else:
+                cum_fp += 1
+            j += 1
+        cum_tp += group_pos
+        if group_pos:
+            precision = cum_tp / max(cum_tp + cum_fp, 1)
+            recall = cum_tp / total_pos
+            ap += (recall - prev_recall) * precision
+            prev_recall = recall
+        i = j
+    return float(ap)
 
 
 def _future_hit(tp: np.ndarray, idx: int, direction: int, horizon: int) -> bool:
@@ -567,7 +594,9 @@ def evaluate_relevance(signals: Sequence[int] | np.ndarray,
     bear_hit = np.zeros(n, dtype=bool)
     valid_future = np.zeros(n, dtype=bool)
     for i in range(n):
-        valid_future[i] = (i + 1) <= n
+        # Vollstaendiges Zukunftsfenster [i, i+h] nur wenn i+h < n; sonst
+        # wuerde die Basisrate am Serienende verzerrt.
+        valid_future[i] = (i + h) < n
         bull_hit[i] = _future_hit(tp, i, 1, h)
         bear_hit[i] = _future_hit(tp, i, -1, h)
     eval_mask = ev & valid_future
@@ -616,6 +645,8 @@ def evaluate_relevance(signals: Sequence[int] | np.ndarray,
         "base_rate": float(base_rate),
         "bull_base_rate": float(bull_base),
         "bear_base_rate": float(bear_base),
+        "base_bull_hits": int(base_bull_hits),
+        "base_bear_hits": int(base_bear_hits),
         "lift": float(lift) if lift is not None else None,
         "pr_auc": float((pr_bull + pr_bear) / 2.0),
         "pr_auc_bull": float(pr_bull),
@@ -633,9 +664,11 @@ def aggregate_relevance(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
     bear_hits = sum(int(r.get("bear_hits", 0)) for r in rows)
     n_base = sum(int(r.get("n_bars_base", 0)) for r in rows)
     base_bull_hits = sum(
+        int(r["base_bull_hits"]) if "base_bull_hits" in r else
         int(round(float(r.get("bull_base_rate", 0.0)) * int(r.get("n_bars_base", 0))))
         for r in rows)
     base_bear_hits = sum(
+        int(r["base_bear_hits"]) if "base_bear_hits" in r else
         int(round(float(r.get("bear_base_rate", 0.0)) * int(r.get("n_bars_base", 0))))
         for r in rows)
     hit_rate = hits / n_signals if n_signals else 0.0
@@ -782,12 +815,12 @@ def run_backtest(high: Sequence[float] | np.ndarray,
             if position != 0 and desired != position:
                 close_position(t, float(c[t]), "target_change")
             if position == 0 and desired != 0:
+                equity_before_entry = equity
                 equity *= (1.0 - cost_rate)
                 position = desired
                 position_changes += 1
                 entry_idx = t
                 entry_price = float(c[t])
-                equity_before_entry = 1.0
                 base_equity = equity
                 a_t = float(atr_arr[t]) if np.isfinite(atr_arr[t]) else float("nan")
                 if cfg.atr_stop_mult > 0.0 and np.isfinite(a_t) and a_t > 0.0:

@@ -209,23 +209,43 @@ def test_t48_05_relevanzstatistik_exakt():
     assert r["bull_hits"] == 1 and r["bear_hits"] == 1
     assert r["hits"] == 2
     assert r["hit_rate"] == pytest.approx(0.5)
-    assert r["n_bars_base"] == 4
+    # Vollstaendiges Zukunftsfenster: n=8, H=2 -> nur Bars 0..5 ausgewertet.
+    assert r["n_bars_evaluated"] == 6
+    assert r["n_bars_base"] == 2
+    assert r["base_bull_hits"] == 0 and r["base_bear_hits"] == 1
     assert r["bull_base_rate"] == pytest.approx(0.0)
     assert r["bear_base_rate"] == pytest.approx(0.5)
     assert r["base_rate"] == pytest.approx(0.25)
     assert r["lift"] == pytest.approx(2.0)
-    assert r["pr_auc"] == pytest.approx(0.47698412698412695)
+    assert r["pr_auc"] == pytest.approx(0.3958333333333333)
     assert r["hit_rate_ci"]["low"] <= 0.5 <= r["hit_rate_ci"]["high"]
-    # PR-AUC exakt: perfekte Rangfolge -> 1.0, umgekehrte Rangfolge -> 0.4166...
+    # PR-AUC exakt mit Tie-Gruppen: perfekte Rangfolge -> 1.0, umgekehrte
+    # Rangfolge -> 0.4166..., Ties sind reihenfolgeunabhaengig.
     from marktstruktur import average_precision_binary
     assert average_precision_binary([1, 1, 0, 0], [4, 3, 2, 1]) == pytest.approx(1.0)
     assert average_precision_binary([0, 0, 1, 1], [4, 3, 2, 1]) == pytest.approx(0.4166667, abs=1e-6)
-    # Aggregation erhaelt Rohzaehler und gewichtete Quoten.
+    y_tie = np.array([1, 0, 1, 0], dtype=bool)
+    s_tie = np.array([1.0, 1.0, 0.0, 0.0])
+    assert average_precision_binary(y_tie, s_tie) == pytest.approx(
+        average_precision_binary(y_tie[::-1], s_tie[::-1]))
+    assert average_precision_binary(y_tie, s_tie) == pytest.approx(0.5)
+    # Aggregation erhaelt Rohzaehler (keine round(rate*n)-Rekonstruktion).
     agg = aggregate_relevance([r, r])
     assert agg["n_signals"] == 8 and agg["hits"] == 4
     assert agg["hit_rate"] == pytest.approx(0.5)
     assert agg["lift"] == pytest.approx(2.0)
-    assert agg["pr_auc"] == pytest.approx(0.47698412698412695)
+    assert agg["pr_auc"] == pytest.approx(0.3958333333333333)
+    # 1/3 basis hits darf beim Aggregieren nicht gerundet werden.
+    r_round = dict(r)
+    r_round["n_bars_base"] = 3
+    r_round["base_bull_hits"] = 1
+    r_round["base_bear_hits"] = 0
+    r_round["bull_base_rate"] = 1 / 3
+    r_round["bear_base_rate"] = 0.0
+    r_round["n_bull"] = 1
+    r_round["n_bear"] = 0
+    agg_round = aggregate_relevance([r_round])
+    assert agg_round["bull_base_rate"] == pytest.approx(1 / 3)
     ci = wilson_ci(5, 10)
     assert 0.0 <= ci["low"] < 0.5 < ci["high"] <= 1.0
     # Wendepunkt-Label-Funktion liefert gerichtete Labels + Evaluationsmaske.
@@ -287,6 +307,27 @@ def test_t48_06_backtest_netto_trades_maxdd_und_kosten():
                           atr=np.ones(n), config=cfg_hold)
     assert r_hold["trades_detail"][0]["exit_reason"] == "max_hold"
     assert r_hold["trades_detail"][0]["exit_idx"] == 2
+
+    # Mehrfach-Trade-Fixture (Verlust vor Gewinn): trade_net muss die
+    # individuelle Trade-Rendite relativ zum Equity vor Einstieg sein, nicht
+    # das kumulierte Gesamt-Equity - 1.
+    c_multi = np.array([100.0, 100.0, 95.0, 95.0, 100.0, 100.0, 110.0, 110.0])
+    h_multi, l_multi = c_multi + 0.1, c_multi - 0.1
+    tgt_multi = np.array([1, 1, 0, 0, 1, 1, 0, 0], dtype=int)
+    r_multi = run_backtest(h_multi, l_multi, c_multi, tgt_multi,
+                           atr=np.ones(8), config=cfg)
+    cst = (5.0 + 1.0) / 10_000.0
+    exp_loss = (1.0 - cst) * 0.95 * (1.0 - cst) - 1.0
+    exp_gain = (1.0 - cst) * 1.10 * (1.0 - cst) - 1.0
+    assert r_multi["trades"] == 2
+    assert r_multi["trades_detail"][0]["net_return"] == pytest.approx(exp_loss)
+    assert r_multi["trades_detail"][1]["net_return"] == pytest.approx(exp_gain)
+    assert r_multi["hit_rate"] == pytest.approx(0.5)
+    assert r_multi["profit_factor"] == pytest.approx(exp_gain / abs(exp_loss))
+    assert r_multi["avg_trade_return"] == pytest.approx((exp_loss + exp_gain) / 2.0)
+    assert r_multi["net_return"] == pytest.approx(
+        (1.0 + exp_loss) * (1.0 + exp_gain) - 1.0)
+
     # Aggregation und Determinismus.
     agg = aggregate_backtests([res, res])
     assert agg["n_series"] == 2 and agg["total_trades"] == 2
@@ -332,6 +373,24 @@ def test_t48_07_kausalitaet_leaktest_und_split_guard():
         check_selection_split("oot")
     check_selection_split("val")
     check_selection_split("train")
+    # select_candidate_on_validation liest nachweislich nur pools["val"]:
+    # Pools ohne train/test/oot duerfen nicht scheitern.
+    from a48_experiment import SeriesData, select_candidate_on_validation
+    m = 140
+    idx2 = np.arange(m)
+    c_small = 100 + 3 * np.sin(idx2 / 8.0) + 1.5 * np.sin(idx2 / 3.0)
+    h_small, l_small = c_small + 0.5, c_small - 0.5
+    sdata = SeriesData(
+        ticker="TEST", timeframe="5Min", t_ns=idx2, high=h_small,
+        low=l_small, close=c_small,
+        sma=sma_context(c_small, h_small, l_small, 5, 10))
+    series_small = {("TEST", "5Min"): sdata}
+    pools_val_only = {"val": [(sdata, 0, m)]}
+    sel_small, logs_small = select_candidate_on_validation(
+        series_small, pools_val_only, swing_grid=(2,), modes=("pattern",),
+        exit_grid=({"max_hold_bars": None, "atr_stop_mult": 0.0},))
+    assert sel_small["selection_split"] == "val"
+    assert logs_small and logs_small[0]["swing_k"] == 2
 
 
 # ---------------------------------------------------------------------------

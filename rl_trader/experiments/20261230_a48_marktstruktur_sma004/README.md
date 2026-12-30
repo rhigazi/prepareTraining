@@ -52,24 +52,33 @@ RHCharting-Paket (v2.0.0 bleibt unverändert).
   beidseitig gerichteten Bars), 41,95 % Widerspruch; je Timeframe 15Min
   59,13 %, 1Hour 57,20 %, 5Min 57,80 %. Lead Struktur vor SMA im Mittel
   ~24,6 Bars (up) / ~24,8 Bars (down), SMA vor Struktur ~22,0 Bars.
-- **Relevanzstatistik (kausal, H=6):** Kombination `pattern` n=1.243,
-  Trefferquote 27,03 % (95%-KI 24,64–29,57 %) vs. Basisrate 31,83 %,
-  Lift 0,849, PR-AUC 0,314; Struktur `pattern` Lift 0,823, SMA-Cross
-  Lift 0,857; Bruch-Varianten deutlich schlechter (Lift 0,46–0,47).
-  Ex-post-Struktur `pattern` (Lookahead) 26,67 % / Lift 0,847 — keine
-  Verbesserung gegenüber kausal. Keine Methode schlägt die Basisrate.
+- **Relevanzstatistik (kausal, H=6, vollständiges Zukunftsfenster):**
+  Kombination `pattern` n=1.241, Trefferquote 27,07 % (95%-KI 24,68–29,62 %)
+  vs. Basisrate 31,83 %, Lift 0,851, PR-AUC 0,315 (Tie-Gruppen-Methode wie
+  A46/A47); Struktur `pattern` Lift 0,825, SMA-Cross Lift 0,858;
+  Bruch-Varianten deutlich schlechter (Lift 0,46–0,47). Ex-post-Struktur
+  `pattern` (Lookahead) 26,72 % / Lift 0,849 — leicht über kausal (0,825),
+  bleibt aber ebenfalls unter der Basisrate. Je Timeframe: 15Min Lift 0,899
+  (PR-AUC 0,290), 1Hour 0,885 (0,344, n=422, Treffer 30,81 %), 5Min 0,764
+  (0,310). Je Ticker ist nur JPM leicht über Basis (Lift 1,021), alle anderen
+  0,685–0,935 (Tabelle im Report).
 - **Backtest netto (5+1 bps):** Kombination `pattern`: Val +1,571 %
-  (8,5 Ø Trades), Test −2,148 % (8,7), OOT −7,764 % (53,0). Struktur
+  (8,5 Ø Trades, Trefferquote 41,41 %), Test −2,148 % (8,7, Treffer 40,23 %,
+  PF 1,55), OOT −7,764 % (53,0, Treffer 35,85 %, PF 0,81). Struktur
   `pattern`: +1,085 % / −3,096 % / −6,172 %. SMA: +1,869 % / −1,251 % /
   −9,856 %. Buy & Hold: +0,097 % / +1,905 % / +11,969 %; Flat 0,00 %.
   Bruch-Variante: +0,606 % / +0,304 % / −12,721 % (OOT klar negativ).
   **Kein kausaler Netto-Vorteil über alle Splits.**
 - **Negativkontrolle:** ok (kein systematischer Vorteil; geshuffelte Kontrollen
-  deutlich negativ, verschobene ohne durchgängigen Vorteil).
+  deutlich negativ auch OOT, verschobene ohne durchgängigen Vorteil).
 - **Urteil:** (a) Kombination als Methode zur Richtungsbestimmung **nicht
   belastbar bestätigt** (mehrheitlich konkordant, aber Relevanzlift < 1 und
   keine Stabilität), (b) **nicht netto gewinnbringend nutzbar** über Val/Test/OOT.
   **Kein neues RHCharting-Paket; v2.0.0 bleibt unverändert.**
+- **Annahmen/Limitationen:** ATR-Stop-Fill exakt zum Stop-Preis, keine
+  Gaps/Slippage darüber hinaus; Lead/Lag paart jedes Ereignis mit dem nächsten
+  gleichgerichteten Gegenereignis innerhalb von max. 50 Bars (nicht paarige
+  Ereignisse gehen nicht ein); Ex-post-Werte sind Lookahead-Obergrenze.
 
 ## Reproduktion
 
@@ -78,9 +87,11 @@ python3 rl_trader/experiments/20261230_a48_marktstruktur_sma004/run_a48.py \
   --out-dir rl_trader/experiments/20261230_a48_marktstruktur_sma004/results/run001
 ```
 
-Der Lauf dauert ca. 46 s CPU. Vorhandenes Zielverzeichnis nur mit
-`--allow-overwrite` überschreiben. Datenbasis: 33 CSVs (`raw_data/`, gitignored),
-kombinierter SHA-256 `3884649ce99df6211c0ddc4d8174343bd818c051990418f1480d17bcb3ecd992`.
+Der Lauf dauert ca. 45–70 s CPU. Vorhandenes Zielverzeichnis nur mit
+`--allow-overwrite` überschreiben; `config.json` ist getrackt und
+`source_manifest.json` wird bei jedem Lauf automatisch geschrieben.
+Datenbasis: 33 CSVs (`raw_data/`, gitignored), kombinierter SHA-256
+`3884649ce99df6211c0ddc4d8174343bd818c051990418f1480d17bcb3ecd992`.
 
 ## Tests
 

@@ -396,7 +396,6 @@ def compute_relevance(series_map: Mapping[Tuple[str, str], SeriesData],
             struct_xp = s.get_structure(k, mode, causal=False)
             signals[f"structure_expost_{mode}"] = _events_from_structure(struct_xp)
         signals["sma_cross"] = s.sma["cross"].astype(np.int8)
-        signals["combination"] = signals[f"combination_{modes[0]}"]
         per_series[f"{s.ticker}_{s.timeframe}"] = {}
         for name, sig in signals.items():
             per_series[f"{s.ticker}_{s.timeframe}"][name] = evaluate_relevance(
@@ -591,8 +590,11 @@ def judge_hypothesis(relevance_overall: Mapping[str, Any],
     combo_beats_buyhold_all = all(net(combo, s) > net(buy_hold, s) for s in splits)
     combo_beats_flat_all = all(net(combo, s) > net(flat, s) for s in splits)
     neg_ok = bool(negative_control.get("ok", False))
+    # Export-Kriterium: netto positiv ueber alle Splits, besser als Struktur
+    # und SMA allein, besser als Buy & Hold und Flat, Negativkontrolle bestanden.
     causal_advantage = bool(combo_positive_all and combo_beats_single_all
-                            and combo_beats_flat_all and neg_ok)
+                            and combo_beats_buyhold_all and combo_beats_flat_all
+                            and neg_ok)
 
     conc_rate = float(concordance_overall.get("concordance_rate", 0.0))
     rel_combo = relevance_overall.get(combo_key, {})
@@ -704,7 +706,9 @@ def _render_report(result: Mapping[str, Any]) -> str:
         f"- (a) Ist die Kombination als Methode zur Richtungsbestimmung bewährt? {v['answer_method']}",
         f"- (b) Lässt sie sich netto gewinnbringend ausnutzen? {v['answer_profitability']}",
         f"- Kausaler Netto-Vorteil / Paket-Export: `{v['export_package']}` "
-        "(bestehende RHCharting-Pakete unverändert; kein neues Paket ohne bestätigten Vorteil).",
+        "(Export-Kriterium: netto positiv über alle Splits, besser als Struktur/SMA "
+        "allein, Buy & Hold und Flat, Negativkontrolle bestanden; bestehende "
+        "RHCharting-Pakete unverändert, kein neues Paket ohne bestätigten Vorteil).",
         "",
         "## Methodenvergleich: Konkordanz & Lead/Lag (kausal)",
         "",
@@ -715,13 +719,17 @@ def _render_report(result: Mapping[str, Any]) -> str:
     leads = conc.get("structure_leads_sma", {})
     for direction in ("up", "down"):
         d = leads.get(direction, {})
+        mean_lead = d.get("mean_weighted")
+        mean_txt = f"{mean_lead:.2f}" if mean_lead is not None else "–"
         lines.append(
             f"- Lead Struktur vor SMA ({direction}): n={d.get('n',0)}, "
-            f"Mittel {d.get('mean_weighted')} Bars (positiv = Struktur früher)")
+            f"Mittel {mean_txt} Bars (positiv = Struktur früher)")
     sma_lead = conc.get("sma_leads_structure", {})
+    sma_mean = sma_lead.get("mean_weighted")
+    sma_mean_txt = f"{sma_mean:.2f}" if sma_mean is not None else "–"
     lines.append(
         f"- Lead SMA vor Struktur: n={sma_lead.get('n',0)}, "
-        f"Mittel {sma_lead.get('mean_weighted')} Bars")
+        f"Mittel {sma_mean_txt} Bars")
     lines += [
         "",
         "### Konkordanz je Timeframe",
@@ -756,14 +764,37 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "",
         "### Relevanz je Timeframe (Kombination)",
         "",
-        "| Timeframe | n Signale | Trefferquote | Basisrate | Lift | PR-AUC |",
+        "| Timeframe | n Signale | Trefferquote (95%-KI) | Basisrate | Lift | PR-AUC |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     combo_rel_key = f"combination_{sel['mode']}"
+    expost_rel = rel.get(f"structure_expost_{sel['mode']}", {})
+    causal_struct_rel = rel.get(f"structure_{sel['mode']}", {})
+    expost_lift_txt = _fmt_lift(expost_rel.get("lift"))
+    causal_struct_lift_txt = _fmt_lift(causal_struct_rel.get("lift"))
     for tf, methods in result["relevance"]["by_timeframe"].items():
         r = methods.get(combo_rel_key, {})
+        ci = r.get("hit_rate_ci", {})
+        ci_txt = (f"{ci.get('low',0):.2%}–{ci.get('high',0):.2%}"
+                  if ci.get("low") is not None else "–")
         lines.append(
-            f"| {tf} | {r.get('n_signals',0)} | {r.get('hit_rate',0.0):.2%} | "
+            f"| {tf} | {r.get('n_signals',0)} | {r.get('hit_rate',0.0):.2%} ({ci_txt}) | "
+            f"{r.get('base_rate',0.0):.2%} | {_fmt_lift(r.get('lift'))} | "
+            f"{r.get('pr_auc',0.0):.3f} |")
+    lines += [
+        "",
+        "### Relevanz je Ticker (Kombination)",
+        "",
+        "| Ticker | n Signale | Trefferquote (95%-KI) | Basisrate | Lift | PR-AUC |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for ticker, methods in result["relevance"]["by_ticker"].items():
+        r = methods.get(combo_rel_key, {})
+        ci = r.get("hit_rate_ci", {})
+        ci_txt = (f"{ci.get('low',0):.2%}–{ci.get('high',0):.2%}"
+                  if ci.get("low") is not None else "–")
+        lines.append(
+            f"| {ticker} | {r.get('n_signals',0)} | {r.get('hit_rate',0.0):.2%} ({ci_txt}) | "
             f"{r.get('base_rate',0.0):.2%} | {_fmt_lift(r.get('lift'))} | "
             f"{r.get('pr_auc',0.0):.3f} |")
     lines += [
@@ -788,7 +819,7 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "|---|---|---:|---:|",
     ]
     for key, splits in sorted(neg["controls"].items()):
-        for split in ("val", "test"):
+        for split in ("val", "test", "oot"):
             m = splits[split]
             lines.append(
                 f"| {key} | {split} | {_fmt_pct(m.get('mean_net_return'))} | "
@@ -800,7 +831,14 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "## Grenzen & Einordnung",
         "",
         "- Struktur ist bestätigungsbasiert und damit verzögert; die Ex-post-Variante "
-        "zeigt die obere Grenze ohne Bestätigungsverzögerung, ist aber nicht handelbar.",
+        f"zeigt die obere Grenze ohne Bestätigungsverzögerung (Ex-post-Lift "
+        f"`{sel['mode']}` {expost_lift_txt} vs. kausal {causal_struct_lift_txt} – "
+        "leicht höher, aber ebenfalls unter der Basisrate), ist aber nicht handelbar.",
+        "- Lead/Lag paart jedes Ereignis mit dem nächsten gleichgerichteten "
+        "Gegenereignis innerhalb von max. 50 Bars; nicht paarige Ereignisse gehen "
+        "nicht ein (Limitation der Metrik).",
+        "- ATR-Stop wird exakt zum Stop-Preis gefüllt (keine Gaps/Slippage darüber "
+        "hinaus; die 5+1 bps pro Positionswechsel werden zusätzlich berechnet).",
         "- 33 CSVs (11 Ticker × 5Min/15Min/1Hour); die Tests sind keine Anlageberatung, "
         "und ein positives Einzelergebnis wäre kein Profitabilitätsversprechen.",
         "- Keine Optimierung auf Test/OOT; Parameterwahl ausschließlich auf Validation.",
@@ -830,6 +868,7 @@ def run_experiment(exp_dir: Path, out_dir: Path, data_root: str = DEFAULT_DATA_R
     out_dir = ensure_output_dir(Path(out_dir), allow_overwrite=allow_overwrite)
     t0 = time.time()
     logs: List[str] = []
+    write_source_manifest(exp_dir, seed=int(list(seeds)[0]) if seeds else BASE_SEED)
 
     def log(msg: str) -> None:
         logs.append(msg)
