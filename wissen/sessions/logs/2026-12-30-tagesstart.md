@@ -1,0 +1,2 @@
+- 2026-12-30T02:52:57.301453+00:00 Session-Log rotiert nach 2026-12-30.md
+- 2026-12-30T02:52:57.301453+00:00 Bereinigung: 0 entfernt, 0 markiert
