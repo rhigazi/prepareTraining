@@ -174,26 +174,11 @@ def test_t49_02_htf_mapping_abgeschlossene_bars_leak_luecken():
 # ---------------------------------------------------------------------------
 def test_t49_03_einstiegsregel_und_grenzfaelle():
     n = 12
-    trend = np.zeros(n, dtype=int)
-    trend[2:] = -1
-    trend[6:] = 1
-    trend[9:] = -1
-    su = np.zeros(n, dtype=bool)
-    sd = np.zeros(n, dtype=bool)
-    su[1] = True  # initialer Wechsel 0 -> 1 (kein Einstieg)
-    sd[6] = True  # hier ist prev trend -1? nein: test below
-    su[4] = True  # 0 -> 1? prev trend -1? let's define explicit cases
-    # Sauberes Fixture: prev-1 -> +1 bei t=5; prev+1 -> -1 bei t=8; initial bei t=1.
-    trend = np.array([-1, 1, 1, 1, 1, 1, -1, -1, -1, -1, 1, 1], dtype=int)
-    su = np.zeros(n, dtype=bool)
-    sd = np.zeros(n, dtype=bool)
-    su[1] = True   # initialer 0 -> +1 (hier kuenstlich prev 0 gesetzt)
-    trend[1] = 1
-    # Konstruiere klar: t=0..1 -1, t=2..5 +1 (switch_up t=2), t=6..9 -1
-    # (switch_down t=6), t=10..11 +1 (switch_up t=10).
+    # t=0..1 bearish (-1), t=2..5 bullish (+1, switch_up t=2), t=6..9 bearish
+    # (-1, switch_down t=6), t=10..11 bullish (+1, switch_up t=10).
     trend = np.array([-1, -1, 1, 1, 1, 1, -1, -1, -1, -1, 1, 1], dtype=int)
-    su[:] = False
-    sd[:] = False
+    su = np.zeros(n, dtype=bool)
+    sd = np.zeros(n, dtype=bool)
     su[2] = True
     sd[6] = True
     su[10] = True
@@ -538,3 +523,34 @@ def test_t49_08_negativkontrolle_shuffle_shift_summary():
     assert set(neg["controls"]) == {"htf_shuffled", "htf_shifted",
                                     "structure_shuffled", "structure_shifted"}
     assert all(s in neg["clean_mtf_confirm"] for s in ex.SPLIT_NAMES)
+    # Per-Seed-Details der geshuffelten Kontrollen (AK je Split und Seed).
+    assert set(neg["seed_details"]) == {"htf_shuffled", "structure_shuffled"}
+    assert list(neg["seed_details"]["htf_shuffled"]) == list(ex.SPLIT_NAMES)
+    row = neg["seed_details"]["htf_shuffled"]["val"][0]
+    assert row["seed"] == 42
+    assert "mean_net_return" in row and "mean_trades" in row
+    # Delta control - clean in der Summary.
+    sm = ex.summarize_negative_control(
+        {"mean_net_return": 0.01},
+        {"htf_shuffled": {"mean_net_return": 0.002},
+         "htf_shifted": {"mean_net_return": 0.001},
+         "structure_shuffled": {"mean_net_return": 0.0},
+         "structure_shifted": {"mean_net_return": -0.01}},
+        {"mean_net_return": 0.0})
+    assert sm["htf_shuffled_delta_vs_clean"] == pytest.approx(-0.008)
+    assert sm["structure_shifted_delta_vs_clean"] == pytest.approx(-0.02)
+    assert "delta_definition" in sm
+    # Leerer Pool: vollstaendiges Schema inkl. profit_factor/mean_profit_factor.
+    empty = aggregate_backtests([])
+    assert empty["n_series"] == 0
+    assert "profit_factor" in empty and "mean_profit_factor" in empty
+    # Relevanz-Schnitt nutzt eval_mask konsistent (nicht evaluierte Signale
+    # zaehlen weder in n_signals noch in der PR-AUC).
+    labels2 = np.zeros(6, dtype=int)
+    labels2[3] = 1
+    sig2 = np.zeros(6, dtype=int)
+    sig2[0] = 1
+    sig2[2] = 1
+    ev2 = np.array([False, True, True, True, True, True])
+    r2 = evaluate_relevance(sig2, labels2, ev2, horizon=2)
+    assert r2["n_signals"] == 1 and r2["n_bull"] == 1

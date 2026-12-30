@@ -74,12 +74,23 @@ unverändert.
   −5,514 %. Buy & Hold +1,479 %/+3,176 %/−1,003 %; Flat 0/0/0; SMA same TF
   +2,636 %/−0,261 %/+1,415 %; SMA HTF −4,202 %/−1,264 %/−7,424 %; Struktur
   allein +2,596 %/+0,636 %/−5,587 %; A48-Kombination +2,657 %/+0,196 %/
-  −2,025 %.
-- **Negativkontrolle:** `ok=False` über alle vier Splits, weil in `train`
-  geshuffelte HTF-/Struktur-Labels die sehr negative Buy-&-Hold-Baseline
-  schlagen (Buy & Hold train −5,83 %, saubere MTF −0,52 %, shuffled HTF
-  +1,18 %, shuffled Struktur +0,49 %); `val`/`test`/`oot` sind ok. Kein
-  systematischer Vorteil in den Bewertungssplits; das negative Urteil bleibt.
+  −2,025 %. Die A48-Kombinations-Baseline wird hier auf den **22 LTF-Serien**
+  (15Min+5Min, ohne 1Hour) neu berechnet; deshalb weichen die Zahlen von A48
+  ab (A48 auf 33 Serien inkl. 1Hour: +1,871 %/−1,006 %/−5,267 %).
+- **Negativkontrolle:** Kriterium: systematischer Vorteil je Familie
+  (HTF/Struktur) nur, wenn geshuffelt **und** verschoben die
+  Buy-&-Hold-Baseline um die Toleranz (0,5 %) schlagen **und**
+  `max(shuffled, shifted) >= clean`; je Split `ok` = kein Flag. Δ control−clean
+  wird in `results.json` und im Report je Split ausgewiesen (negativ = Kontrolle
+  schlechter als die saubere MTF-Regel); per-Seed-Details (mind.
+  `mean_net_return`, `mean_trades`) stehen in `results.json` und im Report.
+  **Gesamt-`ok=False`** über alle vier Splits, weil **nur `train`** geflaggt ist:
+  dort ist Buy & Hold stark negativ (−5,83 %), sodass geshuffelte
+  HTF-/Struktur-Labels die Baseline schlagen (saubere MTF −0,52 %, shuffled
+  HTF +1,18 %, shuffled Struktur +0,49 %); `val`/`test`/`oot` sind jeweils ok
+  (`ok_evaluation_splits=True`). `train` ist nur Diagnose, Bewertungssplits
+  sind maßgeblich; kein systematischer Vorteil in den Bewertungssplits, das
+  negative Urteil bleibt.
 - **Urteil (ehrlich):** Hypothese **teilweise/nicht bestätigt** – die
   Punkt-Schätzung der Trefferquote liegt leicht über der Basisrate (Lift 1,121,
   95%-KI schließt Basis ein), aber es gibt **keinen kausalen Netto-Vorteil

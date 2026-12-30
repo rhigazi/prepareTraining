@@ -8,13 +8,13 @@
 - Splits: 70/15/15 chronologisch + OOT-Ticker AAPL; Auswahl nur auf `val`.
 - Kosten: 5.0 bps Kommission + 1.0 bps Slippage pro Positionswechsel.
 - Gewählt auf Validation: `exit_structure_opposite=False`, `exit_htf_change=False`, `max_hold_bars=None`, `atr_stop_mult=2.0`.
-- Dauer: 7.4s
+- Dauer: 16.4s
 
 ## Urteil
 
-**teilweise: die Punkt-Schätzung der Einstiegsbestätigung liegt über der Basisrate (95%-KI kann die Basis einschließen), aber es gibt keinen kausalen Netto-Vorteil über alle Splits/Baselines.**
+**teilweise: die Punkt-Schätzung der Einstiegsbestätigung liegt über der Basisrate (95%-KI schließt die Basisrate ein), aber es gibt keinen kausalen Netto-Vorteil über alle Splits/Baselines.**
 
-- (a) Bestätigt der kausale Multi-Timeframe-Einstiegstest die Hypothese „Strukturwechsel als Einstiegsbestätigung im übergeordneten Trend“? teilweise – Relevanz-Punktwert über Basis, aber kein durchgängiger Netto-Vorteil; als handelbare Regel nicht bestätigt.
+- (a) Bestätigt der kausale Multi-Timeframe-Einstiegstest die Hypothese „Strukturwechsel als Einstiegsbestätigung im übergeordneten Trend“? teilweise – Relevanz-Punktwert über Basis (95%-KI schließt die Basisrate ein), aber kein durchgängiger Netto-Vorteil; als handelbare Regel nicht bestätigt.
 - (b) Netto nach Kosten über Validation und Test/OOT gegenüber Baselines (insbesondere Buy & Hold)? nein – kein kausaler Netto-Vorteil über Validation, Test und OOT.
 - Kausaler Netto-Vorteil / Paket-Export: `False` (Export-Kriterium: netto positiv über Val/Test/OOT, besser als Buy & Hold, Flat, SMA same TF, SMA HTF, Struktur allein und A48-Kombination, Negativkontrolle bestanden; sonst kein neues Paket, v2.0.0 unverändert).
 
@@ -24,7 +24,7 @@ Trefferquote/Basisrate/Lift/PR-AUC der Einstiegssignale gegen Wendepunkt-Labels 
 
 | Methode | n Signale | Trefferquote (95%-KI) | Basisrate | Lift | PR-AUC |
 |---|---:|---:|---:|---:|---:|
-| htf_trend_change | 124 | 29.03% (21.77%–37.56%) | 30.33% | 0.957 | 0.287 |
+| htf_trend_change | 121 | 29.75% (22.33%–38.42%) | 30.33% | 0.981 | 0.287 |
 | mtf_confirm | 447 | 34.00% (29.77%–38.52%) | 30.34% | 1.121 | 0.301 |
 | same_tf_confirm | 391 | 29.67% (25.36%–34.38%) | 30.31% | 0.979 | 0.301 |
 | sma_same_tf_cross | 545 | 24.95% (21.50%–28.75%) | 30.33% | 0.823 | 0.300 |
@@ -34,7 +34,7 @@ Trefferquote/Basisrate/Lift/PR-AUC der Einstiegssignale gegen Wendepunkt-Labels 
 
 | Methode | n bull | Treffer bull | Basis bull | Lift bull | n bear | Treffer bear | Basis bear | Lift bear |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| htf_trend_change | 67 | 25.37% | 30.19% | 0.840 | 57 | 33.33% | 30.50% | 1.093 |
+| htf_trend_change | 65 | 26.15% | 30.19% | 0.866 | 56 | 33.93% | 30.50% | 1.112 |
 | mtf_confirm | 207 | 29.47% | 30.19% | 0.976 | 240 | 37.92% | 30.46% | 1.245 |
 | same_tf_confirm | 217 | 30.41% | 30.15% | 1.009 | 174 | 28.74% | 30.50% | 0.942 |
 | sma_same_tf_cross | 278 | 24.82% | 30.18% | 0.822 | 267 | 25.09% | 30.49% | 0.823 |
@@ -157,35 +157,67 @@ Trefferquote/Basisrate/Lift/PR-AUC der Einstiegssignale gegen Wendepunkt-Labels 
 
 - Profit-Faktor = Summe der Trade-Gewinne / Summe der Trade-Verluste (gepoolt je Split/Methode; `profit_factor` in `comparison.csv`); `mean_profit_factor` (Mittel über definierte Serien-PFs) steht zusätzlich in `comparison.csv`.
 - Baselines (Buy & Hold, Flat, SMA same TF/HTF, Struktur, A48-Kombination) sind reine Signalregeln ohne zusätzliche ATR-/Zeit-Stops (Buy & Hold hält bis Split-Ende); die MTF-Regel nutzt das auf Validation gewählte Exit-Gitter.
+- Die A48-Kombinations-Baseline wird hier auf den 22 LTF-Serien (15Min+5Min, ohne 1Hour) neu berechnet; deshalb weichen ihre Zahlen von A48 ab (Val +2,657 %/Test +0,196 %/OOT −2,025 % vs. A48 +1,871 %/−1,006 %/−5,267 %).
 
 ## Negativkontrolle
 
-| Kontrolle | Split | Ø Rendite | Ø Trades |
-|---|---|---:|---:|
-| htf_shifted | train | -2.711% | 10.3 |
-| htf_shifted | val | +0.117% | 2.2 |
-| htf_shifted | test | -0.263% | 2.4 |
-| htf_shifted | oot | -5.754% | 16.0 |
-| htf_shuffled | train | +1.175% | 12.5 |
-| htf_shuffled | val | +1.760% | 2.3 |
-| htf_shuffled | test | +0.114% | 2.8 |
-| htf_shuffled | oot | -2.090% | 19.3 |
-| structure_shifted | train | +0.218% | 5.4 |
-| structure_shifted | val | -0.298% | 1.4 |
-| structure_shifted | test | +0.022% | 1.0 |
-| structure_shifted | oot | -3.231% | 9.0 |
-| structure_shuffled | train | +0.490% | 4.7 |
-| structure_shuffled | val | -0.356% | 1.5 |
-| structure_shuffled | test | -0.484% | 1.2 |
-| structure_shuffled | oot | -2.693% | 8.5 |
+| Kontrolle | Split | Ø Rendite | Δ vs. Clean | Ø Trades |
+|---|---|---:|---:|---:|
+| htf_shifted | train | -2.711% | -2.190% | 10.3 |
+| htf_shifted | val | +0.117% | -0.797% | 2.2 |
+| htf_shifted | test | -0.263% | +0.149% | 2.4 |
+| htf_shifted | oot | -5.754% | -0.479% | 16.0 |
+| htf_shuffled | train | +1.175% | +1.697% | 12.5 |
+| htf_shuffled | val | +1.760% | +0.847% | 2.3 |
+| htf_shuffled | test | +0.114% | +0.526% | 2.8 |
+| htf_shuffled | oot | -2.090% | +3.185% | 19.3 |
+| structure_shifted | train | +0.218% | +0.739% | 5.4 |
+| structure_shifted | val | -0.298% | -1.212% | 1.4 |
+| structure_shifted | test | +0.022% | +0.434% | 1.0 |
+| structure_shifted | oot | -3.231% | +2.044% | 9.0 |
+| structure_shuffled | train | +0.490% | +1.012% | 4.7 |
+| structure_shuffled | val | -0.356% | -1.270% | 1.5 |
+| structure_shuffled | test | -0.484% | -0.072% | 1.2 |
+| structure_shuffled | oot | -2.693% | +2.581% | 8.5 |
 
-- Negativkontrolle ok (kein systematischer Vorteil): `False`; auffällig/flag in train (htf/structure) – `ok` prüft alle vier Splits (train/val/test/oot) für geshuffelte und verschobene HTF-Trend- bzw. Struktur-Labels; systematischer Vorteil nur, wenn geshuffelt UND verschoben die Buy-&-Hold-Baseline um die Toleranz (0,5 %) schlagen und mindestens eine Kontrolle die saubere Variante erreicht. Ein Flag in `train` kann dadurch entstehen, dass Buy & Hold in diesem Split stark negativ ist und auch Zufallskontrollen die Baseline schlagen; das Urteil bleibt negativ, wenn kein Netto-Vorteil in Validation/Test/OOT besteht.
+### Per-Seed geshuffelte Kontrollen
+
+| Kontrolle | Split | Seed | Ø Rendite | Ø Trades |
+|---|---|---:|---:|---:|
+| htf_shuffled | train | 42 | +3.129% | 12.1 |
+| htf_shuffled | train | 43 | +0.098% | 12.7 |
+| htf_shuffled | train | 44 | +0.300% | 12.8 |
+| htf_shuffled | val | 42 | +2.562% | 2.4 |
+| htf_shuffled | val | 43 | +1.704% | 2.5 |
+| htf_shuffled | val | 44 | +1.015% | 1.9 |
+| htf_shuffled | test | 42 | -0.188% | 2.8 |
+| htf_shuffled | test | 43 | +1.044% | 2.8 |
+| htf_shuffled | test | 44 | -0.515% | 2.8 |
+| htf_shuffled | oot | 42 | -1.875% | 16.5 |
+| htf_shuffled | oot | 43 | -1.288% | 21.5 |
+| htf_shuffled | oot | 44 | -3.106% | 20.0 |
+| structure_shuffled | train | 42 | +0.138% | 5.1 |
+| structure_shuffled | train | 43 | -0.410% | 4.8 |
+| structure_shuffled | train | 44 | +1.742% | 4.3 |
+| structure_shuffled | val | 42 | -0.697% | 1.2 |
+| structure_shuffled | val | 43 | +0.465% | 1.7 |
+| structure_shuffled | val | 44 | -0.837% | 1.6 |
+| structure_shuffled | test | 42 | -0.577% | 1.4 |
+| structure_shuffled | test | 43 | -0.293% | 1.1 |
+| structure_shuffled | test | 44 | -0.584% | 1.1 |
+| structure_shuffled | oot | 42 | -2.344% | 9.0 |
+| structure_shuffled | oot | 43 | -0.768% | 6.5 |
+| structure_shuffled | oot | 44 | -4.968% | 10.0 |
+
+- **Kriterium (explizit):** Systematischer Vorteil je Familie (HTF/Struktur) nur, wenn geshuffelt **und** verschoben die Buy-&-Hold-Baseline um die Toleranz (0,5 %) schlagen **und** `max(shuffled, shifted) >= clean`; `ok` je Split = kein Flag. Δ control−clean = Kontroll-Rendite minus Clean-Rendite im selben Split (negative Werte = Kontrolle schlechter als die saubere MTF-Regel).
+- Negativkontrolle gesamt: `ok=False` (alle vier Splits inkl. `train`), Bewertungssplits `val/test/oot`: `ok_evaluation_splits=True`; auffällig/flag in train (htf/structure). `train` ist nur Diagnose; `val`/`test`/`oot` sind für das Urteil maßgeblich.
+- Einordnung `train` (Diagnose, nicht Bewertung): Buy & Hold ist dort stark negativ (−5,83 %), sodass geshuffelte HTF-/Struktur-Labels die Baseline schlagen (Buy & Hold um die Toleranz); `val`/`test`/`oot` sind ok. Das negative Urteil bleibt, weil kein kausaler Netto-Vorteil in Validation/Test/OOT besteht.
 
 ## Grenzen & Einordnung
 
 - HTF-Mapping nutzt Bar-Startzeiten: ein 1Hour-Bar ist erst nach seinem Close (Start + 1 h) abgeschlossen und wird auf den Close der LTF-Bar gemappt; Änderungen späterer HTF-Bars ändern frühere LTF-Signale nicht (Leak-Test). Lücken: letzter abgeschlossener HTF-Zustand bleibt gültig.
 - LTF-Segmente sind erst am nächsten SMA5/SMA10-Cross bestätigt (verzögert); ein Einstieg aus initialer Struktur (0 -> +1/-1) ist ausgeschlossen.
-- MTF-Signalrelevanz-Lift (H=6): 1.121; das 95%-KI der Trefferquote schließt die Basisrate ein (siehe Tabelle), der Relevanzvorteil ist damit statistisch nicht abgesichert. Binäre PR-AUC (0/1, Ties gruppiert) ist nur begrenzt aussagekräftig und nach `n_bars_evaluated` gewichtet.
+- MTF-Signalrelevanz-Lift (H=6): 1.121; 95%-KI schließt die Basisrate ein (siehe Tabelle), der Relevanzvorteil ist damit statistisch nicht abgesichert. Binäre PR-AUC (0/1, Ties gruppiert) ist nur begrenzt aussagekräftig und nach `n_bars_evaluated` gewichtet.
 - ATR wird einmal je Gesamtserie berechnet und je Split geslict durchgereicht; ATR-Stop wird exakt zum Stop-Preis gefüllt (keine Gaps/Slippage darüber hinaus).
 - 33 CSVs (11 Ticker × 5Min/15Min/1Hour), 22 LTF-Serien für die MTF-Paarung (1Hour dient als HTF); die Tests sind keine Anlageberatung und ein positives Einzelergebnis wäre kein Profitabilitätsversprechen.
 - Keine Optimierung auf Test/OOT; Parameter-/Exitwahl ausschließlich auf Validation.

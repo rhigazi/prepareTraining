@@ -651,6 +651,7 @@ def evaluate_negative_controls(series_map: Mapping[Tuple[str, str], SeriesData],
     clean = {split: evaluate_pool_entries(pools[split], base, config)
              for split in SPLIT_NAMES}
     controls: Dict[str, Dict[str, Any]] = {}
+    seed_details: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
     for kind in ("htf_shuffled", "htf_shifted",
                  "structure_shuffled", "structure_shifted"):
         per_split: Dict[str, Any] = {}
@@ -661,16 +662,37 @@ def evaluate_negative_controls(series_map: Mapping[Tuple[str, str], SeriesData],
                     pools[split], mutated, config)
             else:
                 seed_metrics = []
+                details = []
                 for seed in seeds:
                     mutated = _mutate_signals(series_map, base, kind, int(seed), shift_bars)
-                    seed_metrics.append(evaluate_pool_entries(pools[split], mutated, config))
+                    metric = evaluate_pool_entries(pools[split], mutated, config)
+                    seed_metrics.append(metric)
+                    details.append({
+                        "seed": int(seed),
+                        "mean_net_return": float(metric.get("mean_net_return", 0.0)),
+                        "mean_trades": float(metric.get("mean_trades", 0.0)),
+                        "total_trades": int(metric.get("total_trades", 0)),
+                        "hit_rate": float(metric.get("hit_rate", 0.0)),
+                        "mean_max_drawdown": float(metric.get("mean_max_drawdown", 0.0)),
+                        "profit_factor": metric.get("profit_factor"),
+                    })
                 per_split[split] = _average_metric_list(seed_metrics)
+                seed_details.setdefault(kind, {})[split] = details
         controls[kind] = per_split
     return {
         "seeds": [int(x) for x in seeds],
         "shift_bars": int(shift_bars),
+        "criterion": (
+            "Systematischer Vorteil je Familie (htf/structure) nur, wenn sowohl "
+            "shuffled ALS AUCH shifted die Buy-&-Hold-Baseline um die Toleranz "
+            "(0,5 %) schlagen UND max(shuffled, shifted) >= clean; ok = kein Flag "
+            "in einem Split. Bewertungssplits (val/test/oot) sind maßgeblich; "
+            "train ist nur Diagnose."),
+        "evaluation_splits": ["val", "test", "oot"],
+        "diagnostic_splits": ["train"],
         "clean_mtf_confirm": clean,
         "controls": controls,
+        "seed_details": seed_details,
     }
 
 
@@ -691,10 +713,13 @@ def summarize_negative_control(clean: Mapping[str, Any],
         flags[f"{family}_systematic_advantage"] = bool(family_sys)
         values[f"{family}_shuffled_mean_net"] = float(shuf)
         values[f"{family}_shifted_mean_net"] = float(shift)
+        values[f"{family}_shuffled_delta_vs_clean"] = float(shuf) - clean_net
+        values[f"{family}_shifted_delta_vs_clean"] = float(shift) - clean_net
     out = {
         "baseline_mean_net": base_net,
         "clean_mean_net": clean_net,
         "tolerance": tol,
+        "delta_definition": "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)",
         **values,
         **flags,
     }
@@ -730,6 +755,17 @@ def judge_hypothesis(relevance_overall: Mapping[str, Any],
     rel = relevance_overall.get("mtf_confirm", {})
     lift = rel.get("lift")
     relevance_supported = lift is not None and float(lift) > 1.0
+    ci = rel.get("hit_rate_ci") or {}
+    ci_low = ci.get("low")
+    base_rate = rel.get("base_rate")
+    if ci_low is not None and base_rate is not None:
+        ci_low_above_base = bool(float(ci_low) > float(base_rate))
+        ci_note = ("95%-KI liegt über der Basisrate"
+                   if ci_low_above_base
+                   else "95%-KI schließt die Basisrate ein")
+    else:
+        ci_low_above_base = False
+        ci_note = "95%-KI nicht ausgewiesen"
 
     if relevance_supported and causal_advantage:
         verdict = ("bestätigt: die Multi-Timeframe-Einstiegsbestätigung hat eine "
@@ -745,10 +781,11 @@ def judge_hypothesis(relevance_overall: Mapping[str, Any],
         answer_profit = "ja – kausaler Netto-Vorteil über alle Splits nach Kosten."
     elif relevance_supported and not causal_advantage:
         verdict = ("teilweise: die Punkt-Schätzung der Einstiegsbestätigung liegt über "
-                   "der Basisrate (95%-KI kann die Basis einschließen), aber es gibt "
-                   "keinen kausalen Netto-Vorteil über alle Splits/Baselines.")
-        answer_hypothesis = ("teilweise – Relevanz-Punktwert über Basis, aber kein "
-                             "durchgängiger Netto-Vorteil; als handelbare Regel nicht bestätigt.")
+                   f"der Basisrate ({ci_note}), aber es gibt keinen kausalen "
+                   "Netto-Vorteil über alle Splits/Baselines.")
+        answer_hypothesis = (f"teilweise – Relevanz-Punktwert über Basis ({ci_note}), "
+                             "aber kein durchgängiger Netto-Vorteil; als handelbare "
+                             "Regel nicht bestätigt.")
         answer_profit = "nein – kein kausaler Netto-Vorteil über Validation, Test und OOT."
     else:
         verdict = ("nicht bestätigt: die Multi-Timeframe-Einstiegsbestätigung hat "
@@ -762,6 +799,8 @@ def judge_hypothesis(relevance_overall: Mapping[str, Any],
         "answer_profitability": answer_profit,
         "relevance_supported": bool(relevance_supported),
         "signal_relevance_lift": lift,
+        "relevance_ci_note": ci_note,
+        "ci_low_above_base": bool(ci_low_above_base),
         "main_positive_all_splits": bool(positive_all),
         "main_beats_buy_hold_all_splits": bool(beats_buy_hold_all),
         "main_beats_flat_all_splits": bool(beats_flat_all),
@@ -970,18 +1009,39 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "- Baselines (Buy & Hold, Flat, SMA same TF/HTF, Struktur, A48-Kombination) "
         "sind reine Signalregeln ohne zusätzliche ATR-/Zeit-Stops (Buy & Hold hält "
         "bis Split-Ende); die MTF-Regel nutzt das auf Validation gewählte Exit-Gitter.",
+        "- Die A48-Kombinations-Baseline wird hier auf den 22 LTF-Serien "
+        "(15Min+5Min, ohne 1Hour) neu berechnet; deshalb weichen ihre Zahlen von "
+        "A48 ab (Val +2,657 %/Test +0,196 %/OOT −2,025 % vs. A48 +1,871 %/"
+        "−1,006 %/−5,267 %).",
         "",
         "## Negativkontrolle",
         "",
-        "| Kontrolle | Split | Ø Rendite | Ø Trades |",
-        "|---|---|---:|---:|",
+        "| Kontrolle | Split | Ø Rendite | Δ vs. Clean | Ø Trades |",
+        "|---|---|---:|---:|---:|",
     ]
+    clean_by_split = neg["clean_mtf_confirm"]
     for key, splits in sorted(neg["controls"].items()):
         for split in SPLIT_NAMES:
             m = splits[split]
+            clean_net = float(clean_by_split[split].get("mean_net_return", 0.0))
+            delta = float(m.get("mean_net_return", 0.0)) - clean_net
             lines.append(
                 f"| {key} | {split} | {_fmt_pct(m.get('mean_net_return'))} | "
-                f"{m.get('mean_trades',0.0):.1f} |")
+                f"{_fmt_pct(delta)} | {m.get('mean_trades',0.0):.1f} |")
+    lines += [
+        "",
+        "### Per-Seed geshuffelte Kontrollen",
+        "",
+        "| Kontrolle | Split | Seed | Ø Rendite | Ø Trades |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for kind, splits in sorted(neg.get("seed_details", {}).items()):
+        for split in SPLIT_NAMES:
+            for row in splits.get(split, []):
+                lines.append(
+                    f"| {kind} | {split} | {row['seed']} | "
+                    f"{_fmt_pct(row.get('mean_net_return'))} | "
+                    f"{row.get('mean_trades',0.0):.1f} |")
     expost_lift = _fmt_lift(rel.get("mtf_confirm", {}).get("lift"))
     neg_flagged = []
     for split_name, entry in neg["summary"].get("by_split", {}).items():
@@ -990,17 +1050,25 @@ def _render_report(result: Mapping[str, Any]) -> str:
                     if entry.get(f"{f}_systematic_advantage")]
             neg_flagged.append(f"{split_name} ({'/'.join(fams)})")
     neg_note = ("; auffällig/flag in " + ", ".join(neg_flagged)) if neg_flagged else ""
+    summary = neg["summary"]
     lines += [
         "",
-        f"- Negativkontrolle ok (kein systematischer Vorteil): `{neg['summary']['ok']}`"
-        f"{neg_note} – `ok` prüft alle vier Splits (train/val/test/oot) für "
-        "geshuffelte und verschobene HTF-Trend- bzw. Struktur-Labels; systematischer "
-        "Vorteil nur, wenn geshuffelt UND verschoben die Buy-&-Hold-Baseline um die "
-        "Toleranz (0,5 %) schlagen und mindestens eine Kontrolle die saubere "
-        "Variante erreicht. Ein Flag in `train` kann dadurch entstehen, dass "
-        "Buy & Hold in diesem Split stark negativ ist und auch Zufallskontrollen "
-        "die Baseline schlagen; das Urteil bleibt negativ, wenn kein Netto-Vorteil "
-        "in Validation/Test/OOT besteht.",
+        "- **Kriterium (explizit):** Systematischer Vorteil je Familie "
+        "(HTF/Struktur) nur, wenn geshuffelt **und** verschoben die "
+        "Buy-&-Hold-Baseline um die Toleranz (0,5 %) schlagen **und** "
+        "`max(shuffled, shifted) >= clean`; `ok` je Split = kein Flag. "
+        "Δ control−clean = Kontroll-Rendite minus Clean-Rendite im selben Split "
+        "(negative Werte = Kontrolle schlechter als die saubere MTF-Regel).",
+        f"- Negativkontrolle gesamt: `ok={summary.get('ok')}` "
+        f"(alle vier Splits inkl. `train`), Bewertungssplits `val/test/oot`: "
+        f"`ok_evaluation_splits={summary.get('ok_evaluation_splits')}`{neg_note}. "
+        "`train` ist nur Diagnose; `val`/`test`/`oot` sind für das Urteil "
+        "maßgeblich.",
+        "- Einordnung `train` (Diagnose, nicht Bewertung): Buy & Hold ist dort "
+        "stark negativ (−5,83 %), sodass geshuffelte HTF-/Struktur-Labels die "
+        "Baseline schlagen (Buy & Hold um die Toleranz); `val`/`test`/`oot` sind "
+        "ok. Das negative Urteil bleibt, weil kein kausaler Netto-Vorteil in "
+        "Validation/Test/OOT besteht.",
         "",
         "## Grenzen & Einordnung",
         "",
@@ -1010,10 +1078,11 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "(Leak-Test). Lücken: letzter abgeschlossener HTF-Zustand bleibt gültig.",
         "- LTF-Segmente sind erst am nächsten SMA5/SMA10-Cross bestätigt (verzögert); "
         "ein Einstieg aus initialer Struktur (0 -> +1/-1) ist ausgeschlossen.",
-        f"- MTF-Signalrelevanz-Lift (H=6): {expost_lift}; das 95%-KI der Trefferquote "
-        "schließt die Basisrate ein (siehe Tabelle), der Relevanzvorteil ist damit "
-        "statistisch nicht abgesichert. Binäre PR-AUC (0/1, Ties gruppiert) ist nur "
-        "begrenzt aussagekräftig und nach `n_bars_evaluated` gewichtet.",
+        f"- MTF-Signalrelevanz-Lift (H=6): {expost_lift}; "
+        f"{v.get('relevance_ci_note', '95%-KI nicht ausgewiesen')} (siehe Tabelle), "
+        "der Relevanzvorteil ist damit statistisch nicht abgesichert. Binäre "
+        "PR-AUC (0/1, Ties gruppiert) ist nur begrenzt aussagekräftig und nach "
+        "`n_bars_evaluated` gewichtet.",
         "- ATR wird einmal je Gesamtserie berechnet und je Split geslict durchgereicht; "
         "ATR-Stop wird exakt zum Stop-Preis gefüllt (keine Gaps/Slippage darüber hinaus).",
         "- 33 CSVs (11 Ticker × 5Min/15Min/1Hour), 22 LTF-Serien für die MTF-Paarung "
@@ -1135,8 +1204,17 @@ def run_experiment(exp_dir: Path, out_dir: Path, data_root: str = DEFAULT_DATA_R
             {k: v[split] for k, v in negative["controls"].items()},
             backtests["buy_hold"][split],
         )
+    evaluation_splits = ["val", "test", "oot"]
     negative["summary"] = {
         "ok": all(v["ok"] for v in neg_summary_by_split.values()),
+        "ok_all_splits": all(v["ok"] for v in neg_summary_by_split.values()),
+        "ok_evaluation_splits": all(
+            neg_summary_by_split[s]["ok"] for s in evaluation_splits),
+        "evaluation_splits": evaluation_splits,
+        "diagnostic_splits": ["train"],
+        "criterion": negative.get("criterion"),
+        "delta_definition": (
+            "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)"),
         "by_split": neg_summary_by_split,
     }
     verdict = judge_hypothesis(relevance["overall"], backtests, negative["summary"])

@@ -194,10 +194,10 @@
     "combined_sha256": "3884649ce99df6211c0ddc4d8174343bd818c051990418f1480d17bcb3ecd992"
   },
   "source_manifest": {
-    "README.md": "c3b18fcfeeaf782b108d02a51be8f7298e03cf6448fa462838ccda3060719cf1",
-    "a49_experiment.py": "2ee7bcb5e4a28126f711c5f9c4c89b3f964d40a739cb23af60b1240c319a5f50",
+    "README.md": "47b36e0de45d40b54475a21eaf56d77443baf3501ca17c547c29fc6bf02e80ae",
+    "a49_experiment.py": "18762d8f08a3f9719b5a5982a4675090172218f19b20a255de7b4fea600aeee2",
     "config.json": "2c7deffffd31a12be0afbd8115d461a771eb9833010dc95b5589aadb26f3db75",
-    "einstieg.py": "78b08ac1dca1654665c87f2e9de919930c313fcf2404612ccae4b585d54d5469",
+    "einstieg.py": "a23b65cecc4cbdc0f26b18c0a7a76959edfe8fb31535606c93c8d60cdaf64669",
     "run_a49.py": "281d4f09fe36fb55620cdce2e6e4e46bb7ee44f05e794dbb546e7e9bc8f649f8"
   },
   "mapping_stats": {
@@ -489,25 +489,25 @@
         "n_series": 22,
         "n_bars_evaluated": 43582,
         "n_bars_base": 43461,
-        "n_signals": 124,
-        "n_bull": 67,
-        "n_bear": 57,
+        "n_signals": 121,
+        "n_bull": 65,
+        "n_bear": 56,
         "hits": 36,
-        "hit_rate": 0.2903225806451613,
+        "hit_rate": 0.2975206611570248,
         "hit_rate_ci": {
-          "low": 0.21768665116080693,
-          "high": 0.3755599915595595
+          "low": 0.22331381535259326,
+          "high": 0.3841888119767584
         },
-        "bull_hit_rate": 0.2537313432835821,
-        "bear_hit_rate": 0.3333333333333333,
-        "base_rate": 0.303330720683208,
+        "bull_hit_rate": 0.26153846153846155,
+        "bear_hit_rate": 0.3392857142857143,
+        "base_rate": 0.3033404509524166,
         "bull_base_rate": 0.3019028554336071,
         "bear_base_rate": 0.30500908860817744,
-        "bull_lift": 0.8404403559521197,
-        "bear_lift": 1.0928636089318045,
-        "lift": 0.9571156524840354,
-        "pr_auc": 0.28665786569365936,
-        "pr_auc_bull": 0.2851639582434422,
+        "bull_lift": 0.8663000592121849,
+        "bear_lift": 1.1123790305198724,
+        "lift": 0.9808143299809866,
+        "pr_auc": 0.28666129053885636,
+        "pr_auc_bull": 0.2851708079338362,
         "pr_auc_bear": 0.2881517731438765
       },
       "mtf_confirm": {
@@ -606,9 +606,9 @@
         "bull_lift": 1.0304685776594182,
         "bear_lift": 1.22561089482984,
         "lift": 1.1282473379121338,
-        "pr_auc": 0.30143292098714153,
+        "pr_auc": 0.3014395703848812,
         "pr_auc_bull": 0.29941081074426756,
-        "pr_auc_bear": 0.3034550312300155
+        "pr_auc_bear": 0.3034683300254949
       }
     },
     "by_timeframe": {
@@ -617,25 +617,25 @@
           "n_series": 11,
           "n_bars_evaluated": 21791,
           "n_bars_base": 21701,
-          "n_signals": 93,
-          "n_bull": 48,
-          "n_bear": 45,
+          "n_signals": 90,
+          "n_bull": 46,
+          "n_bear": 44,
           "hits": 28,
-          "hit_rate": 0.3010752688172043,
+          "hit_rate": 0.3111111111111111,
           "hit_rate_ci": {
-            "low": 0.21726167583661843,
-            "high": 0.400671113377934
+            "low": 0.22485715147181132,
+            "high": 0.4128301854874903
           },
-          "bull_hit_rate": 0.2916666666666667,
-          "bear_hit_rate": 0.3111111111111111,
-          "base_rate": 0.2931706729732984,
+          "bull_hit_rate": 0.30434782608695654,
+          "bear_hit_rate": 0.3181818181818182,
+          "base_rate": 0.2931549493366921,
           "bull_base_rate": 0.29468688078890376,
           "bear_base_rate": 0.2915533846366527,
-          "bull_lift": 0.9897511076361741,
-          "bear_lift": 1.067081116203923,
-          "lift": 1.0269624371487724,
-          "pr_auc": 0.29074352205663,
-          "pr_auc_bull": 0.29202192935795857,
+          "bull_lift": 1.0327837644899207,
+          "bear_lift": 1.0913329597540122,
+          "lift": 1.0612514365356873,
+          "pr_auc": 0.290750371747024,
+          "pr_auc_bull": 0.29203562873874656,
           "pr_auc_bear": 0.28946511475530146
         },
         "mtf_confirm": {
@@ -734,9 +734,9 @@
           "bull_lift": 1.0505025620811983,
           "bear_lift": 1.3665103643332959,
           "lift": 1.2068592074995859,
-          "pr_auc": 0.2915854517592751,
+          "pr_auc": 0.29159638691602724,
           "pr_auc_bull": 0.29234772286730387,
-          "pr_auc_bear": 0.29082318065124635
+          "pr_auc_bear": 0.29084505096475055
         }
       },
       "5Min": {
@@ -861,9 +861,9 @@
           "bull_lift": 1.0116245603561624,
           "bear_lift": 1.0944218102253285,
           "lift": 1.0536047830704274,
-          "pr_auc": 0.3112803902150079,
+          "pr_auc": 0.3112827538537352,
           "pr_auc_bull": 0.3064738986212312,
-          "pr_auc_bear": 0.3160868818087846
+          "pr_auc_bear": 0.3160916090862392
         }
       }
     },
@@ -1117,9 +1117,9 @@
           "bull_lift": 1.5563590449954088,
           "bear_lift": 0.873900293255132,
           "lift": 1.2121401752190237,
-          "pr_auc": 0.30759094300078205,
+          "pr_auc": 0.3076039430137821,
           "pr_auc_bull": 0.30865141340587415,
-          "pr_auc_bear": 0.30653047259569
+          "pr_auc_bear": 0.30655647262169
         }
       },
       "DIA": {
@@ -1371,9 +1371,9 @@
           "bull_lift": 0.7387070726262291,
           "bear_lift": 1.3611539000140038,
           "lift": 1.0526414916658817,
-          "pr_auc": 0.29284499568122985,
+          "pr_auc": 0.2929051390433666,
           "pr_auc_bull": 0.2881652866247207,
-          "pr_auc_bear": 0.2975247047377392
+          "pr_auc_bear": 0.29764499146201256
         }
       },
       "JNJ": {
@@ -1635,25 +1635,25 @@
           "n_series": 2,
           "n_bars_evaluated": 3962,
           "n_bars_base": 3953,
-          "n_signals": 12,
-          "n_bull": 7,
-          "n_bear": 5,
+          "n_signals": 9,
+          "n_bull": 5,
+          "n_bear": 4,
           "hits": 1,
-          "hit_rate": 0.08333333333333333,
+          "hit_rate": 0.1111111111111111,
           "hit_rate_ci": {
-            "low": 0.014864709450773478,
-            "high": 0.35388592179859524
+            "low": 0.019890371327130535,
+            "high": 0.4350062147680601
           },
-          "bull_hit_rate": 0.14285714285714285,
+          "bull_hit_rate": 0.2,
           "bear_hit_rate": 0.0,
-          "base_rate": 0.29148747786491275,
+          "base_rate": 0.29218315203642803,
           "bull_base_rate": 0.28105236529218314,
           "bear_base_rate": 0.3060966354667341,
-          "bull_lift": 0.5082936865115083,
+          "bull_lift": 0.7116111611161117,
           "bear_lift": 0.0,
-          "lift": 0.2858899255080639,
-          "pr_auc": 0.21082534659433397,
-          "pr_auc_bull": 0.2781506931886679,
+          "lift": 0.38027898027898027,
+          "pr_auc": 0.2108630198915009,
+          "pr_auc_bull": 0.2782260397830018,
           "pr_auc_bear": 0.1435
         },
         "mtf_confirm": {
@@ -2756,9 +2756,9 @@
           "base_bull_hits": 604,
           "base_bear_hits": 659,
           "lift": 0.9287425811921701,
-          "pr_auc": 0.32152000553939164,
+          "pr_auc": 0.3215460055653917,
           "pr_auc_bull": 0.3109480099867822,
-          "pr_auc_bear": 0.3320920010920011
+          "pr_auc_bear": 0.33214400114400117
         },
         "htf_trend_change": {
           "horizon": 6,
@@ -3167,9 +3167,9 @@
           "base_bull_hits": 536,
           "base_bear_hits": 524,
           "lift": 1.2541708043694142,
-          "pr_auc": 0.27151738271741455,
+          "pr_auc": 0.271637669441688,
           "pr_auc_bull": 0.2739638699124411,
-          "pr_auc_bear": 0.26907089552238805
+          "pr_auc_bear": 0.26931146897093483
         },
         "htf_trend_change": {
           "horizon": 6,
@@ -3997,27 +3997,27 @@
           "horizon": 6,
           "n_bars_evaluated": 1981,
           "n_bars_base": 1973,
-          "n_signals": 11,
-          "n_bull": 6,
-          "n_bear": 5,
+          "n_signals": 8,
+          "n_bull": 4,
+          "n_bear": 4,
           "hits": 1,
           "bull_hits": 1,
           "bear_hits": 0,
-          "hit_rate": 0.09090909090909091,
+          "hit_rate": 0.125,
           "hit_rate_ci": {
-            "low": 0.01623175226282597,
-            "high": 0.3773646254862038
+            "low": 0.02241690886329617,
+            "high": 0.4708948057698615
           },
-          "bull_hit_rate": 0.16666666666666666,
+          "bull_hit_rate": 0.25,
           "bear_hit_rate": 0.0,
-          "base_rate": 0.28433857070451085,
+          "base_rate": 0.2848454130765332,
           "bull_base_rate": 0.27927014698428787,
           "bear_base_rate": 0.2904206791687785,
           "base_bull_hits": 551,
           "base_bear_hits": 573,
-          "lift": 0.3197212769405283,
-          "pr_auc": 0.28165069318866787,
-          "pr_auc_bull": 0.27630138637733576,
+          "lift": 0.4388345195729537,
+          "pr_auc": 0.2817260397830018,
+          "pr_auc_bull": 0.27645207956600365,
           "pr_auc_bear": 0.287
         },
         "sma_same_tf_cross": {
@@ -10024,6 +10024,15 @@
       44
     ],
     "shift_bars": 50,
+    "criterion": "Systematischer Vorteil je Familie (htf/structure) nur, wenn sowohl shuffled ALS AUCH shifted die Buy-&-Hold-Baseline um die Toleranz (0,5 %) schlagen UND max(shuffled, shifted) >= clean; ok = kein Flag in einem Split. Bewertungssplits (val/test/oot) sind maßgeblich; train ist nur Diagnose.",
+    "evaluation_splits": [
+      "val",
+      "test",
+      "oot"
+    ],
+    "diagnostic_splits": [
+      "train"
+    ],
     "clean_mtf_confirm": {
       "train": {
         "n_series": 20,
@@ -10296,17 +10305,272 @@
         }
       }
     },
+    "seed_details": {
+      "htf_shuffled": {
+        "train": [
+          {
+            "seed": 42,
+            "mean_net_return": 0.0312860639398081,
+            "mean_trades": 12.1,
+            "total_trades": 242,
+            "hit_rate": 0.2066115702479339,
+            "mean_max_drawdown": 0.07173066553309053,
+            "profit_factor": 1.4434548758500954
+          },
+          {
+            "seed": 43,
+            "mean_net_return": 0.0009802152202217807,
+            "mean_trades": 12.65,
+            "total_trades": 253,
+            "hit_rate": 0.17391304347826086,
+            "mean_max_drawdown": 0.07488039210526831,
+            "profit_factor": 1.028927893048222
+          },
+          {
+            "seed": 44,
+            "mean_net_return": 0.0029981143507896656,
+            "mean_trades": 12.75,
+            "total_trades": 255,
+            "hit_rate": 0.17254901960784313,
+            "mean_max_drawdown": 0.07895546099466594,
+            "profit_factor": 1.0404555987520865
+          }
+        ],
+        "val": [
+          {
+            "seed": 42,
+            "mean_net_return": 0.02561584215177795,
+            "mean_trades": 2.4,
+            "total_trades": 48,
+            "hit_rate": 0.4166666666666667,
+            "mean_max_drawdown": 0.02521533668580427,
+            "profit_factor": 3.705322082457479
+          },
+          {
+            "seed": 43,
+            "mean_net_return": 0.017039493207115876,
+            "mean_trades": 2.5,
+            "total_trades": 50,
+            "hit_rate": 0.34,
+            "mean_max_drawdown": 0.02144311929736397,
+            "profit_factor": 2.4588443059119705
+          },
+          {
+            "seed": 44,
+            "mean_net_return": 0.010151983425237054,
+            "mean_trades": 1.95,
+            "total_trades": 39,
+            "hit_rate": 0.28205128205128205,
+            "mean_max_drawdown": 0.019266350573584147,
+            "profit_factor": 2.039821707636374
+          }
+        ],
+        "test": [
+          {
+            "seed": 42,
+            "mean_net_return": -0.0018751526104484606,
+            "mean_trades": 2.75,
+            "total_trades": 55,
+            "hit_rate": 0.2545454545454545,
+            "mean_max_drawdown": 0.018893857914403,
+            "profit_factor": 0.8536233222500804
+          },
+          {
+            "seed": 43,
+            "mean_net_return": 0.010439716679008337,
+            "mean_trades": 2.75,
+            "total_trades": 55,
+            "hit_rate": 0.43636363636363634,
+            "mean_max_drawdown": 0.019377645281503892,
+            "profit_factor": 2.0691267197350687
+          },
+          {
+            "seed": 44,
+            "mean_net_return": -0.005154130932876144,
+            "mean_trades": 2.8,
+            "total_trades": 56,
+            "hit_rate": 0.26785714285714285,
+            "mean_max_drawdown": 0.017539671355103287,
+            "profit_factor": 0.5882014609673867
+          }
+        ],
+        "oot": [
+          {
+            "seed": 42,
+            "mean_net_return": -0.018746459683678662,
+            "mean_trades": 16.5,
+            "total_trades": 33,
+            "hit_rate": 0.15151515151515152,
+            "mean_max_drawdown": 0.05847293896839517,
+            "profit_factor": 0.7503299314040978
+          },
+          {
+            "seed": 43,
+            "mean_net_return": -0.012883861805220165,
+            "mean_trades": 21.5,
+            "total_trades": 43,
+            "hit_rate": 0.20930232558139536,
+            "mean_max_drawdown": 0.07385619488144157,
+            "profit_factor": 0.884306874226691
+          },
+          {
+            "seed": 44,
+            "mean_net_return": -0.03106145644430608,
+            "mean_trades": 20.0,
+            "total_trades": 40,
+            "hit_rate": 0.15,
+            "mean_max_drawdown": 0.06602712802983551,
+            "profit_factor": 0.6945110080018522
+          }
+        ]
+      },
+      "structure_shuffled": {
+        "train": [
+          {
+            "seed": 42,
+            "mean_net_return": 0.001383082468254865,
+            "mean_trades": 5.1,
+            "total_trades": 102,
+            "hit_rate": 0.08823529411764706,
+            "mean_max_drawdown": 0.06225450273541526,
+            "profit_factor": 0.9930931795020307
+          },
+          {
+            "seed": 43,
+            "mean_net_return": -0.004096917194001609,
+            "mean_trades": 4.75,
+            "total_trades": 95,
+            "hit_rate": 0.12631578947368421,
+            "mean_max_drawdown": 0.05145599795497922,
+            "profit_factor": 0.8644317679900604
+          },
+          {
+            "seed": 44,
+            "mean_net_return": 0.017420857219122253,
+            "mean_trades": 4.35,
+            "total_trades": 87,
+            "hit_rate": 0.11494252873563218,
+            "mean_max_drawdown": 0.06716762100363738,
+            "profit_factor": 1.6417045430753046
+          }
+        ],
+        "val": [
+          {
+            "seed": 42,
+            "mean_net_return": -0.006969890927110212,
+            "mean_trades": 1.25,
+            "total_trades": 25,
+            "hit_rate": 0.16,
+            "mean_max_drawdown": 0.017697239148661743,
+            "profit_factor": 0.3382114155540991
+          },
+          {
+            "seed": 43,
+            "mean_net_return": 0.004648627384985488,
+            "mean_trades": 1.7,
+            "total_trades": 34,
+            "hit_rate": 0.11764705882352941,
+            "mean_max_drawdown": 0.021656821163285073,
+            "profit_factor": 1.4067007076822402
+          },
+          {
+            "seed": 44,
+            "mean_net_return": -0.008370817259237284,
+            "mean_trades": 1.6,
+            "total_trades": 32,
+            "hit_rate": 0.09375,
+            "mean_max_drawdown": 0.014997121342942765,
+            "profit_factor": 0.19395043783130375
+          }
+        ],
+        "test": [
+          {
+            "seed": 42,
+            "mean_net_return": -0.0057694680759466654,
+            "mean_trades": 1.45,
+            "total_trades": 29,
+            "hit_rate": 0.10344827586206896,
+            "mean_max_drawdown": 0.013452766914209175,
+            "profit_factor": 0.19356080671743753
+          },
+          {
+            "seed": 43,
+            "mean_net_return": -0.0029256812255982812,
+            "mean_trades": 1.1,
+            "total_trades": 22,
+            "hit_rate": 0.13636363636363635,
+            "mean_max_drawdown": 0.010953444763493848,
+            "profit_factor": 0.4520474605676679
+          },
+          {
+            "seed": 44,
+            "mean_net_return": -0.005837071861256887,
+            "mean_trades": 1.15,
+            "total_trades": 23,
+            "hit_rate": 0.08695652173913043,
+            "mean_max_drawdown": 0.01566540926721487,
+            "profit_factor": 0.28548848032186896
+          }
+        ],
+        "oot": [
+          {
+            "seed": 42,
+            "mean_net_return": -0.023435972248799286,
+            "mean_trades": 9.0,
+            "total_trades": 18,
+            "hit_rate": 0.16666666666666666,
+            "mean_max_drawdown": 0.07859517712605912,
+            "profit_factor": 0.5818694530892058
+          },
+          {
+            "seed": 43,
+            "mean_net_return": -0.007677026623895189,
+            "mean_trades": 6.5,
+            "total_trades": 13,
+            "hit_rate": 0.23076923076923078,
+            "mean_max_drawdown": 0.061836426297526725,
+            "profit_factor": 0.7729343855179557
+          },
+          {
+            "seed": 44,
+            "mean_net_return": -0.04968403538978028,
+            "mean_trades": 10.0,
+            "total_trades": 20,
+            "hit_rate": 0.05,
+            "mean_max_drawdown": 0.06414293504571739,
+            "profit_factor": 0.11719209551206447
+          }
+        ]
+      }
+    },
     "summary": {
       "ok": false,
+      "ok_all_splits": false,
+      "ok_evaluation_splits": true,
+      "evaluation_splits": [
+        "val",
+        "test",
+        "oot"
+      ],
+      "diagnostic_splits": [
+        "train"
+      ],
+      "criterion": "Systematischer Vorteil je Familie (htf/structure) nur, wenn sowohl shuffled ALS AUCH shifted die Buy-&-Hold-Baseline um die Toleranz (0,5 %) schlagen UND max(shuffled, shifted) >= clean; ok = kein Flag in einem Split. Bewertungssplits (val/test/oot) sind maßgeblich; train ist nur Diagnose.",
+      "delta_definition": "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)",
       "by_split": {
         "train": {
           "baseline_mean_net": -0.05829983474839292,
           "clean_mean_net": -0.00521266343166561,
           "tolerance": 0.005,
+          "delta_definition": "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)",
           "htf_shuffled_mean_net": 0.011754797836939848,
           "htf_shifted_mean_net": -0.027114440907908238,
+          "htf_shuffled_delta_vs_clean": 0.016967461268605457,
+          "htf_shifted_delta_vs_clean": -0.02190177747624263,
           "structure_shuffled_mean_net": 0.004902340831125169,
           "structure_shifted_mean_net": 0.0021776990262787786,
+          "structure_shuffled_delta_vs_clean": 0.010115004262790779,
+          "structure_shifted_delta_vs_clean": 0.007390362457944388,
           "htf_systematic_advantage": true,
           "structure_systematic_advantage": true,
           "ok": false
@@ -10315,10 +10579,15 @@
           "baseline_mean_net": 0.014793980629181979,
           "clean_mean_net": 0.009133233228360533,
           "tolerance": 0.005,
+          "delta_definition": "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)",
           "htf_shuffled_mean_net": 0.017602439594710292,
           "htf_shifted_mean_net": 0.001165069385166384,
+          "htf_shuffled_delta_vs_clean": 0.00846920636634976,
+          "htf_shifted_delta_vs_clean": -0.007968163843194149,
           "structure_shuffled_mean_net": -0.0035640269337873357,
           "structure_shifted_mean_net": -0.002983569922192597,
+          "structure_shuffled_delta_vs_clean": -0.012697260162147868,
+          "structure_shifted_delta_vs_clean": -0.01211680315055313,
           "htf_systematic_advantage": false,
           "structure_systematic_advantage": false,
           "ok": true
@@ -10327,10 +10596,15 @@
           "baseline_mean_net": 0.0317598835557026,
           "clean_mean_net": -0.004120212589973082,
           "tolerance": 0.005,
+          "delta_definition": "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)",
           "htf_shuffled_mean_net": 0.0011368110452279108,
           "htf_shifted_mean_net": -0.002634575020505603,
+          "htf_shuffled_delta_vs_clean": 0.005257023635200993,
+          "htf_shifted_delta_vs_clean": 0.0014856375694674794,
           "structure_shuffled_mean_net": -0.0048440737209339444,
           "structure_shifted_mean_net": 0.0002202811289140627,
+          "structure_shuffled_delta_vs_clean": -0.0007238611309608621,
+          "structure_shifted_delta_vs_clean": 0.004340493718887145,
           "htf_systematic_advantage": false,
           "structure_systematic_advantage": false,
           "ok": true
@@ -10339,10 +10613,15 @@
           "baseline_mean_net": -0.010027080921299614,
           "clean_mean_net": -0.05274635832062341,
           "tolerance": 0.005,
+          "delta_definition": "Kontroll-Mean-Net-Return minus Clean-Mean-Net-Return (gleicher Split)",
           "htf_shuffled_mean_net": -0.0208972593110683,
           "htf_shifted_mean_net": -0.057538194859516,
+          "htf_shuffled_delta_vs_clean": 0.03184909900955511,
+          "htf_shifted_delta_vs_clean": -0.004791836538892591,
           "structure_shuffled_mean_net": -0.02693234475415825,
           "structure_shifted_mean_net": -0.032311267366838425,
+          "structure_shuffled_delta_vs_clean": 0.02581401356646516,
+          "structure_shifted_delta_vs_clean": 0.020435090953784985,
           "htf_systematic_advantage": false,
           "structure_systematic_advantage": false,
           "ok": true
@@ -10351,11 +10630,13 @@
     }
   },
   "verdict": {
-    "verdict": "teilweise: die Punkt-Schätzung der Einstiegsbestätigung liegt über der Basisrate (95%-KI kann die Basis einschließen), aber es gibt keinen kausalen Netto-Vorteil über alle Splits/Baselines.",
-    "answer_hypothesis": "teilweise – Relevanz-Punktwert über Basis, aber kein durchgängiger Netto-Vorteil; als handelbare Regel nicht bestätigt.",
+    "verdict": "teilweise: die Punkt-Schätzung der Einstiegsbestätigung liegt über der Basisrate (95%-KI schließt die Basisrate ein), aber es gibt keinen kausalen Netto-Vorteil über alle Splits/Baselines.",
+    "answer_hypothesis": "teilweise – Relevanz-Punktwert über Basis (95%-KI schließt die Basisrate ein), aber kein durchgängiger Netto-Vorteil; als handelbare Regel nicht bestätigt.",
     "answer_profitability": "nein – kein kausaler Netto-Vorteil über Validation, Test und OOT.",
     "relevance_supported": true,
     "signal_relevance_lift": 1.1208490972290246,
+    "relevance_ci_note": "95%-KI schließt die Basisrate ein",
+    "ci_low_above_base": false,
     "main_positive_all_splits": false,
     "main_beats_buy_hold_all_splits": false,
     "main_beats_flat_all_splits": false,
@@ -10369,5 +10650,5 @@
     "bester Exit-Kandidat (val): exit_structure_opposite=False exit_htf_change=False max_hold=None atr_stop=2.0 val_net=+0.9133%",
     "Backtests abgeschlossen; Relevanz/Negativkontrolle laufen."
   ],
-  "duration_s": 7.426231384277344
+  "duration_s": 16.36511993408203
 }

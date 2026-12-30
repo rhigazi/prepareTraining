@@ -41,7 +41,7 @@ HH/HL dreht (Pullback-Ende); Short symmetrisch. Hauptfokus Multi-Timeframe
   (Val +0,913 %, 39 Trades).
 - **Relevanz (H=6, MTF):** n=447, Trefferquote 34,00 % (95%-KI 29,77–38,52 %)
   vs. Basis 30,34 %, Lift 1,121, PR-AUC 0,301; bull 29,47 %/Lift 0,976,
-  bear 37,92 %/Lift 1,245; 15Min Lift 1,082, 5Min 1,157. Same-Timeframe-
+  bear 37,92 %/Lift 1,245 (Lifts, nicht PR-AUC); 15Min Lift 1,082, 5Min 1,157. Same-Timeframe-
   Kontrolle 29,67 %/Lift 0,979; Struktur allein 34,20 %/Lift 1,128;
   SMA-Cross same TF 24,95 %/Lift 0,823; HTF-Trendwechsel 29,03 %/Lift 0,957.
   Das 95%-KI schließt die Basisrate ein.
@@ -49,9 +49,15 @@ HH/HL dreht (Pullback-Ende); Short symmetrisch. Hauptfokus Multi-Timeframe
   11,5 Trades); Same-Timeframe-Kontrolle +0,114 %/+0,332 %/−5,514 %;
   Buy & Hold +1,479 %/+3,176 %/−1,003 %; SMA same TF +2,636 %/−0,261 %/
   +1,415 %; SMA HTF −4,202 %/−1,264 %/−7,424 %; Struktur allein +2,596 %/
-  +0,636 %/−5,587 %; A48-Kombination +2,657 %/+0,196 %/−2,025 %; Flat 0.
-- **Negativkontrolle:** `ok=False` nur wegen `train` (Buy & Hold dort stark
-  negativ, geshuffelte Labels schlagen die Baseline); val/test/oot ok.
+  +0,636 %/−5,587 %; A48-Kombination +2,657 %/+0,196 %/−2,025 % (auf den 22
+  LTF-Serien ohne 1Hour neu berechnet, daher anders als A48 auf 33 Serien:
+  +1,871 %/−1,006 %/−5,267 %); Flat 0.
+- **Negativkontrolle:** Kriterium ja Familie (HTF/Struktur): Flag nur wenn
+  geshuffelt **und** verschoben Buy & Hold um 0,5 % schlagen **und**
+  `max(shuffled, shifted) >= clean`; Δ control−clean je Split sowie Per-Seed-
+  Details in `results.json`/Report. Gesamt-`ok=False` nur wegen `train`
+  (Buy & Hold dort −5,83 %; geshuffelte Labels schlagen die Baseline),
+  `val`/`test`/`oot` ok (`ok_evaluation_splits=True`), `train` nur Diagnose.
 - **Urteil:** Hypothese **teilweise/nicht bestätigt** – Relevanz-Punktwert
   leicht über Basis (statistisch nicht abgesichert), **kein kausaler
   Netto-Vorteil über Val/Test/OOT**, kein neues RHCharting-Paket.

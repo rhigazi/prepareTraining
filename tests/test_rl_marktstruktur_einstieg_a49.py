@@ -85,12 +85,15 @@ def test_t49_09_isolation_overwrite_guard_snapshot_und_bestand():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, (
             f"Bestand geaendert: {rel}")
     # config.json ist trotz globaler Ignore-Regel trackbar (nur Parameter).
+    # In einem git-archive-Export (kein .git) ist git check-ignore nicht
+    # anwendbar; Exit 0/1 werden geprueft, alle anderen Codes toleriert.
     import subprocess
     check = subprocess.run(
         ["git", "check-ignore", "-q",
          str(EXP_DIR / "config.json")], cwd=REPO,
         capture_output=True)
-    assert check.returncode == 1, "config.json darf nicht ignoriert sein"
+    if check.returncode in (0, 1):
+        assert check.returncode == 1, "config.json darf nicht ignoriert sein"
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +141,23 @@ def test_t49_10_urteil_report_exportregel_und_okf():
     assert weak["relevance_supported"] is False
     assert weak["export_package"] is False
     assert "nicht bestätigt" in weak["verdict"].lower()
+    # KI-Text im Urteil wird aus hit_rate_ci/base_rate abgeleitet.
+    rel_ci_cover = {"mtf_confirm": {
+        "lift": 1.2, "base_rate": 0.30,
+        "hit_rate_ci": {"low": 0.29, "high": 0.38}}}
+    j_cover = judge_hypothesis(rel_ci_cover, _bt(-0.01, {k: 0.01 for k in (
+        "same_tf_confirm", "sma_same_tf", "sma_htf", "structure_ltf",
+        "a48_combination")}), neg_ok)
+    assert j_cover["ci_low_above_base"] is False
+    assert "schließt die Basisrate ein" in j_cover["verdict"]
+    rel_ci_above = {"mtf_confirm": {
+        "lift": 1.2, "base_rate": 0.25,
+        "hit_rate_ci": {"low": 0.30, "high": 0.40}}}
+    j_above = judge_hypothesis(rel_ci_above, _bt(-0.01, {k: 0.01 for k in (
+        "same_tf_confirm", "sma_same_tf", "sma_htf", "structure_ltf",
+        "a48_combination")}), neg_ok)
+    assert j_above["ci_low_above_base"] is True
+    assert "liegt über der Basisrate" in j_above["verdict"]
 
     results_path = EXP_DIR / "results" / "run001" / "results.json"
     assert results_path.is_file()

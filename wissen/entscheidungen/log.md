@@ -8,7 +8,7 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Begründung:** Export-Kriterium verlangt positiven kausalen Netto-Vorteil über Val/Test/OOT, bessere Werte als alle Baselines (insbesondere Buy & Hold) und bestandene Negativkontrolle – nicht erfüllt. Eine statistisch nicht abgesicherte Relevanz-Punkt-Schätzung allein rechtfertigt kein Modellpaket.
 
-**Auswirkung:** Neue isolierte Mappe `einstieg006`, F38, Aufgabe/Features/Log/Index aktualisiert; A45–A48 und RHCharting-Bestand byte-identisch; 10 fokussierte A49-Tests grün; Abnahme durch Projektleitung offen.
+**Auswirkung:** Neue isolierte Mappe `einstieg006`, F38, Aufgabe/Features/Log/Index aktualisiert; A45–A48 und RHCharting-Bestand byte-identisch; 10 fokussierte A49-Tests grün; Abnahme durch Projektleitung offen. **Nacharbeit Review (PASS mit Hinweisen):** Negativkontroll-Kriterium explizit dokumentiert, Δ control−clean je Split und Per-Seed-Details in `results.json`/Report, `ok_all_splits=False` vs. `ok_evaluation_splits=True` (train nur Diagnose, val/test/oot maßgeblich), Urteils-KI-Text aus `hit_rate_ci`/`base_rate` abgeleitet, A48-Kombinations-Baseline als Neuberechnung auf 22 LTF-Serien (ohne 1Hour) gekennzeichnet, PR-AUC-Klammer als Lift ausgewiesen, Relevanz-Schnitt auf `eval_mask` konsistent und Leerer-Pool-Schema ergänzt; Ergebnis/Urteil unverändert negativ.
 
 ## 2026-12-30: A48 Methoden-Korrektur umgesetzt — SMA5/SMA10-Segmente + SMA38/80, kein neues Paket
 

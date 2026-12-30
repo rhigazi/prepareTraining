@@ -41,7 +41,7 @@ EQ_REL_TOL = 1e-12
 
 
 class MarktstrukturConfigError(ValueError):
-    """Ungueltige Parameter im A48-Experiment."""
+    """Ungueltige Parameter im A49-Experiment."""
 
 
 # ---------------------------------------------------------------------------
@@ -641,8 +641,8 @@ def evaluate_relevance(signals: Sequence[int] | np.ndarray,
         bear_hit[i] = _future_hit(tp, i, -1, h)
     eval_mask = ev & valid_future
     sig_mask = sig != 0
-    bull_mask = (sig == 1) & valid_future
-    bear_mask = (sig == -1) & valid_future
+    bull_mask = (sig == 1) & eval_mask
+    bear_mask = (sig == -1) & eval_mask
     n_bars = int(np.sum(eval_mask))
     n_signals = int(np.sum(bull_mask | bear_mask))
     n_bull = int(np.sum(bull_mask))
@@ -662,8 +662,8 @@ def evaluate_relevance(signals: Sequence[int] | np.ndarray,
         base_rate = 0.0
     hit_rate = hits / n_signals if n_signals else 0.0
     lift = hit_rate / base_rate if base_rate > 0 else None
-    score_bull = np.where(sig == 1, score, 0.0)
-    score_bear = np.where(sig == -1, score, 0.0)
+    score_bull = np.where((sig == 1) & eval_mask, score, 0.0)
+    score_bear = np.where((sig == -1) & eval_mask, score, 0.0)
     y_bull = eval_mask & bull_hit
     y_bear = eval_mask & bear_hit
     pr_bull = average_precision_binary(y_bull, score_bull)
@@ -914,7 +914,8 @@ def aggregate_backtests(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
             "n_series": 0, "mean_net_return": 0.0, "median_net_return": 0.0,
             "mean_trades": 0.0, "total_trades": 0, "mean_position_changes": 0.0,
             "total_position_changes": 0, "mean_max_drawdown": 0.0,
-            "hit_rate": 0.0, "mean_profit_factor": None,
+            "hit_rate": 0.0, "profit_factor": None,
+            "mean_profit_factor": None,
         }
     nets = [float(r.get("net_return", 0.0)) for r in rows]
     trades = [int(r.get("trades", 0)) for r in rows]
