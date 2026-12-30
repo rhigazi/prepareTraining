@@ -37,6 +37,7 @@ from marktstruktur import (
     SLIPPAGE_BPS,
     aggregate_backtests,
     aggregate_relevance,
+    atr_wilder,
     classify_structure,
     combined_direction,
     concordance_metrics,
@@ -184,6 +185,7 @@ class SeriesData:
     close: np.ndarray
     sma: Dict[str, Any]
     segments: Dict[str, Any]
+    atr: np.ndarray
     structures: Dict[bool, Dict[str, Any]] = field(default_factory=dict)
 
     @property
@@ -240,9 +242,11 @@ def build_series(frames: Mapping[Tuple[str, str], RawFrame],
                           sma5=sma5, sma10=sma10, sma38=sma38, sma80=sma80)
         segs = detect_segments(f.close, f.high, f.low,
                                sma5=sma5, sma10=sma10, sma38=sma38, sma80=sma80, ctx=ctx)
+        atr = atr_wilder(f.high, f.low, f.close, DEFAULT_ATR_PERIOD)
         out[key] = SeriesData(
             ticker=f.ticker, timeframe=f.timeframe, t_ns=f.t_ns,
-            high=f.high, low=f.low, close=f.close, sma=ctx, segments=segs)
+            high=f.high, low=f.low, close=f.close, sma=ctx, segments=segs,
+            atr=atr)
     return out
 
 
@@ -293,9 +297,11 @@ def evaluate_pool(pool: Sequence[Tuple[SeriesData, int, int]],
     rows = []
     for s, start, end in pool:
         tgt = np.asarray(targets[s.key], dtype=int)[start:end]
+        # ATR einmal je Gesamtserie berechnet und je Split geslict durchreichen
+        # (kein Warmup-Sprung an der Split-Grenze).
         res = run_backtest(
             s.high[start:end], s.low[start:end], s.close[start:end], tgt,
-            config=config, include_trades=False)
+            atr=s.atr[start:end], config=config, include_trades=False)
         rows.append(res)
     return aggregate_backtests(rows)
 
@@ -413,6 +419,8 @@ def compute_relevance(series_map: Mapping[Tuple[str, str], SeriesData],
             by_ticker[ticker][m].append(d[m])
     return {
         "horizon": int(horizon), "label_rule": rule,
+        "pr_auc_score": "binary |signal| (0/1); Ties gruppiert",
+        "pr_auc_weighting": "arithmetic mean over series weighted by n_bars_evaluated",
         "overall": overall,
         "by_timeframe": {tf: {m: aggregate_relevance(v) for m, v in d.items()}
                          for tf, d in sorted(by_tf.items())},
@@ -434,9 +442,9 @@ def aggregate_concordance(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
         "concordance_rate": float(n_agree / n_both) if n_both else 0.0,
         "disagreement_rate": float(n_disagree / n_both) if n_both else 0.0,
     }
-    for field in ("structure_leads_sma", "sma_leads_structure"):
+    for field in ("structure_to_next_sma", "sma_to_next_structure"):
         blocks = [r.get(field) for r in rows if isinstance(r.get(field), dict)]
-        if field == "structure_leads_sma" and blocks:
+        if field == "structure_to_next_sma" and blocks:
             for direction in ("up", "down"):
                 ns = [int(b[direction]["n"]) for b in blocks
                       if direction in b and b[direction].get("n")]
@@ -447,7 +455,7 @@ def aggregate_concordance(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
                     "mean_weighted": (float(sum(n * m for n, m in zip(ns, means)) / sum(ns))
                                       if sum(ns) else None),
                 }
-        elif field == "sma_leads_structure" and blocks:
+        elif field == "sma_to_next_structure" and blocks:
             ns = [int(b["n"]) for b in blocks if b.get("n")]
             means = [float(b["mean"]) for b in blocks if b.get("n")]
             out[field] = {
@@ -599,12 +607,12 @@ def judge_hypothesis(relevance_overall: Mapping[str, Any],
         answer_method = "nein/teilweise – Konkordanz oder Relevanzlift nicht ausreichend bestätigt."
         answer_profit = "ja – kausaler Netto-Vorteil über alle Splits nach Kosten."
     elif concordance_supported and not rel_supported and not causal_advantage:
-        verdict = ("teilweise/nicht bestätigt: Struktur und SMA sind mehrheitlich konkordant "
-                   "(Struktur als Frühindikator), aber die Kombination trifft Richtungswechsel "
-                   "nicht besser als die Basisrate (Lift < 1) und liefert keinen kausalen "
-                   "Netto-Vorteil über alle Splits.")
-        answer_method = ("teilweise – mehrheitlich konkordant und Struktur führt SMA38/80, "
-                         "aber Relevanzlift der Kombination < 1; als Methode nicht durchgängig bestätigt.")
+        verdict = ("teilweise/nicht bestätigt: Struktur und SMA sind mehrheitlich konkordant, "
+                   "aber die Kombination trifft Richtungswechsel nicht besser als die "
+                   "Basisrate (Lift < 1) und liefert keinen kausalen Netto-Vorteil über "
+                   "alle Splits.")
+        answer_method = ("teilweise – mehrheitlich konkordant, aber Relevanzlift der "
+                         "Kombination < 1; als Methode nicht durchgängig bestätigt.")
         answer_profit = "nein – kein kausaler Netto-Vorteil über Validation, Test und OOT."
     else:
         verdict = ("widerlegt/nicht bestätigt: weder positive Konkordanz/Relevanz "
@@ -633,24 +641,35 @@ def judge_hypothesis(relevance_overall: Mapping[str, Any],
 # ---------------------------------------------------------------------------
 # Report/Lauf
 # ---------------------------------------------------------------------------
+def _fmt_pf(value: Any) -> str:
+    if value is None:
+        return "–"
+    return f"{float(value):.2f}"
+
+
 def _comparison_csv(result: Mapping[str, Any]) -> str:
-    lines = ["method,split,mean_net_return,median_net_return,mean_trades,total_trades,mean_max_drawdown,hit_rate"]
+    lines = ["method,split,mean_net_return,median_net_return,mean_trades,total_trades,"
+             "mean_max_drawdown,hit_rate,mean_profit_factor"]
     for method, splits in result["backtests"].items():
         for split in SPLIT_NAMES:
             m = splits[split]
+            pf = m.get("mean_profit_factor")
+            pf_txt = "" if pf is None else f"{float(pf):.6f}"
             lines.append(
                 f"{method},{split},{m.get('mean_net_return',0.0):.8f},"
                 f"{m.get('median_net_return',0.0):.8f},{m.get('mean_trades',0.0):.4f},"
                 f"{m.get('total_trades',0.0):.4f},{m.get('mean_max_drawdown',0.0):.8f},"
-                f"{m.get('hit_rate',0.0):.6f}")
+                f"{m.get('hit_rate',0.0):.6f},{pf_txt}")
     for key, splits in result["negative_control"]["controls"].items():
         for split in SPLIT_NAMES:
             m = splits[split]
+            pf = m.get("mean_profit_factor")
+            pf_txt = "" if pf is None else f"{float(pf):.6f}"
             lines.append(
                 f"{key},{split},{m.get('mean_net_return',0.0):.8f},"
                 f"{m.get('median_net_return',0.0):.8f},{m.get('mean_trades',0.0):.4f},"
                 f"{m.get('total_trades',0.0):.4f},{m.get('mean_max_drawdown',0.0):.8f},"
-                f"{m.get('hit_rate',0.0):.6f}")
+                f"{m.get('hit_rate',0.0):.6f},{pf_txt}")
     return "\n".join(lines) + "\n"
 
 
@@ -702,25 +721,30 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "allein, Buy & Hold und Flat, Negativkontrolle bestanden; bestehende "
         "RHCharting-Pakete unverändert, kein neues Paket ohne bestätigten Vorteil).",
         "",
-        "## Methodenvergleich: Konkordanz & Lead/Lag (kausal)",
+        "## Methodenvergleich: Konkordanz & Abstände (kausal)",
         "",
         f"- Gültige Bars gesamt: {conc['n_valid']}, beidseitig gerichtet: {conc['n_both_directional']}",
         f"- Übereinstimmung: {conc['n_agree']} ({conc['concordance_rate']:.2%}), "
         f"Widerspruch: {conc['n_disagree']} ({conc['disagreement_rate']:.2%})",
     ]
-    leads = conc.get("structure_leads_sma", {})
+    nxt = conc.get("structure_to_next_sma", {})
     for direction in ("up", "down"):
-        d = leads.get(direction, {})
-        mean_lead = d.get("mean_weighted")
-        mean_txt = f"{mean_lead:.2f}" if mean_lead is not None else "–"
+        d = nxt.get(direction, {})
+        mean_val = d.get("mean_weighted")
+        mean_txt = f"{mean_val:.2f}" if mean_val is not None else "–"
         lines.append(
-            f"- Lead Struktur vor SMA38/80 ({direction}): n={d.get('n',0)}, "
-            f"Mittel {mean_txt} Bars (positiv = Struktur früher)")
-    sma_lead = conc.get("sma_leads_structure", {})
-    sma_mean = sma_lead.get("mean_weighted")
+            f"- Bars bis zum nächsten gleichgerichteten SMA38/80-Cross "
+            f"(Struktur→SMA, {direction}): n={d.get('n',0)}, Mittel {mean_txt}")
+    sma_nxt = conc.get("sma_to_next_structure", {})
+    sma_mean = sma_nxt.get("mean_weighted")
     sma_mean_txt = f"{sma_mean:.2f}" if sma_mean is not None else "–"
     lines.append(
-        f"- Lead SMA38/80 vor Struktur: n={sma_lead.get('n',0)}, Mittel {sma_mean_txt} Bars")
+        f"- Bars bis zum nächsten gleichgerichteten Strukturereignis "
+        f"(SMA→Struktur): n={sma_nxt.get('n',0)}, Mittel {sma_mean_txt}")
+    lines.append(
+        "- Beide Abstandsmaße sind nicht vorzeichenbehaftet und asymmetrisch "
+        "(jeweils nächstes gleichgerichtetes Gegenereignis ab t, Wert >= 0); "
+        "daraus ist keine Vorlauf-/Nachlauf- oder Frühindikator-Aussage ableitbar.")
     lines += [
         "",
         "### Konkordanz je Timeframe",
@@ -751,6 +775,22 @@ def _render_report(result: Mapping[str, Any]) -> str:
         lines.append(
             f"| {method} | {r['n_signals']} | {r['hit_rate']:.2%} ({ci_txt}) | "
             f"{r['base_rate']:.2%} | {_fmt_lift(r.get('lift'))} | {r['pr_auc']:.3f} |")
+    lines += [
+        "",
+        "### Relevanz Aufwärts/Abwärts (kausal)",
+        "",
+        "| Methode | n bull | Treffer bull | Basis bull | Lift bull | PR-AUC bull | "
+        "n bear | Treffer bear | Basis bear | Lift bear | PR-AUC bear |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for method in sorted(rel):
+        r = rel[method]
+        lines.append(
+            f"| {method} | {r.get('n_bull',0)} | {r.get('bull_hit_rate',0.0):.2%} | "
+            f"{r.get('bull_base_rate',0.0):.2%} | {_fmt_lift(r.get('bull_lift'))} | "
+            f"{r.get('pr_auc_bull',0.0):.3f} | {r.get('n_bear',0)} | "
+            f"{r.get('bear_hit_rate',0.0):.2%} | {r.get('bear_base_rate',0.0):.2%} | "
+            f"{_fmt_lift(r.get('bear_lift'))} | {r.get('pr_auc_bear',0.0):.3f} |")
     lines += [
         "",
         "### Relevanz je Timeframe (Kombination)",
@@ -787,8 +827,8 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "",
         "## Backtest netto nach Kosten (5+1 bps pro Positionswechsel)",
         "",
-        "| Methode | Split | Ø Rendite | Median | Ø Trades | Max DD | Trefferquote |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "| Methode | Split | Ø Rendite | Median | Ø Trades | Max DD | Trefferquote | Profit-Faktor |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for method in sorted(bt):
         for split in ("val", "test", "oot"):
@@ -796,8 +836,12 @@ def _render_report(result: Mapping[str, Any]) -> str:
             lines.append(
                 f"| {method} | {split} | {_fmt_pct(m.get('mean_net_return'))} | "
                 f"{_fmt_pct(m.get('median_net_return'))} | {m.get('mean_trades',0.0):.1f} | "
-                f"{m.get('mean_max_drawdown',0.0):.2%} | {m.get('hit_rate',0.0):.2%} |")
+                f"{m.get('mean_max_drawdown',0.0):.2%} | {m.get('hit_rate',0.0):.2%} | "
+                f"{_fmt_pf(m.get('mean_profit_factor'))} |")
     lines += [
+        "",
+        "- Profit-Faktor = Mittel über Serien-PFs (nur Serien mit Trades); "
+        "`comparison.csv` enthält dieselbe Spalte `mean_profit_factor`.",
         "",
         "## Negativkontrolle",
         "",
@@ -805,7 +849,7 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "|---|---|---:|---:|",
     ]
     for key, splits in sorted(neg["controls"].items()):
-        for split in ("val", "test", "oot"):
+        for split in SPLIT_NAMES:
             m = splits[split]
             lines.append(
                 f"| {key} | {split} | {_fmt_pct(m.get('mean_net_return'))} | "
@@ -814,7 +858,10 @@ def _render_report(result: Mapping[str, Any]) -> str:
     causal_struct_lift = _fmt_lift(rel.get("structure", {}).get("lift"))
     lines += [
         "",
-        f"- Negativkontrolle ok (kein systematischer Vorteil): `{neg['summary']['ok']}`",
+        f"- Negativkontrolle ok (kein systematischer Vorteil): `{neg['summary']['ok']}` "
+        "– `ok` prüft alle vier Splits (train/val/test/oot); systematischer Vorteil "
+        "nur, wenn geshuffelt UND verschoben die Buy-&-Hold-Baseline um die Toleranz "
+        "(0,5 %) schlagen und mindestens eine Kontrolle die saubere Variante erreicht.",
         "",
         "## Grenzen & Einordnung",
         "",
@@ -824,9 +871,16 @@ def _render_report(result: Mapping[str, Any]) -> str:
         "nicht handelbar.",
         "- EQ-Vergleich benachbarter Highs/Lows nutzt relative Toleranz 1e-12; bei "
         "EQ/Mischung bleibt die vorherige Strukturrichtung erhalten (Hysterese).",
-        "- Lead/Lag paart jedes Ereignis mit dem nächsten gleichgerichteten "
-        "Gegenereignis innerhalb von max. 50 Bars; nicht paarige Ereignisse gehen "
-        "nicht ein (Limitation der Metrik).",
+        "- Die Abstandsmaße Struktur→SMA und SMA→Struktur sind nicht vorzeichenbehaftet "
+        "und asymmetrisch (nächstes gleichgerichtetes Gegenereignis ab t innerhalb "
+        "max. 50 Bars, Wert >= 0); sie belegen keinen Vorlauf und rechtfertigen keine "
+        "Frühindikator-Aussage.",
+        "- PR-AUC nutzt einen binären Score `|signal|` (0/1), keine kontinuierliche "
+        "Signalstärke; die Aussagekraft ist damit begrenzt (im Wesentlichen "
+        "Precision/Recall der Ereignismenge, Ties gruppiert). Aggregierte PR-AUC ist "
+        "nach `n_bars_evaluated` gewichtet (dokumentiert in `aggregate_relevance`).",
+        "- ATR wird einmal je Gesamtserie berechnet und je Split geslict an den "
+        "Backtest durchgereicht (kein Warmup-Sprung an der Split-Grenze).",
         "- ATR-Stop wird exakt zum Stop-Preis gefüllt (keine Gaps/Slippage darüber "
         "hinaus; die 5+1 bps pro Positionswechsel werden zusätzlich berechnet).",
         "- 33 CSVs (11 Ticker × 5Min/15Min/1Hour); die Tests sind keine Anlageberatung, "

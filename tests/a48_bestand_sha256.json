@@ -76,5 +76,19 @@
   "rhcharting_package/rsi_divergence_opt_v2/runtime/lib/__init__.py": "ddc17981229a430f064a5f40588afdcd70b7dafa6bc6b9a63650f85975fe37ca",
   "rhcharting_package/rsi_divergence_opt_v2/runtime/lib/features.py": "21fcf8ff7facd6de2b97fe2bf57140ab332a82bb17c6a18067dbc736c1daa394",
   "rhcharting_package/rsi_divergence_opt_v2/runtime/lib/model.py": "5be7d9ed84172081c7b68036d682fedfab1229d845694d526fc4bd04d38427a4",
-  "rhcharting_package/rsi_divergence_opt_v2/runtime/requirements.txt": "a683a2f388c88353cee8d2ae17fc46277aceeb1dc154e1fc8f460ad8506b5458"
+  "rhcharting_package/rsi_divergence_opt_v2/runtime/requirements.txt": "a683a2f388c88353cee8d2ae17fc46277aceeb1dc154e1fc8f460ad8506b5458",
+  "rhcharting_package/turning_point_baseline_opt/README.md": "b60de337e0f247cc1fe3f5beca0d9891c2434bf4be0b60875ebdc07431d5ddd4",
+  "rhcharting_package/turning_point_baseline_opt/artifacts/feature_scaler.joblib": "f6cce06078601740dcdf525e2571fdfb54839dca5a1c432729802a64e92f1e1a",
+  "rhcharting_package/turning_point_baseline_opt/artifacts/model_config.json": "ab0dd849e3ddbc3065e183d1c1ecc91661fc0cd795694ea468a0b8be091a6fbd",
+  "rhcharting_package/turning_point_baseline_opt/artifacts/model_weights.npz": "20648af270ad1a73217d3b8435a1b9eb5a4d9291738f3dbf098e364b634ac734",
+  "rhcharting_package/turning_point_baseline_opt/artifacts/turning_point_mlp.pt": "bbbe422b5db949f027f60c85dccfcdd610105f9fa349c114ce5e33b28e5aaa16",
+  "rhcharting_package/turning_point_baseline_opt/model.json": "8d8f227ec7dff280a12072c0a95050900fc81a65dd02d20fe6a97e92e61e68b0",
+  "rhcharting_package/turning_point_baseline_opt/reference/smoke_expected.json": "5a827a52cc0482759ffb6cc3251cb2443d32a47830439b61c6e25867205c2486",
+  "rhcharting_package/turning_point_baseline_opt/reference/smoke_request.json": "1edcd9ed44432cb857a039a2b88745cd35c663a79d14d4349cfabb5a8c6193e9",
+  "rhcharting_package/turning_point_baseline_opt/runtime/adapter.py": "78f8f7e66579ba22bbb66b63e399ec8571e89582b73567588fabbea1abf4c754",
+  "rhcharting_package/turning_point_baseline_opt/runtime/lib/__init__.py": "ea2b9e5f4e6b97178c8b63a32c1a1cf3c2d13bec49f666a51c8d0c6529f4e635",
+  "rhcharting_package/turning_point_baseline_opt/runtime/lib/features.py": "8d392b064f92ba0018d5c0b3aca38695a671e7c5690a977f53ad750583a91788",
+  "rhcharting_package/turning_point_baseline_opt/runtime/lib/model.py": "43ae37eb656d1c6a196b7ab009a78372d007665d887f4451525d1f713cb0b9be",
+  "rhcharting_package/turning_point_baseline_opt/runtime/lib/postproc.py": "581bdf53facd84d18f9904693791875e295b45e05d62f2a0640ab67ff8d9a299",
+  "rhcharting_package/turning_point_baseline_opt/runtime/requirements.txt": "400adbce1ce91934f3992c91ef588b7fe74b88d1b56542c5a0b80e73c70123b3"
 }

@@ -7,10 +7,10 @@
     44
   ],
   "files": {
-    "README.md": "64aa976b965e622bdd4c92216f0f2ba22949ebfb939b4af0ac8b5f7fd5799e2b",
-    "a48_experiment.py": "e7d556c661eff3239f48ccf2188257980c80d5447565dd9f8704e7cf535e82c5",
+    "README.md": "ad23e09cf1313e07976e465288e30707975e251f9b131e8cab57e547b360a2fd",
+    "a48_experiment.py": "6366f1467177b9cbc640841e6f86e1166803819fcce0151eea2c2ec1df51ebca",
     "config.json": "f599ecc15e589e172ee793b13f43981babd894f1f1ff2df4772b308fccd8670e",
-    "marktstruktur.py": "679675ee5bb5cc2fdb49c73c8208f2751d8942fe87e2221b59515e050bb020ff",
+    "marktstruktur.py": "f85dcc729efcb36e959123e45adf18c7e094e0e0702fcda5c933742a8301e5a4",
     "run_a48.py": "b4a5eddc020e9625845d20466491b5d85a53e5a8c83b1aa7b797985efa317ee2"
   },
   "note": "Code-/Konfig-Snapshot (sha256) fuer Isolation und Reproduzierbarkeit."

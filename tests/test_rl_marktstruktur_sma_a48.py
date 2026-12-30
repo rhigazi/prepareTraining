@@ -127,6 +127,12 @@ def test_t48_10_urteil_report_und_exportregel():
         assert result["verdict"]["verdict"] in report
         assert "bewährt" in report and "gewinnbringend" in report
         assert "Reproduktion" in report and "SMA5/SMA10" in report
+        assert "Profit-Faktor" in report and "mean_profit_factor" in report
+        assert "Relevanz Aufwärts/Abwärts" in report
+        assert "| train |" in report  # Negativkontrolle alle vier Splits
+        assert "nicht vorzeichenbehaftet" in report
+        assert "binären Score" in report
+        assert "Frühindikator-Aussage" in report
         new_pkg = REPO / "rhcharting_package" / "marktstruktur_sma_opt"
         if result["verdict"]["export_package"]:
             assert new_pkg.is_dir()

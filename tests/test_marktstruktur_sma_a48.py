@@ -51,8 +51,9 @@ def _seg_fixture():
 def test_t48_01_sma5_sma10_segmente_extrema_und_bestaetigung():
     high, low, close = _seg_fixture()
     ctx = sma_context(close, high, low, 2, 4, 6, 8)
-    assert list(np.where(ctx["cross_segment"] != 0)[0]) == [4, 9, 13, 18]
-    assert ctx["cross_segment"][4] == 1 and ctx["cross_segment"][9] == -1
+    # Initialer Zustand +1 ab Bar 4 ist kein Cross (0 -> +1 nicht zaehlen).
+    assert list(np.where(ctx["cross_segment"] != 0)[0]) == [9, 13, 18]
+    assert ctx["cross_segment"][9] == -1 and ctx["cross_segment"][13] == 1
     segs = detect_segments(close, high, low, 2, 4, 6, 8, ctx=ctx)
     finished = segs["segments"]
     assert len(finished) == 3
@@ -88,6 +89,30 @@ def test_t48_01_sma5_sma10_segmente_extrema_und_bestaetigung():
     l3[18:] = 49.0
     segs3 = detect_segments(c3, h3, l3, 2, 4, 6, 8)
     assert segs3["confirmed_extremes"][:2] == segs["confirmed_extremes"][:2]
+    # Grenzfall: initiale SMA-Gleichheit (0) ist kein Cross (kein Pseudo-Cross
+    # 0 -> +1); Segment beginnt trotzdem beim ersten gueltigen +1-Zustand.
+    c_eq = np.array([10, 10, 10, 10, 11, 12, 13, 14], dtype=float)
+    ctx_eq = sma_context(c_eq, c_eq + 1, c_eq - 1, 2, 4, 6, 8)
+    assert ctx_eq["segment_state"][3] == 0
+    assert ctx_eq["segment_state"][4] == 1 and ctx_eq["cross_segment"][4] == 0
+    assert not ctx_eq["cross_segment"].any()
+    # Grenzfall: SMA-Gleichheit im laufenden Aufwaertstrend -> kein Cross,
+    # Zustand bleibt bis zum echten Cross erhalten.
+    c_mid = np.array([10, 10, 10, 10, 12, 14, 15, 15, 14, 12, 10], dtype=float)
+    ctx_mid = sma_context(c_mid, c_mid + 1, c_mid - 1, 2, 4, 6, 8)
+    assert ctx_mid["sma5"][8] == ctx_mid["sma10"][8]
+    assert ctx_mid["segment_state"][8] == 1 and ctx_mid["cross_segment"][8] == 0
+    assert ctx_mid["segment_state"][9] == -1 and ctx_mid["cross_segment"][9] == -1
+    # Grenzfall: Segmentlaenge 1 (Cross bei t, naechster Cross bei t+1) wird
+    # korrekt als Ein-Bar-Segment erkannt und am Folge-Cross bestaetigt.
+    c_one = np.array([10, 10, 10, 10, 23, 5, 6, 24, 23, 10, 7, 11], dtype=float)
+    segs_one = detect_segments(c_one, c_one + 1, c_one - 1, 2, 4, 6, 8)
+    seg_one = [s for s in segs_one["segments"] if s["start_idx"] == 6]
+    assert len(seg_one) == 1
+    assert seg_one[0]["end_idx"] == 6 and seg_one[0]["confirm_idx"] == 7
+    assert seg_one[0]["kind"] == "low"
+    assert seg_one[0]["extreme_idx"] == 6
+    assert seg_one[0]["extreme_price"] == pytest.approx(5.0)
     # Parameter-Validierung der vier Perioden (strict aufsteigend).
     assert validate_sma_periods(5, 10, 38, 80) == (5, 10, 38, 80)
     for bad in ((10, 5, 38, 80), (5, 10, 80, 38), (5, 10, 38, 38),
@@ -223,8 +248,19 @@ def test_t48_04_konkordanz_widerspruch_lead_lag_exakt():
     assert cm["disagreement_rate"] == pytest.approx(1 / 6)
     assert cm["joint_counts"] == {"up_up": 2, "up_down": 1,
                                   "down_up": 0, "down_down": 3}
-    assert cm["structure_leads_sma"]["up"]["mean"] == pytest.approx(2.0)
-    assert cm["structure_leads_sma"]["down"]["mean"] == pytest.approx(1.0)
+    assert cm["structure_to_next_sma"]["up"]["mean"] == pytest.approx(2.0)
+    assert cm["structure_to_next_sma"]["down"]["mean"] == pytest.approx(1.0)
+    # Gegenrichtung: SMA-Cross -> naechstes gleichgerichtetes Strukturereignis
+    # (nicht vorzeichenbehaftet). Mit fruehen Crosses t=0 (+1) und t=2 (-1):
+    # up -> Struktur up t=1 = 1 Bar; down -> Struktur down t=4 = 2 Bars.
+    cross2 = np.zeros(8, dtype=int)
+    cross2[0] = 1
+    cross2[2] = -1
+    cm2 = concordance_metrics(struct, sma, structure_switch_up=up,
+                              structure_switch_down=down, sma_cross=cross2)
+    assert cm2["sma_to_next_structure"]["n"] == 2
+    assert cm2["sma_to_next_structure"]["mean"] == pytest.approx(1.5)
+    assert cm2["sma_to_next_structure"]["mean"] >= 0.0
     assert list(combined_direction(struct, sma)) == [0, 1, 1, 0, -1, -1, 0, -1]
 
 
@@ -270,6 +306,15 @@ def test_t48_05_relevanzstatistik_exakt():
     assert agg["hit_rate"] == pytest.approx(0.5)
     assert agg["lift"] == pytest.approx(2.0)
     assert agg["pr_auc"] == pytest.approx(0.3958333333333333)
+    # Aufwaerts/Abwaerts getrennt im Aggregat.
+    assert agg["bull_hit_rate"] == pytest.approx(0.5)
+    assert agg["bear_hit_rate"] == pytest.approx(0.5)
+    assert agg["bull_base_rate"] == pytest.approx(0.0)
+    assert agg["bear_base_rate"] == pytest.approx(0.5)
+    assert agg["bull_lift"] is None
+    assert agg["bear_lift"] == pytest.approx(1.0)
+    assert agg["pr_auc_bull"] == pytest.approx(0.41666666666666663)
+    assert agg["pr_auc_bear"] == pytest.approx(0.375)
     # Basis-Rohzaehler: 1/3 darf nicht auf 0 gerundet werden.
     r_round = dict(r)
     r_round.update({"n_bars_base": 3, "base_bull_hits": 1, "base_bear_hits": 0,
@@ -392,16 +437,21 @@ def test_t48_07_kausalitaet_leaktest_und_split_guard():
         check_selection_split("oot")
     check_selection_split("val")
     check_selection_split("train")
-    from a48_experiment import SeriesData, select_candidate_on_validation
+    from a48_experiment import (
+        SeriesData,
+        evaluate_pool,
+        select_candidate_on_validation,
+    )
     m = 180
     idx2 = np.arange(m)
     c_small = 100 + 3 * np.sin(idx2 / 8.0) + 1.5 * np.sin(idx2 / 3.0)
     h_small, l_small = c_small + 0.5, c_small - 0.5
     ctx_s = sma_context(c_small, h_small, l_small)
     seg_s = detect_segments(c_small, h_small, l_small, ctx=ctx_s)
+    atr_s = ms.atr_wilder(h_small, l_small, c_small, 14)
     sdata = SeriesData(
         ticker="TEST", timeframe="5Min", t_ns=idx2, high=h_small,
-        low=l_small, close=c_small, sma=ctx_s, segments=seg_s)
+        low=l_small, close=c_small, sma=ctx_s, segments=seg_s, atr=atr_s)
     series_small = {("TEST", "5Min"): sdata}
     pools_val_only = {"val": [(sdata, 0, m)]}
     sel_small, logs_small = select_candidate_on_validation(
@@ -409,6 +459,23 @@ def test_t48_07_kausalitaet_leaktest_und_split_guard():
         exit_grid=({"max_hold_bars": None, "atr_stop_mult": 0.0},))
     assert sel_small["selection_split"] == "val"
     assert logs_small and logs_small[0]["max_hold_bars"] is None
+    # ATR wird aus der Gesamtserie (s.atr) in den Split durchgereicht:
+    # sehr kleines ATR -> Stop greift mehrfach, waehrend neu berechnetes ATR
+    # (~0,2 aus high-low) nie treffen wuerde.
+    n_a = 10
+    c_a = np.full(n_a, 100.0)
+    h_a, l_a = c_a + 0.1, c_a - 0.1
+    ctx_a = sma_context(c_a, h_a, l_a, 2, 4, 6, 8)
+    seg_a = detect_segments(c_a, h_a, l_a, 2, 4, 6, 8, ctx=ctx_a)
+    s_atr = SeriesData(
+        ticker="ATR", timeframe="5Min", t_ns=np.arange(n_a), high=h_a,
+        low=l_a, close=c_a, sma=ctx_a, segments=seg_a,
+        atr=np.full(n_a, 0.01))
+    cfg_atr = BacktestConfig(cost_bps=0.0, slippage_bps=0.0,
+                             max_hold_bars=None, atr_stop_mult=2.0)
+    res_atr = evaluate_pool(
+        [(s_atr, 0, n_a)], {("ATR", "5Min"): np.ones(n_a, dtype=int)}, cfg_atr)
+    assert res_atr["total_trades"] > 1
 
 
 # ---------------------------------------------------------------------------

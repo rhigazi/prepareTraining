@@ -164,7 +164,9 @@ def sma_context(close: Sequence[float] | np.ndarray,
             s = -1
         else:
             s = last_seg if last_seg is not None else 0
-        if last_seg is not None and s != last_seg and s != 0:
+        # Echter Cross nur zwischen +1 und -1; ein Wechsel 0 -> +/-1
+        # (initiale SMA-Gleichheit) ist kein Cross.
+        if last_seg in (-1, 1) and s in (-1, 1) and s != last_seg:
             cross_seg[t] = 1 if s > last_seg else -1
         last_seg = s
         seg_state[t] = s
@@ -180,7 +182,7 @@ def sma_context(close: Sequence[float] | np.ndarray,
             tr = -1
         else:
             tr = last_trend if last_trend is not None else 0
-        if last_trend is not None and tr != last_trend and tr != 0:
+        if last_trend in (-1, 1) and tr in (-1, 1) and tr != last_trend:
             cross[t] = 1 if tr > last_trend else -1
         last_trend = tr
         trend[t] = tr
@@ -486,7 +488,9 @@ def concordance_metrics(structure_trend: Sequence[int] | np.ndarray,
                 raise MarktstrukturConfigError("sma_cross muss gleich lang sein")
             cr_bull = np.where(cr == 1)[0]
             cr_bear = np.where(cr == -1)[0]
-            out["structure_leads_sma"] = {
+            # Nicht vorzeichenbehaftet: Bars ab t bis zum naechsten
+            # gleichgerichteten Gegenereignis (>= 0), keine Lead/Lag-Aussage.
+            out["structure_to_next_sma"] = {
                 "up": _lead_lag_metrics(up_idx, np.ones(len(up_idx), dtype=int),
                                         cr_bull, np.ones(len(cr_bull), dtype=int),
                                         max_bars=max_bars),
@@ -501,7 +505,7 @@ def concordance_metrics(structure_trend: Sequence[int] | np.ndarray,
         if sma_cross is not None:
             cr = np.asarray(sma_cross, dtype=int)
             cr_idx = np.where(cr != 0)[0]
-            out["sma_leads_structure"] = _lead_lag_metrics(
+            out["sma_to_next_structure"] = _lead_lag_metrics(
                 cr_idx, cr[cr_idx], all_sw[order], all_dir[order],
                 max_bars=max_bars)
     return out
@@ -710,9 +714,18 @@ def aggregate_relevance(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
     base_rate = ((bull_base * n_bull + bear_base * n_bear) / (n_bull + n_bear)
                  if (n_bull + n_bear) else 0.0)
     lift = hit_rate / base_rate if base_rate > 0 else None
+    bull_hit_rate = float(bull_hits / n_bull) if n_bull else 0.0
+    bear_hit_rate = float(bear_hits / n_bear) if n_bear else 0.0
+    bull_lift = (bull_hit_rate / bull_base) if bull_base > 0 else None
+    bear_lift = (bear_hit_rate / bear_base) if bear_base > 0 else None
     weights = [max(int(r.get("n_bars_evaluated", 0)), 1) for r in rows]
+    total_w = max(sum(weights), 1)
     weighted_pr = (sum(float(r.get("pr_auc", 0.0)) * w for r, w in zip(rows, weights))
-                   / max(sum(weights), 1))
+                   / total_w)
+    weighted_pr_bull = (sum(float(r.get("pr_auc_bull", 0.0)) * w
+                            for r, w in zip(rows, weights)) / total_w)
+    weighted_pr_bear = (sum(float(r.get("pr_auc_bear", 0.0)) * w
+                            for r, w in zip(rows, weights)) / total_w)
     return {
         "n_series": len(rows),
         "n_bars_evaluated": sum(int(r.get("n_bars_evaluated", 0)) for r in rows),
@@ -721,13 +734,17 @@ def aggregate_relevance(items: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
         "hits": hits,
         "hit_rate": float(hit_rate),
         "hit_rate_ci": wilson_ci(hits, n_signals),
-        "bull_hit_rate": float(bull_hits / n_bull) if n_bull else 0.0,
-        "bear_hit_rate": float(bear_hits / n_bear) if n_bear else 0.0,
+        "bull_hit_rate": bull_hit_rate,
+        "bear_hit_rate": bear_hit_rate,
         "base_rate": float(base_rate),
         "bull_base_rate": float(bull_base),
         "bear_base_rate": float(bear_base),
+        "bull_lift": float(bull_lift) if bull_lift is not None else None,
+        "bear_lift": float(bear_lift) if bear_lift is not None else None,
         "lift": float(lift) if lift is not None else None,
         "pr_auc": float(weighted_pr),
+        "pr_auc_bull": float(weighted_pr_bull),
+        "pr_auc_bear": float(weighted_pr_bear),
     }
 
 
