@@ -1,3 +1,9 @@
+## 2026-12-30: A46 angenommen und freigegeben — RSI-Divergenzen größer trainieren, variable Parameter
+
+- **Annahme/Freigabe:** Neue Aufgabe [A46](aufgaben/a46-rsi-divergenzen-grosses-training-variable-parameter-rhcharting.md) angelegt; Projektleitung per Chat 2026-12-30 freigegeben (`freigabe: true`): Betrachtungszeitraum rückwärts variabel (10, 20, …, 100 Bars), RSI-Periode variabel (14, 21, X), SMA(38/80)-Cross-Abstandsanalyse (Häufigkeit in Cross-Nähe, Abstand in Bars „wie viel vorher“, SMA-Perioden variierbar), alle Parameter im RHCharting-Modell per `params` variierbar, Training extensiver (≥ 3 Seeds, ≥ 50 Iterationen, ≥ 12 Kandidaten), neues/aktualisiertes RHCharting-Paket mit Parameter-Overrides.
+- **Doku:** Aufgabenindex (laufend), Entscheidungslog 2026-12-30, Tagesplan 2026-12-30 Schritt 5; Risikostufe groß/riskant (planner/coder/reviewer/tester), F35 am Aufgabenende.
+- **Nächster Schritt:** Worker-Session beauftragen (`claim a46-rsi-divergenzen-grosses-training-variable-parameter-rhcharting`).
+
 ## 2026-12-30: A45 umgesetzt — RSI-Divergenz-Relevanz, isoliertes RL-Experiment & RHCharting-Paket rsi_divergence_opt
 
 - **Umsetzung:** Neues Kernmodul `rsi_divergence.py` (kausale Wilder-RSI/Divergenz-Erkennung mit `rsi_period`, `lookback`, `min_gap`, `mode`, `tolerance`, `price_tolerance_atr`, `atr_period`; `swing_high_low`-Labels; Trefferquote/Basisrate/Lift/PR-AUC). Isolierte Experimentmappe `rl_trader/experiments/20261230_a45_rsi_divergence001/` (`a45_env.py`, `a45_ppo.py`, `a45_experiment.py`, `run_relevance.py`, `run_a45.py`, `config.json`, `source_manifest.json`, `results/`, `results/reports/`); bestehende `rl_trader/`-Module und Runs unverändert. Neues RHCharting-Paket `rhcharting_package/rsi_divergence_opt/` (v1.0.0, stdlib-only Adapter, 12 kausale Features, Softmax-Linear-Gewichte, Smoke 300 Bars/31 Signale), `build_rsi_divergence_package.py`, Erweiterung `verify_rhcharting_e2e.py --model rsi_divergence`.
