@@ -2,12 +2,12 @@
 type: Task
 title: 'A46: RSI-Divergenzen größer trainieren – variabler Betrachtungszeitraum (10–100), variable RSI-Periode, SMA-Cross-Abstand, alle Parameter im RHCharting-Modell variierbar'
 description: 'A45 auf größerem Format: extensives RL-Training und Parameter-Suche über alle 33 CSVs mit variablem Divergenz-Betrachtungszeitraum (z. B. 10, 20, 30, 40, 50 … 100 Datenpunkte rückwärts), variabler RSI-Periode (14, 21, X) und SMA(38/80)-Cross-Abstandsanalyse (wie viele Bars vor dem Cross-over tritt die Divergenz auf?); das neue RHCharting-Modell macht alle Parameter zur Laufzeit per params variierbar.'
-task_status: in Planung
-phase: 2 Planung
+task_status: zur Abnahme
+phase: 7
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: freigegeben (Chat 2026-12-30), Startprompt für Worker bereit"
+aktuell: "coder: Gitter, SMA-Cross-Abstand, extensives RL und RHCharting-Paket v2.0.0 umgesetzt; 56 Tests grün; zur Abnahme"
 freigabe: true
 ---
 
@@ -86,3 +86,4 @@ A45 auf **größerem Format** fortsetzen und die beiden zentralen Einschränkung
   - **Tests:** `tests/test_rsi_divergence_a46.py` 12 passed (T46.01–03, T46.13), `tests/test_rl_rsi_divergence_a46.py` 10 passed (T46.04–08, T46.12), `tests/test_rhcharting_package_rsi_divergence_a46.py` 11 passed (T46.09–11, T46.14 inkl. Range-Parität Manifest↔Code und E2E) → 33 neue; A45-Bestand 23 passed → **56 passed** fokussiert. Unabhängiger Reviewer ohne Blocker; Parameter-Ranges Code↔Manifest/Adapter angeglichen und per Paritätstest abgesichert.
   - **Reproduktion:** `cd rl_trader/experiments/20261230_a46_rsi_divergence002 && python3 run_grid.py --exp-dir . --out-dir results/grid --workers 2 && python3 run_a46.py --exp-dir . --out-dir results/run001 && python3 run_sma_report.py --exp-dir . --out-dir results/sma_cross`; Paket: `python3 build_rsi_divergence_package_v2.py`; E2E: `python3 verify_rhcharting_e2e.py --model rsi_divergence_v2`.
   - **OKF:** F35 angelegt (`wissen/features/f35-rsi-divergenzen-grosses-training-parameter-rhcharting.md`), `features.md`, Entscheidungslog, Projekt-Log, Aufgabenindex aktualisiert; Tagesplan nicht editiert (Master-Hoheit); Statusfelder (`task_status`/`phase`/`aktuell`) nicht gesetzt (PM/Documenter). Keine RHCharting-Interna, keine Secrets, keine neuen Abhängigkeiten, Rohdaten/ZIPs ignoriert; **keine Profitabilitätsbehauptung**.
+- **2026-12-30 — Master-Abschluss (PM):** Postfach-Meldungen gelesen/quittiert; unabhängiger Reviewer ohne Blocker, Follow-up `bb64c9e` (Range-Parität Manifest↔Adapter↔Code, Runtime-Importcache isoliert) übernommen. Fokussierte Suite selbst ausgeführt: **56 passed** (33 A46 + 23 A45, 73,75 s); Gesamtlauf nicht wiederholt (bekannter A43/A44-Umgebungsbefund unverändert: fehlende `runs/eval_3ways/baseline_opt/best/metrics.json`, kein systemweites `talib`). Commits `13b8bf8` + `bb64c9e` + Master-Commit nach GitHub `main` gepusht; `task_status: zur Abnahme`, Abnahme durch Projektleitung offen. Ehrliche Befunde: SMA(38/80)-Cross-Abstand negativ (keine Häufung), RL-Kriterium auf Validation nicht erfüllt, Statistik-Gitter Top `rsi28_lb20` (Lift 2,132).
