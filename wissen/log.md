@@ -1,3 +1,8 @@
+## 2026-12-30: A48 angenommen — Marktstruktur (HH/HL/LH/LL) + SMA(38/80): bewährt und gewinnbringend?
+
+- **Annahme (PM):** Neue Aufgabe A48 aus der Chat-Frage der Projektleitung definiert und angelegt (`wissen/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md`), `freigabe: false` (wartet auf ausdrücklichen Freigabeauftrag). Forschungsfrage: Ist die Kombination aus Marktstruktur-Regel (Higher High/ Higher Low = Aufwärtstrend, Lower High/ Lower Low = Abwärtstrend, Richtungswechsel bei Strukturwechsel/Bruch) und SMA(38/80) als Methode zur Richtungsbestimmung bewährt und netto gewinnbringend nutzbar?
+- **Plan:** Methodenvergleich (Konkordanz Struktur vs. SMA, Lead/Lag bei Richtungswechseln, Widersprüche), Relevanzstatistik (Trefferquote/Basisrate/Lift/PR-AUC), kausaler Backtest mit 5+1 bps über Splits 70/15/15 + OOT AAPL, Negativkontrolle; ggf. neues RHCharting-Paket, sonst negatives Ergebnis und Bestand unverändert. Aufgabe, Index und Tagesplan-Schritt 9 nachgezogen; noch kein Worker beauftragt.
+
 ## 2026-12-30: Abnahme A43/A44 durch Projektleitung
 
 - **Abnahme:** Projektleitung hat A43 (RHCharting-Modellpaket v1) und A44 (Integrationskonformität Abschnitt 11) abgenommen; Aufgaben auf `task_status: abgeschlossen` gesetzt (Projektleitung), Aufgabenindex (nach „Abgeschlossene Aufgaben“ verschoben) und Tagesplan-Schritte 2/3 auf erledigt nachgezogen; Commit der Abnahme.

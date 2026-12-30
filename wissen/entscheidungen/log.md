@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A48 angenommen — Marktstruktur (HH/HL/LH/LL) kombiniert mit SMA(38/80) prüfen
+
+**Entscheidung:** Neue Aufgabe A48 angelegt (noch `freigabe: false`, wartet auf ausdrücklichen Freigabeauftrag der Projektleitung). Geprüft wird die Kombination aus Marktstruktur-Regel (HH/HL = Aufwärtstrend, LH/LL = Abwärtstrend, Richtungswechsel bei Strukturwechsel bzw. Bruch/CHoCH) und SMA(38/80) zur Richtungsbestimmung – methodisch (Konkordanz, Lead/Lag, Widersprüche) und empirisch (Relevanzstatistik, kausaler Backtest 5+1 bps, Splits 70/15/15 + OOT AAPL, Negativkontrolle).
+
+**Begründung:** Projektleitung fragte am 2026-12-30, ob die Kombination mit SMA 38 und SMA 80 als Methode bewährt ist und sich gewinnbringend ausnutzen lässt. A45–A47 haben nur RSI-Divergenzen (mit/ohne SMA-Cross) geprüft; die Struktur-Regel selbst und ihre Kombination mit SMA(38/80) wurden noch nicht getestet. „Bewährt" wird operational als out-of-sample netto nach Kosten belastbar definiert, „gewinnbringend" als kausaler Netto-Vorteil über Validation und Test/OOT.
+
+**Auswirkung:** Neu: `wissen/aufgaben/a48-marktstruktur-sma38-80-trendwechsel.md`, Aufgabenindex-Eintrag unter „Laufende Aufgaben", Tagesplan-Schritt 9, Projekt-Log. A45–A47 und RHCharting-Bestand (v2.0.0) bleiben unverändert; kein Worker beauftragt, bis freigegeben.
+
 ## 2026-12-30: A47 umgesetzt — Cross-in-H-Bedingung beschreibend teilweise, kausal kein Netto-Vorteil, kein RHCharting-Paket v3.0.0
 
 **Entscheidung:** A47 wird in neuer, isolierter Experimentmappe `rl_trader/experiments/20261230_a47_rsi_cross_filter003/` umgesetzt (A45/A46 und RHCharting-Pakete byte-identisch unverändert). Bedingte Ex-post-Statistik über H ∈ {5,10,20,30,50} mit SMA(38/80)-Cross, getrennten Gruppen (Cross in H / kein Cross in H / alle / richtungsgleich / Golden / Death / Basisrate), Backtest mit 5 bps Kommission + 1 bps Slippage pro Positionswechsel, Splits 70/15/15 + OOT AAPL, Auswahl nur Validation, einmalige Test/OOT-Bewertung, Negativkontrolle (Seeds 42/43/44), strikte Trennung Ex-post-Lookahead vs. kausaler Schwellenfilter (nur Bars ≤ t). Ehrliches Urteil ohne Export: **kein RHCharting-Paket v3.0.0**, v2.0.0 bleibt Bestand.
