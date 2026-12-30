@@ -1,3 +1,9 @@
+## 2026-12-30: A47 angenommen und freigegeben — RSI-Divergenzen nur vor SMA-Cross backtesten
+
+- **Annahme/Freigabe:** Neue Aufgabe [A47](aufgaben/a47-rsi-divergenzen-vor-sma-cross-backtest.md) angelegt; Projektleitung per Chat 2026-12-30 freigegeben (`freigabe: true`): Hypothese „nur RSI-Divergenzen vor einem SMA(38/80)-Cross sind aussagekräftig“ – bedingte Relevanzstatistik (Cross in H vs. kein Cross vs. alle vs. Basisrate; H 5/10/20/30/50), Ex-post- vs. kausaler Backtest (5+1 bps, Val/Test/OOT), Negativkontrolle; ggf. RHCharting-Paket v3.0.0.
+- **Doku:** Aufgabenindex (laufend), Entscheidungslog 2026-12-30, Tagesplan 2026-12-30 Schritt 7; Risikostufe groß/riskant (planner/coder/reviewer/tester), F36 am Aufgabenende.
+- **Nächster Schritt:** Worker-Session beauftragen (`claim a47-rsi-divergenzen-vor-sma-cross-backtest`).
+
 ## 2026-12-30: A46 umgesetzt — variables RSI-Divergenz-Gitter, SMA-Cross-Abstand, extensives RL & RHCharting-Paket v2.0.0
 
 - **Umsetzung:** `rsi_divergence.py` um A46-Validierung (`lookback` 10–100, `rsi_period` variabel, `sma_fast`/`sma_slow` Default 38/80) und kausale SMA-Cross-Funktionen + Abstandsanalyse erweitert (A45-Kompatibilität erhalten). Neue isolierte Experimentmappe `rl_trader/experiments/20261230_a46_rsi_divergence002/` mit Grid-Skript (`run_grid.py`, 30 Kombinationen aus 10 Lookbacks × RSI 14/21/28 über alle 33 CSVs), extensivem RL (`run_a46.py`: 3 Seeds 42/43/44, 50 Iterationen, 12 Kandidaten, Split 70/15/15 + OOT AAPL, Negativkontrolle) und SMA-Detailreport (`run_sma_report.py`). Neues RHCharting-Paket `rhcharting_package/rsi_divergence_opt_v2/` (`id: rsi_divergence_opt`, **v2.0.0**, 15 Features inkl. SMA-Cross-Kontext, alle 11 Parameter im Manifest deklariert und per `params` variierbar), Builder `build_rsi_divergence_package_v2.py`, E2E-Erweiterung `--model rsi_divergence_v2`; A45-Paket v1.0.0 und A45-Experimentmappe unverändert.
