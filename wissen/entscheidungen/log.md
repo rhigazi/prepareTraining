@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A48 umgesetzt — Marktstruktur + SMA(38/80): Methode nicht belastbar bestätigt, kausal kein Netto-Vorteil, kein neues RHCharting-Paket
+
+**Entscheidung:** A48 liefert ein ehrliches negatives Ergebnis: Die Kombination aus HH/HL/LH/LL-Struktur und SMA(38/80) ist zwar mehrheitlich konkordant (58,05 %), trifft Richtungswechsel aber nicht besser als die Basisrate (Lift 0,849) und erzielt netto nach 5+1 bps über Validation/Test/OOT keinen Vorteil (Kombination `pattern` +1,571 % / −2,148 % / −7,764 %). Kein neues RHCharting-Paket; Bestand v2.0.0 bleibt unverändert.
+
+**Begründung:** Projektleitung hat A48 mit der Frage nach „bewährt" und „gewinnbringend nutzbar" freigegeben. Die Testkriterien verlangen belastbare Out-of-Sample-Netto-Handelbarkeit über alle Splits und eine bestandene Negativkontrolle; beides ist nicht erfüllt. Ein Paketexport ohne kausalen Vorteil wäre irreführend.
+
+**Auswirkung:** Neue isolierte Mappe `rl_trader/experiments/20261230_a48_marktstruktur_sma004/`, F37, Tests T48.01–T48.10; A45–A47 und RHCharting-Bestand byte-identisch unverändert. Aufgabe zur Abnahme durch die Projektleitung; Tagesplan-Hoheit bleibt beim Master.
+
 ## 2026-12-30: A48 per Chat freigegeben und beauftragt
 
 **Entscheidung:** Projektleitung hat A48 per Chat freigegeben („freigaben erteilt A48 Session ist vorhanden“); Master trägt `freigabe: true` ein und beauftragt die vorhandene Session `ses_d3a65c3ffffdvYfAoADyryd6Zb` (Titel „A48“) per Startprompt.
