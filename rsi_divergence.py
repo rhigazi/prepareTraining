@@ -25,6 +25,12 @@ class DivergenceConfigError(ValueError):
     """Ungueltige Divergenz-Konfiguration."""
 
 
+A46_LOOKBACK_MIN = 10
+A46_LOOKBACK_MAX = 100
+A46_SMA_MIN = 2
+A46_SMA_MAX = 300
+
+
 @dataclass(frozen=True)
 class DivergenceConfig:
     rsi_period: int = 14
@@ -34,6 +40,8 @@ class DivergenceConfig:
     tolerance: float = 0.0
     price_tolerance_atr: float = 0.0
     atr_period: int = 14
+    sma_fast: int = 38
+    sma_slow: int = 80
 
     def validate(self) -> "DivergenceConfig":
         if isinstance(self.rsi_period, bool) or not isinstance(self.rsi_period, int):
@@ -65,9 +73,27 @@ class DivergenceConfig:
             raise DivergenceConfigError("atr_period muss eine ganze Zahl sein")
         if not (2 <= self.atr_period <= 200):
             raise DivergenceConfigError("atr_period muss zwischen 2 und 200 liegen")
+        if isinstance(self.sma_fast, bool) or not isinstance(self.sma_fast, int):
+            raise DivergenceConfigError("sma_fast muss eine ganze Zahl sein")
+        if isinstance(self.sma_slow, bool) or not isinstance(self.sma_slow, int):
+            raise DivergenceConfigError("sma_slow muss eine ganze Zahl sein")
+        if not (A46_SMA_MIN <= self.sma_fast <= A46_SMA_MAX):
+            raise DivergenceConfigError(
+                f"sma_fast muss zwischen {A46_SMA_MIN} und {A46_SMA_MAX} liegen")
+        if not (A46_SMA_MIN + 1 <= self.sma_slow <= A46_SMA_MAX):
+            raise DivergenceConfigError(
+                f"sma_slow muss zwischen {A46_SMA_MIN + 1} und {A46_SMA_MAX} liegen")
+        if self.sma_fast >= self.sma_slow:
+            raise DivergenceConfigError("sma_fast muss kleiner als sma_slow sein")
         return self
 
     def to_dict(self) -> Dict[str, Any]:
+        """A45-kompatibles Parameter-Dict (ohne die A46-SMA-Felder)."""
+        return {k: getattr(self, k) for k in (
+            "rsi_period", "lookback", "min_gap", "mode", "tolerance",
+            "price_tolerance_atr", "atr_period")}
+
+    def to_a46_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
     @classmethod
@@ -94,6 +120,20 @@ def validate_params(data: Mapping[str, Any]) -> DivergenceConfig:
     if absent:
         raise DivergenceConfigError(f"Pflichtparameter fehlen: {absent}")
     return DivergenceConfig.from_dict(data)
+
+
+def validate_a46_params(data: Mapping[str, Any]) -> DivergenceConfig:
+    """A46-Parameterraum: lookback 10..100, rsi_period variabel, SMA 38/80.
+
+    Die A45-Kompatibilitaet bleibt in :func:`validate_params` erhalten
+    (lookback ab 1); A46-Experiment, Gitter und RHCharting-Paket nutzen
+    dagegen den deklarierten Bereich 10..100.
+    """
+    cfg = validate_params(data)
+    if not (A46_LOOKBACK_MIN <= cfg.lookback <= A46_LOOKBACK_MAX):
+        raise DivergenceConfigError(
+            f"lookback muss zwischen {A46_LOOKBACK_MIN} und {A46_LOOKBACK_MAX} liegen")
+    return cfg
 
 
 def _as_float_array(values: Sequence[float] | np.ndarray, name: str) -> np.ndarray:
@@ -598,3 +638,266 @@ def aggregate_relevance(results: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
         "lift": float(lift) if lift is not None else None,
         "pr_auc": float(weighted_pr),
     }
+
+
+# ---------------------------------------------------------------------------
+# A46: SMA(fast/slow)-Crossovers und Abstandsanalyse zu RSI-Divergenzen
+# ---------------------------------------------------------------------------
+def sma_crosses(close: Sequence[float] | np.ndarray,
+                fast: int = 38, slow: int = 80) -> Dict[str, Any]:
+    """Kausale SMA-Crossovers (SMA fast/slow), nur Bars <= t.
+
+    ``cross[t] = +1`` (golden cross: fast wechselt ueber slow),
+    ``-1`` (death cross: fast wechselt unter slow), sonst ``0``.
+    Warmup-Bars (unvollstaendige SMAs) sind nie Cross.
+    """
+    for name, value in (("fast", fast), ("slow", slow)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise DivergenceConfigError(f"sma_{name} muss eine ganze Zahl sein")
+    if fast < 2 or slow < 3 or fast >= slow:
+        raise DivergenceConfigError(
+            "sma_fast muss >= 2, sma_slow >= 3 und sma_fast < sma_slow sein")
+    c = _as_float_array(close, "close")
+    n = len(c)
+    sma_f = _rolling_mean(c, fast)
+    sma_s = _rolling_mean(c, slow)
+    cross = np.zeros(n, dtype=np.int8)
+    for t in range(1, n):
+        if not (np.isfinite(sma_f[t - 1]) and np.isfinite(sma_s[t - 1])
+                and np.isfinite(sma_f[t]) and np.isfinite(sma_s[t])):
+            continue
+        prev_diff = sma_f[t - 1] - sma_s[t - 1]
+        diff = sma_f[t] - sma_s[t]
+        if prev_diff <= 0.0 and diff > 0.0:
+            cross[t] = 1
+        elif prev_diff >= 0.0 and diff < 0.0:
+            cross[t] = -1
+    valid = np.isfinite(sma_f) & np.isfinite(sma_s)
+    return {"cross": cross, "sma_fast": sma_f, "sma_slow": sma_s,
+            "valid": valid, "params": {"sma_fast": fast, "sma_slow": slow}}
+
+
+def _summary_stats(values: Sequence[float]) -> Dict[str, Any]:
+    arr = np.asarray(values, dtype=float)
+    if arr.size == 0:
+        return {"n": 0, "mean": None, "median": None, "q1": None, "q3": None,
+                "iqr": None, "p10": None, "p25": None, "p50": None,
+                "p75": None, "p90": None}
+    q = np.percentile(arr, [10, 25, 50, 75, 90])
+    return {
+        "n": int(arr.size),
+        "mean": float(np.mean(arr)),
+        "median": float(q[2]),
+        "q1": float(q[1]),
+        "q3": float(q[3]),
+        "iqr": float(q[3] - q[1]),
+        "p10": float(q[0]),
+        "p25": float(q[1]),
+        "p50": float(q[2]),
+        "p75": float(q[3]),
+        "p90": float(q[4]),
+    }
+
+
+_LEAD_BINS = ((0, 5, "0-5"), (6, 10, "6-10"), (11, 20, "11-20"),
+              (21, None, ">20"))
+
+
+def _bin_counts(values: Sequence[float]) -> Dict[str, Dict[str, Any]]:
+    arr = np.asarray(values, dtype=float)
+    total = int(arr.size)
+    out: Dict[str, Dict[str, Any]] = {}
+    for lo, hi, label in _LEAD_BINS:
+        if hi is None:
+            count = int(np.sum(arr >= lo)) if total else 0
+        else:
+            count = int(np.sum((arr >= lo) & (arr <= hi))) if total else 0
+        out[label] = {"count": count, "rate": float(count / total) if total else 0.0}
+    return out
+
+
+def _distance_block(signal_idx: np.ndarray, cross_idx: np.ndarray,
+                    sign: np.ndarray, valid_idx: np.ndarray,
+                    proximity: Sequence[int]) -> Dict[str, Any]:
+    """Abstandsblock fuer eine Signalgruppe (kausal berechnete Cross-Reihe).
+
+    Fuer jedes Signal ``t`` wird ex-post der naechste Cross ``c >= t``
+    (``lead_before_cross = c - t``, positiv = Divergenz vor dem Cross) und
+    der letzte Cross ``c <= t`` (``lag_since_cross = t - c``) bestimmt.
+    Die Basisrate wird ueber alle gueltigen Bars mit demselben
+    Cross-Fenster gemessen.
+    """
+    def _next_cross(t: int, idxs: np.ndarray):
+        pos = int(np.searchsorted(idxs, t, side="left"))
+        return int(idxs[pos]) if pos < len(idxs) else None
+
+    def _prev_cross(t: int, idxs: np.ndarray):
+        pos = int(np.searchsorted(idxs, t, side="right")) - 1
+        return int(idxs[pos]) if pos >= 0 else None
+
+    leads, lags, nearest = [], [], []
+    for k, t in enumerate(signal_idx):
+        nxt = _next_cross(int(t), cross_idx)
+        prv = _prev_cross(int(t), cross_idx)
+        if nxt is not None:
+            leads.append(nxt - int(t))
+        if prv is not None:
+            lags.append(int(t) - prv)
+        dists = []
+        if nxt is not None:
+            dists.append(abs(nxt - int(t)))
+        if prv is not None:
+            dists.append(abs(int(t) - prv))
+        if dists:
+            nearest.append(min(dists))
+
+    # Basis fuer alle gueltigen Bars (inkl. Bars ohne Signal).
+    base_nearest, base_leads = [], []
+    for t in valid_idx:
+        nxt = _next_cross(int(t), cross_idx)
+        prv = _prev_cross(int(t), cross_idx)
+        dists = []
+        if nxt is not None:
+            base_leads.append(nxt - int(t))
+            dists.append(abs(nxt - int(t)))
+        if prv is not None:
+            dists.append(abs(int(t) - prv))
+        if dists:
+            base_nearest.append(min(dists))
+
+    prox = {}
+    for k in proximity:
+        k = int(k)
+        if nearest:
+            rate = float(sum(1 for d in nearest if d <= k) / len(nearest))
+        else:
+            rate = 0.0
+        base_rate = (float(sum(1 for d in base_nearest if d <= k) / len(base_nearest))
+                     if base_nearest else 0.0)
+        prox[str(k)] = {
+            "n": int(sum(1 for d in nearest if d <= k)),
+            "rate": rate,
+            "base_rate": base_rate,
+            "ratio": float(rate / base_rate) if base_rate > 0 else None,
+        }
+    return {
+        "n_signals": int(len(signal_idx)),
+        "n_with_cross": int(len(nearest)),
+        "lead_before_cross": _summary_stats(leads),
+        "lag_since_cross": _summary_stats(lags),
+        "nearest_distance": _summary_stats(nearest),
+        "lead_bins": _bin_counts(leads),
+        "proximity": prox,
+        "base_n_bars": int(len(valid_idx)),
+        "base_lead_before_cross": _summary_stats(base_leads),
+        "base_lead_bins": _bin_counts(base_leads),
+        "base_nearest_distance": _summary_stats(base_nearest),
+    }
+
+
+def analyze_sma_cross_distances(signals: Sequence[int] | np.ndarray,
+                                cross: Sequence[int] | np.ndarray,
+                                valid: Optional[Sequence[bool] | np.ndarray] = None,
+                                proximity: Sequence[int] = (5, 10, 20)
+                                ) -> Dict[str, Any]:
+    """Abstandsstatistik zwischen Divergenz-Signalen und SMA-Crossovers.
+
+    Die Cross-Reihe muss kausal berechnet sein (siehe :func:`sma_crosses`);
+    die Zuordnung Signal -> naechster/vorheriger Cross ist eine erlaubte
+    Ex-post-Auswertung. Getrennt nach bullisch/baerisch sowie
+    richtungsgleichem Cross (bull->golden +1, bear->death -1).
+    """
+    sig = np.asarray(signals, dtype=int)
+    cr = np.asarray(cross, dtype=int)
+    if sig.ndim != 1 or cr.ndim != 1 or len(sig) != len(cr):
+        raise ValueError("signals und cross muessen gleich lang und eindimensional sein")
+    n = len(cr)
+    valid_mask = (np.ones(n, dtype=bool) if valid is None
+                  else np.asarray(valid, dtype=bool))
+    if len(valid_mask) != n:
+        raise ValueError("valid muss dieselbe Laenge haben")
+    valid_idx = np.where(valid_mask)[0]
+    cross_idx_all = np.where(cr != 0)[0]
+    cross_idx_bull = np.where(cr == 1)[0]
+    cross_idx_bear = np.where(cr == -1)[0]
+    sig_idx = np.where(sig != 0)[0]
+    bull_idx = np.where(sig > 0)[0]
+    bear_idx = np.where(sig < 0)[0]
+    blocks = {
+        "all": _distance_block(sig_idx, cross_idx_all, sig[sig_idx], valid_idx, proximity),
+        "bull": _distance_block(bull_idx, cross_idx_all, sig[bull_idx], valid_idx, proximity),
+        "bear": _distance_block(bear_idx, cross_idx_all, sig[bear_idx], valid_idx, proximity),
+        "direction_matched": {
+            "bull": _distance_block(bull_idx, cross_idx_bull, sig[bull_idx],
+                                    valid_idx, proximity),
+            "bear": _distance_block(bear_idx, cross_idx_bear, sig[bear_idx],
+                                    valid_idx, proximity),
+        },
+    }
+    blocks.update({
+        "n_bars": int(n),
+        "n_bars_valid": int(len(valid_idx)),
+        "n_crosses": int(len(cross_idx_all)),
+        "n_crosses_bull": int(len(cross_idx_bull)),
+        "n_crosses_bear": int(len(cross_idx_bear)),
+        "n_signals": int(len(sig_idx)),
+        "n_bull": int(len(bull_idx)),
+        "n_bear": int(len(bear_idx)),
+        "proximity_bars": [int(k) for k in proximity],
+        "lead_bin_definition": [
+            {"label": label, "min": lo, "max": hi}
+            for lo, hi, label in _LEAD_BINS
+        ],
+    })
+    return blocks
+
+
+def aggregate_sma_cross_blocks(blocks: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Aggregiert Signal-/Basis-Zaehler fuer gepoolte Abstandsaussagen.
+
+    Fuer exakte Pool-Mediane werden die Rohverteilungen nicht mitgefuehrt;
+    gepoolt werden Treffer/Quoten, Basisraten und gewichtete Summen. Die
+    Einzelberichte bleiben in ``per_file`` erhalten.
+    """
+    items = list(blocks)
+    out: Dict[str, Any] = {
+        "n_series": len(items),
+        "n_bars": sum(int(b.get("n_bars", 0)) for b in items),
+        "n_bars_valid": sum(int(b.get("n_bars_valid", 0)) for b in items),
+        "n_crosses": sum(int(b.get("n_crosses", 0)) for b in items),
+        "n_crosses_bull": sum(int(b.get("n_crosses_bull", 0)) for b in items),
+        "n_crosses_bear": sum(int(b.get("n_crosses_bear", 0)) for b in items),
+        "n_signals": sum(int(b.get("n_signals", 0)) for b in items),
+        "n_bull": sum(int(b.get("n_bull", 0)) for b in items),
+        "n_bear": sum(int(b.get("n_bear", 0)) for b in items),
+        "proximity": {},
+    }
+    prox_keys = set()
+    for b in items:
+        for group in ("all", "bull", "bear"):
+            prox_keys.update((b.get(group) or {}).get("proximity", {}).keys())
+    for key in sorted(prox_keys, key=int):
+        entry = {}
+        for group in ("all", "bull", "bear"):
+            n_sig = 0
+            n_hit = 0
+            base_n = 0
+            base_hit = 0
+            for b in items:
+                blk = (b.get(group) or {}).get("proximity", {}).get(key)
+                if not blk:
+                    continue
+                n_sig += int((b.get(group) or {}).get("n_signals", 0))
+                n_hit += int(blk.get("n", 0))
+                base = (b.get(group) or {}).get("base_n_bars", 0)
+                base_n += int(base)
+                base_hit += float(blk.get("base_rate", 0.0)) * int(base)
+            rate = float(n_hit / n_sig) if n_sig else 0.0
+            base_rate = float(base_hit / base_n) if base_n else 0.0
+            entry[group] = {
+                "n": n_hit, "n_signals": n_sig, "rate": rate,
+                "base_rate": base_rate,
+                "ratio": float(rate / base_rate) if base_rate > 0 else None,
+            }
+        out["proximity"][key] = entry
+    return out

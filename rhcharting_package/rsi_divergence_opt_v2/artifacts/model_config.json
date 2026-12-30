@@ -1,0 +1,160 @@
+{
+  "schema_version": "2.0",
+  "package_id": "rsi_divergence_opt",
+  "package_version": "2.0.0",
+  "display_name": "RSI-Divergenz Umkehrpunkte (A46, v2)",
+  "description": "Kausales Softmax-Linear-Modell auf RSI-Divergenz-, SMA-Cross- und Marktfeatures; alle Parameter variabel",
+  "created_at": "2026-12-30T18:00:00Z",
+  "data": {
+    "feature_pipeline": "runtime/lib/features.py",
+    "feature_list": [
+      "div_signal",
+      "div_bull",
+      "div_bear",
+      "div_strength_norm",
+      "div_regular",
+      "rsi_norm",
+      "ret1",
+      "ret5",
+      "range_norm",
+      "atr_norm",
+      "dist_sma_fast",
+      "dist_sma_slow",
+      "bars_since_sma_cross",
+      "sma_spread_atr",
+      "sma_cross_dir"
+    ],
+    "feature_count": 15,
+    "label_rule": {
+      "type": "swing_high_low",
+      "window_left": 6,
+      "window_right": 6,
+      "min_move_atr": 1.5,
+      "atr_period": 14,
+      "future_horizon_bars": 6,
+      "conflict_resolution": "larger ATR counter-move wins; tie -> neutral"
+    },
+    "n_csv": 33,
+    "warmup_bars": 205
+  },
+  "default_params": {
+    "rsi_period": 14,
+    "lookback": 100,
+    "min_gap": 5,
+    "mode": "regular",
+    "tolerance": 2.0,
+    "price_tolerance_atr": 0.0,
+    "atr_period": 14,
+    "sma_fast": 38,
+    "sma_slow": 80
+  },
+  "parameters": {
+    "threshold": {
+      "type": "number",
+      "min": 0.4,
+      "max": 0.7,
+      "step": 0.05,
+      "default": 0.5
+    },
+    "cooldown_bars": {
+      "type": "integer",
+      "min": 1,
+      "max": 20,
+      "default": 5
+    },
+    "rsi_period": {
+      "type": "integer",
+      "min": 2,
+      "max": 200,
+      "step": 1,
+      "default": 14
+    },
+    "lookback": {
+      "type": "integer",
+      "min": 10,
+      "max": 100,
+      "step": 1,
+      "default": 100
+    },
+    "min_gap": {
+      "type": "integer",
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "default": 5
+    },
+    "mode": {
+      "type": "enum",
+      "values": [
+        "regular",
+        "hidden",
+        "both"
+      ],
+      "default": "regular"
+    },
+    "tolerance": {
+      "type": "number",
+      "min": 0.0,
+      "max": 99.0,
+      "step": 0.1,
+      "default": 2.0
+    },
+    "price_tolerance_atr": {
+      "type": "number",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.01,
+      "default": 0.0
+    },
+    "atr_period": {
+      "type": "integer",
+      "min": 2,
+      "max": 200,
+      "step": 1,
+      "default": 14
+    },
+    "sma_fast": {
+      "type": "integer",
+      "min": 2,
+      "max": 199,
+      "step": 1,
+      "default": 38
+    },
+    "sma_slow": {
+      "type": "integer",
+      "min": 3,
+      "max": 200,
+      "step": 1,
+      "default": 80
+    }
+  },
+  "architecture": {
+    "type": "linear_softmax",
+    "input_dim": 15,
+    "num_classes": 3,
+    "output": "softmax over [Extrem-Hoch(-1), Neutral(0), Extrem-Tief(+1)]",
+    "runtime": "pure Python standard library"
+  },
+  "training": {
+    "seed": 42,
+    "rows": 58195,
+    "optimizer": "full-batch GD",
+    "epochs": 400,
+    "lr": 0.5,
+    "l2": 0.001
+  },
+  "reference_metrics": {
+    "val": {
+      "macro_f1": 0.3600914749902176,
+      "rows": 8874
+    },
+    "test": {
+      "macro_f1": 0.35942241006501446,
+      "rows": 8694
+    },
+    "oot": {
+      "macro_f1": 0.37221584115664164,
+      "rows": 5367
+    }
+  }
+}

@@ -36,11 +36,13 @@ if str(HERE) not in sys.path:
 
 import build_rhcharting_package as builder  # noqa: E402
 import build_rsi_divergence_package as builder_rsi  # noqa: E402
+import build_rsi_divergence_package_v2 as builder_rsi_v2  # noqa: E402
 import validate_rhcharting_package as validator  # noqa: E402
 
 DEFAULT_ZIP = HERE / "rhcharting_package" / "turning_point_baseline_opt.zip"
 RAW_SECOND = HERE / "raw_data" / "MSFT_15Min_tool.csv"
 RSI_ZIP = HERE / "rhcharting_package" / "rsi_divergence_opt.zip"
+RSI_V2_ZIP = HERE / "rhcharting_package" / "rsi_divergence_opt_v2.zip"
 
 BASELINE_IMPORT_CHECK = (
     "import sys, numpy, pandas, sklearn, joblib, talib; "
@@ -174,6 +176,13 @@ def run_e2e(zip_path=None, keep=False, work_dir=None, model="baseline"):
         import_check = STDLIB_IMPORT_CHECK
         if zip_path is None:
             zip_path = RSI_ZIP
+    elif model == "rsi_divergence_v2":
+        active_builder = builder_rsi_v2
+        package_dir = builder_rsi_v2.PACKAGE_DIR
+        raw_second = RAW_SECOND
+        import_check = STDLIB_IMPORT_CHECK
+        if zip_path is None:
+            zip_path = RSI_V2_ZIP
     else:
         active_builder = builder
         package_dir = builder.DEFAULT_PACKAGE
@@ -270,6 +279,8 @@ def run_e2e(zip_path=None, keep=False, work_dir=None, model="baseline"):
         second_request = build_request_from_csv(
             raw_second, bars=300, symbol="MSFT", timeframe="15m"
         )
+        second_request["model_id"] = active_builder.MODEL_ID
+        second_request["model_version"] = active_builder.MODEL_VERSION
         second_default_req = work / "second_default_request.json"
         second_default_req.write_text(json.dumps(second_request), encoding="utf-8")
         second_default_resp = work / "second_default_response.json"
@@ -313,6 +324,49 @@ def run_e2e(zip_path=None, keep=False, work_dir=None, model="baseline"):
             f"override_signals={sum(1 for s in override_response['outputs']['signal'] if s != 0)}",
         ))
 
+        if model == "rsi_divergence_v2":
+            # A46: alle Divergenz-/SMA-Parameter muessen per params wirken.
+            variants = [
+                ("lookback10_rsi14", {"lookback": 10, "rsi_period": 14}),
+                ("lookback100_rsi21", {"lookback": 100, "rsi_period": 21}),
+                ("sma20_50", {"sma_fast": 20, "sma_slow": 50}),
+            ]
+            variant_outputs = {}
+            for label, params in variants:
+                req = dict(second_request)
+                req["params"] = dict(params)
+                req_path = work / f"variant_{label}_request.json"
+                req_path.write_text(json.dumps(req), encoding="utf-8")
+                resp_path = work / f"variant_{label}_response.json"
+                proc = run_adapter(python_exe, package_root, req_path, resp_path)
+                if proc.returncode != 0:
+                    raise AssertionError(
+                        f"Parameter-Override {label} fehlgeschlagen: {proc.stderr.strip()}")
+                resp = json.loads(resp_path.read_text(encoding="utf-8"))
+                errs = validator.validate_response(resp, pkg_manifest, request=req)
+                if errs:
+                    raise AssertionError(f"Parameter-Override {label} Schemafehler: {errs[:5]}")
+                variant_outputs[label] = resp
+            if variant_outputs["lookback10_rsi14"]["outputs"] == \
+                    variant_outputs["lookback100_rsi21"]["outputs"]:
+                raise AssertionError(
+                    "lookback/rsi_period-Override aendert Signale/Ausgaben nicht")
+            if variant_outputs["lookback10_rsi14"]["outputs"]["signal"] == \
+                    variant_outputs["lookback100_rsi21"]["outputs"]["signal"]:
+                raise AssertionError("lookback/rsi_period-Override aendert Signale nicht")
+            if variant_outputs["sma20_50"]["outputs"] == \
+                    variant_outputs["lookback10_rsi14"]["outputs"] and \
+                    variant_outputs["sma20_50"]["outputs"] == \
+                    variant_outputs["lookback100_rsi21"]["outputs"]:
+                raise AssertionError("sma_fast/sma_slow-Override aendert Ausgaben nicht")
+            passes.append((
+                "divergence_param_overrides",
+                f"lookback10_rsi14_signals="
+                f"{sum(1 for s in variant_outputs['lookback10_rsi14']['outputs']['signal'] if s != 0)} "
+                f"lookback100_rsi21_signals="
+                f"{sum(1 for s in variant_outputs['lookback100_rsi21']['outputs']['signal'] if s != 0)}",
+            ))
+
         after_snapshot = _package_snapshot(package_root)
         if before_snapshot != after_snapshot:
             created = sorted(set(after_snapshot) - set(before_snapshot))
@@ -340,7 +394,8 @@ def run_e2e(zip_path=None, keep=False, work_dir=None, model="baseline"):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Local RHCharting package E2E verification")
     parser.add_argument("--zip", default=None)
-    parser.add_argument("--model", choices=["baseline", "rsi_divergence"],
+    parser.add_argument("--model",
+                        choices=["baseline", "rsi_divergence", "rsi_divergence_v2"],
                         default="baseline")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args(argv)

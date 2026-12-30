@@ -1,0 +1,21 @@
+{
+  "experiment_id": "20261230_a46_rsi_divergence002",
+  "seed": 7,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "files": {
+    "README.md": "767e90293f94891375b2d6dcbd8d19c26424cc1c24774a6364dc74493a805e94",
+    "a46_env.py": "36c7a16122a5fa8c938f6d2254d57e50b058762fdb5aa97d2edc5b3ca1948e53",
+    "a46_experiment.py": "546f008a7173647b89fdc8847cc3939dfc39916f4a746ddec98e6e7a3b85935f",
+    "a46_ppo.py": "b4ed0bd16b93df7aa031a857fc64ce0552e584b7af6cc9126ddc69ffa67184f6",
+    "config.json": "b2e02815757ecc9d0bf3877c25600386c8522bfdbcb2c463e709ccea6bc6d072",
+    "rsi_divergence.py": "a638faec79c860aea62e23b17bda8e8c6d8e11aa17807230d918f77cb9709d28",
+    "run_a46.py": "000e44f6b48246c942787708275c13a4396e048c670224e79f2c274c64202290",
+    "run_grid.py": "cef985218602022ae449a5008c874d3894b9ca51439ed93717026b4cea5f5b8d",
+    "run_sma_report.py": "352ef23b9dcb739687ca85986ab7febbe4917acdb6422f6ade2ab988450dd051"
+  },
+  "note": "Code-/Konfig-Snapshot (sha256) fuer Isolation und Reproduzierbarkeit."
+}

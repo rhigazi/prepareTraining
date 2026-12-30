@@ -1,0 +1,22 @@
+{
+  "experiment_id": "20261230_a46_rsi_divergence002",
+  "seed": 42,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selected_name": "cand9_rsi14_lb100_regular",
+  "params": {
+    "rsi_period": 14,
+    "lookback": 100,
+    "min_gap": 5,
+    "mode": "regular",
+    "tolerance": 2.0,
+    "price_tolerance_atr": 0.0,
+    "atr_period": 14,
+    "sma_fast": 38,
+    "sma_slow": 80
+  },
+  "selection_split": "val"
+}
