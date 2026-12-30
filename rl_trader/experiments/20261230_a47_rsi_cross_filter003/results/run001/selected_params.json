@@ -1,0 +1,31 @@
+{
+  "experiment_id": "20261230_a47_rsi_cross_filter003",
+  "seed": 42,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selected_name": "rsi14_lb100_sma38_80_h30_sp2.0_bsnone_dir1",
+  "params": {
+    "divergence": {
+      "rsi_period": 14,
+      "lookback": 100,
+      "min_gap": 5,
+      "mode": "regular",
+      "tolerance": 2.0,
+      "price_tolerance_atr": 0.0,
+      "atr_period": 14,
+      "sma_fast": 38,
+      "sma_slow": 80
+    },
+    "horizon": 30,
+    "rule": {
+      "max_abs_spread_atr": 2.0,
+      "max_bars_since_cross": null,
+      "direction_aware": true,
+      "horizon": 30
+    }
+  },
+  "selection_split": "val"
+}

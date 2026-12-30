@@ -1,0 +1,18 @@
+{
+  "experiment_id": "20261230_a47_rsi_cross_filter003",
+  "seed": 42,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "files": {
+    "README.md": "fc334bbfd614b62d5a085b647ded88530da038e3af7cfff9959470d2f9a75744",
+    "a47_cross_filter.py": "c823c0e85c1501d1c5a6239fc53518acd1efb0f5a217f6fc993bc56ab7dd5ebd",
+    "a47_experiment.py": "308d0e4402e11f69fbd94f72195210d861cecaf24577896c306aa566e9c791ba",
+    "config.json": "e4bcbffe55d7800279c5dd3b509531d10296951a9d5f62b63923a7e3aa90b779",
+    "rsi_divergence.py": "8953a2a5b50ad2628fa82b602f0238de4a05d3346520d21be0533b67c63a0766",
+    "run_a47.py": "e91e5d16002b3f465cfbbd06054920a7114f720a885d111960093d55fda4c670"
+  },
+  "note": "Code-/Konfig-Snapshot (sha256) fuer Isolation und Reproduzierbarkeit."
+}
