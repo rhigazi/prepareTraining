@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-30: A48 Review-Nacharbeit bestanden — negatives Urteil bestätigt, zur Abnahme
+
+**Entscheidung:** Nach Review-FAIL (M1 Trade-Renditen/PF, M2 PR-AUC-Ties, M3 config/Manifest) und Nacharbeit in `5939388` + `db97472` ist A48 mit **PASS mit Hinweisen (kein Blocker)** zur Abnahme freigegeben. Kein neues RHCharting-Paket, v2.0.0 unverändert.
+
+**Begründung:** Alle drei Muss-Befunde nachweislich behoben (Einzel-Trade-Renditen korrekt, PR-AUC tie-invariant, frischer Checkout 10 passed); Kernzahlen und Urteil unverändert. Nicht-blockierende Hinweise (aggregierter `mean_profit_factor`, Lead/Lag-Methodik, Manifest-Schreibort) sind dokumentiert/nachrangig.
+
+**Auswirkung:** A48 `task_status: zur Abnahme`, `phase: 7`; Tagesplan-Schritt 9 erledigt, Schritt 10 (Abnahme) offen; fokussierte Tests 47 passed; Commit/Push durch Master.
+
 ## 2026-12-30: A48 umgesetzt — Marktstruktur + SMA(38/80): Methode nicht belastbar bestätigt, kausal kein Netto-Vorteil, kein neues RHCharting-Paket
 
 **Entscheidung:** A48 liefert ein ehrliches negatives Ergebnis: Die Kombination aus HH/HL/LH/LL-Struktur und SMA(38/80) ist zwar mehrheitlich konkordant (58,05 %), trifft Richtungswechsel aber nicht besser als die Basisrate (Lift 0,851) und erzielt netto nach 5+1 bps über Validation/Test/OOT keinen Vorteil (Kombination `pattern` +1,571 % / −2,148 % / −7,764 %). Kein neues RHCharting-Paket; Bestand v2.0.0 bleibt unverändert.
